@@ -198,6 +198,14 @@ class RelatorioJpaIntegrationTest {
         assertEquals(2L, repositorio.obterEstatisticasAgendamentos(todos).getTotalAgendamentos());
         assertEquals(1L, repositorio.obterEstatisticasOperacionais(todos).getAgendamentosSemVeiculo());
 
+        mvc.perform(get("/api/relatorios/operacional").contextPath("/api")
+                .param("dataInicio", "2040-01-01").param("dataFim", "2040-01-01"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalAgendamentos").value(0))
+                .andExpect(jsonPath("$.agendamentosAlocados").value(0))
+                .andExpect(jsonPath("$.agendamentosSemVeiculo").value(0))
+                .andExpect(jsonPath("$.agendamentosCancelados").value(0));
+
         mvc.perform(get("/api/relatorios/agendamentos").contextPath("/api")
                 .param("dataInicio", "2030-01-01").param("dataFim", "2030-01-01"))
                 .andExpect(status().isOk())

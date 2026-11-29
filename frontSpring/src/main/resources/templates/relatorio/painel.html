@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{layout/head :: head('Painel de relatórios')}"></head>
+
+<body class="bg-light">
+<div class="d-flex min-vh-100">
+    <aside th:replace="~{layout/sidebar :: sidebar}"></aside>
+
+    <main th:replace="~{layout/principal :: principal(~{::conteudo})}">
+        <div th:fragment="conteudo" class="app-page relatorios relatorio-analise" th:attr="data-api-relatorios=@{/api/relatorios}">
+            <link rel="stylesheet" th:href="@{/css/relatorios.css}">
+            <div class="container-custom">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div>
+                        <h1 class="h3 mb-1">Painel geral</h1>
+                        <p class="text-muted mb-0">Acompanhe os indicadores de agendamentos, pessoas e operação.</p>
+                    </div>
+                    <a class="btn btn-outline-secondary" th:href="@{/relatorios}">Visão geral</a>
+                </div>
+                <div id="erroRelatorio" class="alert alert-danger" role="alert" hidden></div>
+                <th:block th:replace="~{relatorio/fragmentos/subnavegacao :: subnavegacao}"></th:block>
+                <div class="alert alert-info" role="note">Os indicadores mostram registros de agendamento e atribuições atuais, não viagens comprovadamente realizadas.</div>
+                <th:block th:replace="~{relatorio/fragmentos/filtros :: filtros}"></th:block>
+                <th:block th:replace="~{relatorio/fragmentos/navegacao :: navegacao}"></th:block>
+                <th:block th:replace="~{relatorio/fragmentos/agendamentos :: agendamentos}"></th:block>
+                <th:block th:replace="~{relatorio/fragmentos/pessoas :: pessoas}"></th:block>
+                <th:block th:replace="~{relatorio/fragmentos/veiculos :: veiculos}"></th:block>
+            </div>
+
+            <script src="https://cdn.jsdelivr.net/npm/apexcharts@latest/dist/apexcharts.min.js" defer></script>
+            <script th:src="@{/js/relatorios.js(v=3)}" defer></script>
+        </div>
+    </main>
+</div>
+</body>
+</html>

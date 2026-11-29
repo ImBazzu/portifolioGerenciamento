@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/head :: head(${titulo})}"></head>
+<body class="bg-light">
+<div class="d-flex min-vh-100">
+    <aside th:replace="~{layout/sidebar :: sidebar}"></aside>
+    <main th:replace="~{layout/principal :: principal(~{::conteudo})}">
+        <div th:fragment="conteudo" class="app-page relatorio-analise"
+             th:attr="data-api-periodo=@{/api/relatorios/passageiros-periodo},data-secao=${secao}">
+            <link rel="stylesheet" th:href="@{/css/relatorios.css}">
+            <div class="container-custom">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div>
+                        <h1 class="h3 mb-1" th:text="${titulo}"></h1>
+                        <p class="text-muted mb-0" th:text="${descricao}"></p>
+                    </div>
+                    <a class="btn btn-outline-secondary" th:href="@{/relatorios}">Visão geral</a>
+                </div>
+
+                <th:block th:replace="~{relatorio/fragmentos/subnavegacao :: subnavegacao}"></th:block>
+
+                <div class="alert alert-info" role="note">
+                    Os números representam agendamentos registrados, não viagens comprovadamente realizadas.
+                    Cancelamentos aparecem separados nas análises por lista e destino; as frequências de agendamentos excluem cancelados.
+                </div>
+                <div id="erroAnalise" class="alert alert-danger" role="alert" hidden></div>
+
+                <section class="filter-panel">
+                    <h2 class="filter-title">Período</h2>
+                    <form id="filtroAnalise" class="filter-row">
+                        <div class="filter-group">
+                            <label for="analiseInicio">Data de início</label>
+                            <input id="analiseInicio" type="date" required>
+                        </div>
+                        <div class="filter-group">
+                            <label for="analiseFim">Data de fim</label>
+                            <input id="analiseFim" type="date" required>
+                        </div>
+                        <div class="filter-buttons">
+                            <button id="aplicarAnalise" class="btn-filtrar" type="submit">Aplicar período</button>
+                        </div>
+                    </form>
+                    <p id="statusAnalise" class="text-muted small mb-0" role="status" aria-live="polite"></p>
+                </section>
+
+                <div th:if="${secao == 'listas'}">
+                    <section class="chart-container">
+                        <h2 class="chart-title">Marcações por lista</h2>
+                        <div id="graficoAnaliseListas" class="grafico-relatorio"></div>
+                    </section>
+                    <section class="table-container">
+                    <h2 class="chart-title">Detalhes por lista</h2>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead><tr><th>Lista</th><th>Marcações</th><th>Não canceladas</th><th>Canceladas</th></tr></thead>
+                            <tbody id="tabelaAnaliseListas"><tr><td colspan="4">Carregando...</td></tr></tbody>
+                        </table>
+                    </div>
+                    </section>
+                </div>
+
+                <div th:if="${secao == 'cidades-destinos'}">
+                    <section class="chart-container">
+                        <h2 class="chart-title">Agendamentos por cidade</h2>
+                        <div id="graficoAnaliseCidades" class="grafico-relatorio"></div>
+                    </section>
+                    <section class="table-container">
+                    <h2 class="chart-title">Detalhes por destino</h2>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead><tr><th>Cidade</th><th>Destino</th><th>Não cancelados</th><th>Cancelados</th></tr></thead>
+                            <tbody id="tabelaAnaliseDestinos"><tr><td colspan="4">Carregando...</td></tr></tbody>
+                        </table>
+                    </div>
+                    </section>
+                </div>
+
+                <div th:if="${secao == 'agendamentos'}">
+                    <section class="chart-container">
+                        <h2 class="chart-title">Agendamentos por dia</h2>
+                        <div id="graficoAnaliseDias" class="grafico-relatorio"></div>
+                    </section>
+                    <section class="chart-container">
+                        <h2 class="chart-title">Agendamentos por mês</h2>
+                        <div id="graficoAnaliseMeses" class="grafico-relatorio"></div>
+                    </section>
+                    <section class="table-container">
+                        <h2 class="chart-title">Detalhes por mês</h2>
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead><tr><th>Mês</th><th>Agendamentos</th></tr></thead>
+                                <tbody id="tabelaAnaliseMes"><tr><td colspan="2">Carregando...</td></tr></tbody>
+                            </table>
+                        </div>
+                    </section>
+                    <section class="chart-container">
+                        <h2 class="chart-title">Saídas por cidade</h2>
+                        <div id="graficoAnaliseSaidas" class="grafico-relatorio"></div>
+                    </section>
+                    <section class="table-container">
+                        <h2 class="chart-title">Horários de saída por cidade</h2>
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead><tr><th>Saída</th><th>Cidade</th><th>Agendamentos</th></tr></thead>
+                                <tbody id="tabelaAnaliseHorarios"><tr><td colspan="3">Carregando...</td></tr></tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+            </div>
+            <script src="https://cdn.jsdelivr.net/npm/apexcharts@latest/dist/apexcharts.min.js" defer></script>
+            <script th:src="@{/js/relatorio-analise.js(v=1)}" defer></script>
+        </div>
+    </main>
+</div>
+</body>
+</html>

@@ -427,6 +427,62 @@ body.page-loading #global-loader {
     box-shadow: var(--app-shadow-lg);
 }
 
+.modal-editar-agendamento {
+    white-space: normal;
+    text-align: start;
+}
+
+.modal-editar-agendamento .min-w-0,
+.modal-editar-agendamento .modal-body,
+.modal-editar-agendamento fieldset {
+    min-width: 0;
+}
+
+.modal-editar-agendamento .modal-body {
+    overflow-wrap: anywhere;
+}
+
+.agendamento-detalhes-passageiro {
+    flex: 1 1 11rem;
+    min-width: 0;
+}
+
+.modal-editar-agendamento .badge {
+    white-space: normal;
+}
+
+.modal-editar-agendamento .js-cidade-resultados,
+.modal-editar-agendamento .js-destino-resultados {
+    left: calc(var(--bs-gutter-x) * 0.5);
+    width: calc(100% - var(--bs-gutter-x)) !important;
+}
+
+@media (max-width: 575.98px) {
+    .modal-editar-agendamento .modal-footer {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .modal-editar-agendamento .modal-footer > .btn {
+        width: 100%;
+        margin: 0;
+        padding-inline: 0.5rem !important;
+        white-space: normal;
+    }
+}
+
+@media (max-height: 500px) {
+    .modal-editar-agendamento .js-editar-agendamento-form {
+        min-height: 0;
+        overflow-y: auto !important;
+    }
+
+    .modal-editar-agendamento .modal-body {
+        flex: 0 0 auto;
+        overflow: visible;
+    }
+}
+
 #modalVeiculo .modal-body {
     max-height: 80vh;
     overflow-y: auto;

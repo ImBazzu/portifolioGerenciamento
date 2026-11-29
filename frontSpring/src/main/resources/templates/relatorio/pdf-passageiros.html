@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/head :: head('PDF de passageiros')}"></head>
+<body class="bg-light">
+<div class="d-flex min-vh-100">
+    <aside th:replace="~{layout/sidebar :: sidebar}"></aside>
+    <main th:replace="~{layout/principal :: principal(~{::conteudo})}">
+        <div th:fragment="conteudo" class="app-page relatorios relatorio-analise">
+            <link rel="stylesheet" th:href="@{/css/relatorios.css}">
+            <div class="container-custom">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div>
+                        <h1 class="h3 mb-1">PDF de passageiros</h1>
+                        <p class="text-muted mb-0">Exporte os agendamentos por período e filtros selecionados.</p>
+                    </div>
+                    <a class="btn btn-outline-secondary" th:href="@{/relatorios}">Visão geral</a>
+                </div>
+                <th:block th:replace="~{relatorio/fragmentos/subnavegacao :: subnavegacao}"></th:block>
+                <div class="alert alert-info" role="note">O PDF inclui agendamentos sem veículo atribuído e não confirma que a viagem ocorreu. Os filtros incluem cadastros arquivados.</div>
+                <section id="pdf-passageiros" class="filter-panel" aria-labelledby="tituloPdfPassageiros">
+                    <h2 id="tituloPdfPassageiros" class="filter-title">Gerar PDF por período</h2>
+                    <form id="formPdfPassageiros" th:action="@{/relatorios/passageiros/pdf}" method="get" target="_blank"
+                          th:attr="data-opcoes-url=@{/relatorios/passageiros/opcoes}">
+                        <div class="filter-row">
+                            <div class="filter-group">
+                                <label for="pdfInicio">Data de início</label>
+                                <input id="pdfInicio" name="dataInicio" type="date" required>
+                            </div>
+                            <div class="filter-group">
+                                <label for="pdfFim">Data de fim</label>
+                                <input id="pdfFim" name="dataFim" type="date" required>
+                            </div>
+                        </div>
+                        <button class="btn btn-outline-primary mb-3" type="button" id="carregarFiltrosPdf">Atualizar opções dos filtros</button>
+                        <p id="statusPdfPassageiros" class="text-muted small" role="status">Carregando opções dos filtros...</p>
+                        <p id="erroPdfPassageiros" class="text-danger" role="alert" hidden></p>
+                        <noscript><p class="text-danger">Ative o JavaScript para carregar as opções dos filtros.</p></noscript>
+                        <fieldset id="filtrosPdfPassageiros">
+                            <div class="filter-row">
+                                <div class="filter-group">
+                                    <label for="pdfListas">Listas</label>
+                                    <select id="pdfListas" name="listas" multiple size="4"></select>
+                                    <small>Sem seleção, inclui todas. Use Ctrl para selecionar várias.</small>
+                                </div>
+                                <div class="filter-group">
+                                    <label for="pdfCidade">Cidade de destino</label>
+                                    <select id="pdfCidade" name="cidade"><option value="">Todas</option></select>
+                                </div>
+                                <div class="filter-group">
+                                    <label for="pdfDestino">Destino</label>
+                                    <select id="pdfDestino" name="destino"><option value="">Todos</option></select>
+                                </div>
+                                <div class="filter-group">
+                                    <label for="pdfTipoVeiculo">Tipo de veículo</label>
+                                    <select id="pdfTipoVeiculo" name="tipoVeiculo"><option value="">Todos</option></select>
+                                </div>
+                            </div>
+                            <button class="btn-filtrar" type="submit">Gerar PDF</button>
+                        </fieldset>
+                    </form>
+                </section>
+            </div>
+            <script th:src="@{/js/relatorios.js(v=3)}" defer></script>
+        </div>
+    </main>
+</div>
+</body>
+</html>

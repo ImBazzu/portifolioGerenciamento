@@ -34,31 +34,72 @@
                     <input id="filtroNomeGestao" name="nome" th:value="${nome}" class="form-control" placeholder="Buscar usuário">
                     <button class="btn btn-outline-primary">Buscar</button>
                 </form>
-                <p th:if="${#lists.isEmpty(resultado.content())}" class="text-muted">Nenhum usuário encontrado.</p>
-                <div th:each="u : ${resultado.content()}" class="border rounded p-3 mb-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
-                    <div><strong th:text="${u.nome()}"></strong> —
-                        <span th:switch="${u.perfil()}">
-                            <span th:case="'AGENDAMENTO'">Agendamento</span>
-                            <span th:case="'MOTORISTA'">Motoristas</span>
-                            <span th:case="'GESTAO'">Gestão operacional</span>
-                            <span th:case="'ADMIN'">Administração</span>
-                            <span th:case="*" th:text="${u.perfil()}"></span>
-                        </span>
-                    </div>
-                    <div class="d-flex flex-wrap gap-1">
-                        <a th:if="${podeGerenciarOperacao and !arquivados}" class="btn btn-outline-primary btn-sm"
-                           th:href="@{/usuarios(usuarioListas=${u.id()})}"
-                           th:attr="hx-get=@{/usuarios/listas-agendamento/{id}(id=${u.id()})}"
-                           hx-target="#modal" hx-swap="innerHTML">Listas visíveis</a>
-                        <button th:if="${podeGerenciarUsuarios and !arquivados}" class="btn btn-outline-primary btn-sm" type="button" data-bs-toggle="modal" th:attr="data-bs-target='#editarPerfil-' + ${u.id()}">Editar perfil</button>
-                        <form th:if="${podeGerenciarUsuarios}" method="post" th:action="@{/usuarios/{id}/situacao/{acao}(id=${u.id()},acao=${arquivados ? 'reativar' : 'arquivar'})}" onsubmit="return confirm('Confirma esta operação?')">
-                            <input type="hidden" name="arquivados" th:value="${arquivados}">
-                            <button class="btn btn-outline-warning btn-sm" th:text="${arquivados ? 'Reativar' : 'Arquivar'}"></button>
-                        </form>
-                        <form th:if="${podeGerenciarUsuarios}" method="post" th:action="@{/usuarios/{id}/situacao/excluir(id=${u.id()})}" onsubmit="return confirm('Excluir definitivamente este usuário?')">
-                            <input type="hidden" name="arquivados" th:value="${arquivados}">
-                            <button class="btn btn-outline-danger btn-sm">Excluir</button>
-                        </form>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light"><tr><th>Nome</th><th>Perfil</th><th class="text-end">Ações</th></tr></thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(resultado.content())}">
+                            <td colspan="3" class="text-center text-muted py-4">Nenhum usuário encontrado.</td>
+                        </tr>
+                        <tr th:each="u : ${resultado.content()}">
+                            <td class="fw-medium" th:text="${u.nome()}"></td>
+                            <td th:switch="${u.perfil()}">
+                                <span th:case="'AGENDAMENTO'">Agendamento</span>
+                                <span th:case="'MOTORISTA'">Motoristas</span>
+                                <span th:case="'GESTAO'">Gestão operacional</span>
+                                <span th:case="'ADMIN'">Administração</span>
+                                <span th:case="*" th:text="${u.perfil()}"></span>
+                            </td>
+                            <td class="text-end">
+                                <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="modal"
+                                        th:attr="data-bs-target='#detalhesUsuario-' + ${u.id()}">
+                                    <i class="bi bi-info-circle me-1"></i>Detalhes
+                                </button>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div th:each="u : ${resultado.content()}">
+                    <div class="modal fade" th:id="${'detalhesUsuario-' + u.id()}" tabindex="-1"
+                         th:attr="aria-labelledby='detalhesUsuarioTitulo-' + ${u.id()}" aria-hidden="true">
+                        <div class="modal-dialog"><div class="modal-content">
+                            <div class="modal-header">
+                                <h2 class="modal-title fs-5" th:id="${'detalhesUsuarioTitulo-' + u.id()}">Detalhes do usuário</h2>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                            </div>
+                            <div class="modal-body">
+                                <span th:if="${arquivados}" class="badge text-bg-secondary mb-3">Arquivado</span>
+                                <dl class="row mb-0">
+                                    <dt class="col-sm-4">Nome</dt><dd class="col-sm-8" th:text="${u.nome()}"></dd>
+                                    <dt class="col-sm-4">Perfil</dt>
+                                    <dd class="col-sm-8" th:switch="${u.perfil()}">
+                                        <span th:case="'AGENDAMENTO'">Agendamento</span>
+                                        <span th:case="'MOTORISTA'">Motoristas</span>
+                                        <span th:case="'GESTAO'">Gestão operacional</span>
+                                        <span th:case="'ADMIN'">Administração</span>
+                                        <span th:case="*" th:text="${u.perfil()}"></span>
+                                    </dd>
+                                </dl>
+                            </div>
+                            <div class="modal-footer">
+                                <a th:if="${podeGerenciarOperacao and !arquivados}" class="btn btn-outline-primary btn-sm"
+                                   th:href="@{/usuarios(usuarioListas=${u.id()})}"
+                                   th:attr="hx-get=@{/usuarios/listas-agendamento/{id}(id=${u.id()})}"
+                                   hx-target="#modal" hx-swap="innerHTML" data-bs-dismiss="modal">Listas visíveis</a>
+                                <button th:if="${podeGerenciarUsuarios and !arquivados}" class="btn btn-outline-primary btn-sm"
+                                        type="button" data-bs-toggle="modal" th:attr="data-bs-target='#editarPerfil-' + ${u.id()}">Editar perfil</button>
+                                <form th:if="${podeGerenciarUsuarios}" method="post" th:action="@{/usuarios/{id}/situacao/{acao}(id=${u.id()},acao=${arquivados ? 'reativar' : 'arquivar'})}" onsubmit="return confirm('Confirma esta operação?')">
+                                    <input type="hidden" name="arquivados" th:value="${arquivados}">
+                                    <button class="btn btn-outline-warning btn-sm" type="submit" th:text="${arquivados ? 'Reativar' : 'Arquivar'}"></button>
+                                </form>
+                                <form th:if="${podeGerenciarUsuarios}" method="post" th:action="@{/usuarios/{id}/situacao/excluir(id=${u.id()})}" onsubmit="return confirm('Excluir definitivamente este usuário?')">
+                                    <input type="hidden" name="arquivados" th:value="${arquivados}">
+                                    <button class="btn btn-outline-danger btn-sm" type="submit">Excluir</button>
+                                </form>
+                                <button class="btn btn-secondary btn-sm" type="button" data-bs-dismiss="modal">Fechar</button>
+                            </div>
+                        </div></div>
                     </div>
                     <div th:if="${podeGerenciarUsuarios and !arquivados}" class="modal fade" th:id="${'editarPerfil-' + u.id()}" tabindex="-1" th:attr="aria-labelledby='tituloPerfil-' + ${u.id()}" aria-hidden="true">
                         <div class="modal-dialog"><div class="modal-content">

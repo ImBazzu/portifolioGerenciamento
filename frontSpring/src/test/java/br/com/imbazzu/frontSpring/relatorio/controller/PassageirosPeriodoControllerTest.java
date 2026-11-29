@@ -84,6 +84,18 @@ class PassageirosPeriodoControllerTest {
     }
 
     @Test
+    void apiDePeriodoRetornaAgendamentosParaAsSubpaginasDeAnalise() throws Exception {
+        respostaBackend();
+        mvc.perform(get("/api/relatorios/passageiros-periodo")
+                        .param("dataInicio", "2030-01-01").param("dataFim", "2030-01-31"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("\"idLista\":\"" + LISTA + "\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("\"horarioSaida\":\"07:30:00\"")));
+        backend.verify();
+    }
+
+    @Test
     void pdfAgrupaPessoaEAplicaFiltros() throws Exception {
         respostaBackend();
         respostaOpcoes();

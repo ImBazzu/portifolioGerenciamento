@@ -3,6 +3,7 @@ package br.com.imbazzu.frontSpring.usuario;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -112,6 +113,9 @@ class SegurancaWebTest {
         mvc.perform(get("/relatorios/investigacao/pessoas")).andExpect(status().isOk());
         mvc.perform(get("/usuarios")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Usuários do agendamento")))
+                .andExpect(content().string(containsString("data-bs-target=\"#detalhesUsuario-" + id + "\"")))
+                .andExpect(content().string(not(containsString("data-bs-target=\"#editarPerfil-" + id + "\""))))
+                .andExpect(content().string(not(containsString("/usuarios/" + id + "/situacao/arquivar"))))
                 .andExpect(content().string(containsString("Listas visíveis")));
 
         when(usuarios.proprio()).thenReturn(new UsuarioApi.Usuario(id, "Ana", "ADMIN"));
@@ -122,8 +126,23 @@ class SegurancaWebTest {
                 .andExpect(content().string(containsString("Usuários e permissões")))
                 .andExpect(content().string(containsString("Ana")))
                 .andExpect(content().string(containsString("data-bs-target=\"#novoUsuarioModal\"")))
+                .andExpect(content().string(containsString("data-bs-target=\"#detalhesUsuario-" + id + "\"")))
                 .andExpect(content().string(containsString("data-bs-target=\"#editarPerfil-" + id + "\"")))
                 .andReturn().getResponse().getContentAsString();
+        String tabela = pagina.substring(pagina.indexOf("<table class=\"table table-hover"), pagina.indexOf("</table>"));
+        assertTrue(tabela.contains("data-bs-target=\"#detalhesUsuario-" + id + "\""));
+        assertFalse(tabela.contains("data-bs-target=\"#editarPerfil-"));
+        assertFalse(tabela.contains("/situacao/"));
+        assertFalse(tabela.contains("Listas visíveis"));
+        String detalhes = pagina.substring(pagina.indexOf("id=\"detalhesUsuario-" + id + "\""),
+                pagina.indexOf("id=\"editarPerfil-" + id + "\""));
+        assertTrue(detalhes.contains("data-bs-target=\"#editarPerfil-" + id + "\""));
+        assertTrue(detalhes.contains("/usuarios/" + id + "/situacao/arquivar"));
+        assertTrue(detalhes.contains("/usuarios/" + id + "/situacao/excluir"));
+        assertTrue(detalhes.contains("hx-get=\"/usuarios/listas-agendamento/" + id + "\""));
+        String listas = detalhes.substring(detalhes.indexOf("<a "), detalhes.indexOf("</a>"));
+        assertTrue(listas.contains("data-bs-dismiss=\"modal\""));
+        assertTrue(listas.contains("Listas visíveis"));
         assertTrue(pagina.indexOf("id=\"novoUsuarioModal\"") < pagina.indexOf("id=\"novoNome\""));
         assertTrue(pagina.indexOf("id=\"editarPerfil-" + id + "\"") < pagina.indexOf("id=\"perfil-" + id + "\""));
         assertTrue(pagina.contains("value=\"Beatriz\""));
@@ -201,6 +220,9 @@ class SegurancaWebTest {
         mvc.perform(get("/usuarios").param("arquivados", "true"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Usuários arquivados")))
+                .andExpect(content().string(containsString("data-bs-target=\"#detalhesUsuario-" + outro + "\"")))
+                .andExpect(content().string(not(containsString("id=\"editarPerfil-" + outro + "\""))))
+                .andExpect(content().string(not(containsString("hx-get=\"/usuarios/listas-agendamento/" + outro + "\""))))
                 .andExpect(content().string(containsString("/usuarios/" + outro + "/situacao/reativar")));
         mvc.perform(post("/usuarios/{id}/situacao/reativar", outro).with(csrf()).param("arquivados", "true"))
                 .andExpect(redirectedUrl("/usuarios?arquivados=true"));

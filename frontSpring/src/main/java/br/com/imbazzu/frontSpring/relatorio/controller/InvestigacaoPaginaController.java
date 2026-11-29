@@ -36,6 +36,7 @@ public class InvestigacaoPaginaController {
         model.addAttribute("nome", nome);
         model.addAttribute("pessoaId", pessoa);
         model.addAttribute("situacao", situacao);
+        model.addAttribute("relatorioSecao", "pessoas");
         if (valido(model, inicio, fim)) {
             model.addAttribute("pessoas", api.pessoas(nome, pessoaPagina));
             if (pessoa != null) {
@@ -58,6 +59,7 @@ public class InvestigacaoPaginaController {
         model.addAttribute("nome", nome);
         model.addAttribute("motoristaId", motorista);
         model.addAttribute("categoria", categoria);
+        model.addAttribute("relatorioSecao", "motoristas");
         if (valido(model, inicio, fim)) {
             model.addAttribute("resultado", api.motoristas(nome, motorista, categoria,
                     new InvestigacaoApi.Filtros(inicio, fim, cidade, destino), pagina, resumoPagina, cidadePagina));

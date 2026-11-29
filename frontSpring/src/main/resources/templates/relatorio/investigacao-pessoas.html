@@ -6,10 +6,12 @@
     <aside th:replace="~{layout/sidebar :: sidebar}"></aside>
     <main th:replace="~{layout/principal :: principal(~{::conteudo})}">
         <div th:fragment="conteudo" class="app-page">
+            <link rel="stylesheet" th:href="@{/css/relatorios.css}">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <h1 class="h3 mb-0">Investigação de pessoas</h1>
                 <a class="btn btn-outline-secondary" th:href="@{/relatorios}">Voltar aos relatórios</a>
             </div>
+            <th:block th:replace="~{relatorio/fragmentos/subnavegacao :: subnavegacao}"></th:block>
             <div class="alert alert-info">O histórico mostra agendamentos registrados, não viagens comprovadamente realizadas. Alterações e exclusões não são preservadas como histórico de auditoria.</div>
             <div th:if="${erro != null}" class="alert alert-danger" role="alert" th:text="${erro}"></div>
             <section class="card shadow-sm mb-3"><div class="card-body">
@@ -52,10 +54,16 @@
                     <div class="col-sm-6 col-lg-2 d-flex align-items-end"><button class="btn btn-primary w-100" type="submit">Filtrar</button></div>
                 </form>
                 <p class="fw-semibold" th:text="${detalhe.agendamentos().totalElements() + ' agendamento(s) no filtro'}"></p>
+                <section class="chart-container">
+                    <h3 class="chart-title">Agendamentos por cidade (página atual)</h3>
+                    <div id="graficoInvestigacaoPessoa" class="grafico-relatorio relatorio-investigacao-grafico"
+                         data-fonte="linhasGraficoPessoa"></div>
+                </section>
                 <p th:if="${#lists.isEmpty(detalhe.agendamentos().content())}">Nenhum agendamento encontrado para os filtros.</p>
                 <div class="table-responsive" th:unless="${#lists.isEmpty(detalhe.agendamentos().content())}"><table class="table table-striped align-middle">
                     <thead><tr><th>Data</th><th>Chegada prevista</th><th>Cidade / destino</th><th>Lista</th><th>Veículo / motorista</th><th>Acompanhantes</th><th>Busca</th><th>Cadastrado por</th></tr></thead>
-                    <tbody><tr th:each="a : ${detalhe.agendamentos().content()}">
+                    <tbody id="linhasGraficoPessoa"><tr th:each="a : ${detalhe.agendamentos().content()}"
+                        th:attr="data-grafico-categoria=${a.cidade()}">
                         <td th:text="${#temporals.format(a.data(), 'dd/MM/yyyy')}"></td><td th:text="${#temporals.format(a.chegada(), 'HH:mm')}"></td>
                         <td><span th:text="${a.cidade()}"></span><br><span th:text="${a.destino()}"></span></td>
                         <td th:text="${a.lista()}"></td>
@@ -63,10 +71,12 @@
                             <span th:text="${a.veiculoId() == null ? 'Sem veículo atribuído' : (a.motorista() == null ? 'Sem motorista atribuído' : a.motorista())}"></span></td>
                         <td th:text="${a.acompanhantes()}"></td><td th:text="${a.buscarNaResidencia() ? 'Residência' : 'Não'}"></td>
                         <td th:text="${a.autor() == null ? 'Autor desconhecido' : a.autor()}"></td>
-                    </tr></tbody>
+                    </tr><tr th:if="${#lists.isEmpty(detalhe.agendamentos().content())}" id="linhasGraficoPessoa"></tr></tbody>
                 </table></div>
                 <th:block th:replace="~{relatorio/fragmentos/paginacao-investigacao :: paginacao(${detalhe.agendamentos()}, @{/relatorios/investigacao/pessoas(nome=${nome},pessoa=${pessoaId},pessoaPagina=${pessoas.number()},inicio=${inicio},fim=${fim},cidade=${cidade},destino=${destino},situacao=${situacao},pagina='')}, 'Páginas do histórico')}"></th:block>
             </div></section>
+            <script src="https://cdn.jsdelivr.net/npm/apexcharts@latest/dist/apexcharts.min.js" defer></script>
+            <script th:src="@{/js/relatorio-investigacao-graficos.js(v=1)}" defer></script>
         </div>
     </main>
 </div>

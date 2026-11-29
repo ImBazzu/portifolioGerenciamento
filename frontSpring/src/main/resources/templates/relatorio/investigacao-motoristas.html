@@ -6,12 +6,15 @@
     <aside th:replace="~{layout/sidebar :: sidebar}"></aside>
     <main th:replace="~{layout/principal :: principal(~{::conteudo})}">
         <div th:fragment="conteudo" class="app-page">
+            <link rel="stylesheet" th:href="@{/css/relatorios.css}">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <h1 class="h3 mb-0">Análise de motoristas</h1>
                 <a class="btn btn-outline-secondary" th:href="@{/relatorios}">Voltar aos relatórios</a>
             </div>
+            <th:block th:replace="~{relatorio/fragmentos/subnavegacao :: subnavegacao}"></th:block>
             <div class="alert alert-info">
-                A contagem corresponde a veículos abertos com o motorista atualmente atribuído, não a viagens confirmadas.
+                A contagem corresponde a veículos abertos com o motorista atualmente atribuído, como referência de viagens, não viagens confirmadas.
+                Veículos sem passageiros podem aparecer; o sistema não registra quilometragem.
                 Alterações ou exclusões de veículos, passageiros e motoristas não preservam um histórico de auditoria.
             </div>
             <div th:if="${erro != null}" class="alert alert-danger" role="alert" th:text="${erro}"></div>
@@ -41,13 +44,19 @@
                         <div class="col-sm-6 col-lg-3"><div class="border rounded p-3"><strong th:text="${resultado.resumo().cidades()}"></strong> cidades distintas</div></div>
                     </div>
                     <h3 class="h6 mt-4">Por motorista</h3>
+                    <section class="chart-container">
+                        <h4 class="chart-title">Veículos atribuídos por motorista (página atual)</h4>
+                        <div id="graficoInvestigacaoMotoristas" class="grafico-relatorio relatorio-investigacao-grafico"
+                             data-fonte="linhasGraficoMotoristas" data-tipo="veiculos"></div>
+                    </section>
                     <p th:if="${#lists.isEmpty(resultado.porMotorista().content())}">Nenhum veículo com motorista encontrado para os filtros.</p>
                     <div class="table-responsive" th:unless="${#lists.isEmpty(resultado.porMotorista().content())}"><table class="table table-striped align-middle">
                         <thead><tr><th>Motorista</th><th>Categoria atual</th><th>Veículos atribuídos</th><th>Passageiros</th><th>Cidades distintas</th><th><span class="visually-hidden">Ação</span></th></tr></thead>
-                        <tbody><tr th:each="m : ${resultado.porMotorista().content()}">
+                        <tbody id="linhasGraficoMotoristas"><tr th:each="m : ${resultado.porMotorista().content()}"
+                            th:attr="data-grafico-categoria=${m.nome()},data-grafico-valor=${m.veiculos()}">
                             <td th:text="${m.nome()}"></td><td th:text="${m.categoria()}"></td><td th:text="${m.veiculos()}"></td><td th:text="${m.passageiros()}"></td><td th:text="${m.cidades()}"></td>
                             <td><a class="btn btn-sm btn-outline-primary" th:href="@{/relatorios/investigacao/motoristas(motorista=${m.id()},inicio=${inicio},fim=${fim},cidade=${cidade},destino=${destino})}">Investigar</a></td>
-                        </tr></tbody>
+                        </tr><tr th:if="${#lists.isEmpty(resultado.porMotorista().content())}" id="linhasGraficoMotoristas"></tr></tbody>
                     </table></div>
                     <th:block th:replace="~{relatorio/fragmentos/paginacao-investigacao :: paginacao(${resultado.porMotorista()}, @{/relatorios/investigacao/motoristas(nome=${nome},motorista=${motoristaId},categoria=${categoria},inicio=${inicio},fim=${fim},cidade=${cidade},destino=${destino},pagina=${resultado.veiculos().number()},cidadePagina=${resultado.cidades() != null ? resultado.cidades().number() : 0},resumoPagina='')}, 'Páginas do resumo de motoristas')}"></th:block>
                 </div></section>
@@ -85,6 +94,8 @@
                     <th:block th:replace="~{relatorio/fragmentos/paginacao-investigacao :: paginacao(${resultado.veiculos()}, @{/relatorios/investigacao/motoristas(nome=${nome},motorista=${motoristaId},categoria=${categoria},inicio=${inicio},fim=${fim},cidade=${cidade},destino=${destino},resumoPagina=${resultado.porMotorista().number()},cidadePagina=${resultado.cidades() != null ? resultado.cidades().number() : 0},pagina='')}, 'Páginas de veículos')}"></th:block>
                 </div></section>
             </th:block>
+            <script src="https://cdn.jsdelivr.net/npm/apexcharts@latest/dist/apexcharts.min.js" defer></script>
+            <script th:src="@{/js/relatorio-investigacao-graficos.js(v=1)}" defer></script>
         </div>
     </main>
 </div>

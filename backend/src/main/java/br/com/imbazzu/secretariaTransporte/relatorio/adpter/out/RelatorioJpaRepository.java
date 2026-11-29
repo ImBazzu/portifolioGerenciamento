@@ -114,9 +114,9 @@ public class RelatorioJpaRepository implements RelatorioQueryRepository {
         var dto = new EstatisticasOperacionaisDTO();
         Object[] totals = (Object[]) consulta(
                 "SELECT COUNT(*), "
-                        + "SUM(CASE WHEN a.cancelado_em IS NULL AND a.veiculo_agendamento_id IS NOT NULL THEN 1 ELSE 0 END), "
-                        + "SUM(CASE WHEN a.cancelado_em IS NULL AND a.veiculo_agendamento_id IS NULL THEN 1 ELSE 0 END), "
-                        + "SUM(CASE WHEN a.cancelado_em IS NOT NULL THEN 1 ELSE 0 END) "
+                        + "COUNT(CASE WHEN a.cancelado_em IS NULL AND a.veiculo_agendamento_id IS NOT NULL THEN 1 END), "
+                        + "COUNT(CASE WHEN a.cancelado_em IS NULL AND a.veiculo_agendamento_id IS NULL THEN 1 END), "
+                        + "COUNT(CASE WHEN a.cancelado_em IS NOT NULL THEN 1 END) "
                         + "FROM agendamentos a /*filtro*/",
                 filtro, "a.data").getSingleResult();
         long total = numero(totals[0]);

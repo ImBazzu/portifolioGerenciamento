@@ -3,6 +3,7 @@ package br.com.imbazzu.frontSpring.motorista;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.doThrow;
@@ -63,12 +64,22 @@ class MotoristaPaginaTest {
                 .andExpect(content().string(containsString("Carlos")))
                 .andExpect(content().string(containsString("data-bs-target=\"#categoriasModal\"")))
                 .andExpect(content().string(containsString("data-bs-target=\"#novoMotoristaModal\"")))
+                .andExpect(content().string(containsString("data-bs-target=\"#detalhesMotorista-" + motorista + "\"")))
                 .andExpect(content().string(containsString("data-bs-target=\"#editarMotorista-" + motorista + "\"")))
                 .andExpect(content().string(not(containsString("<details"))))
                 .andReturn().getResponse().getContentAsString();
         assertTrue(html.indexOf("id=\"categoriasModal\"") < html.indexOf("id=\"categoriaNova\""));
         assertTrue(html.indexOf("id=\"novoMotoristaModal\"") < html.indexOf("id=\"novoNome\""));
         assertTrue(html.indexOf("id=\"editarMotorista-" + motorista + "\"") < html.indexOf("id=\"nome-" + motorista + "\""));
+        String tabela = html.substring(html.indexOf("<table class=\"table table-hover"), html.indexOf("</table>"));
+        assertTrue(tabela.contains("data-bs-target=\"#detalhesMotorista-" + motorista + "\""));
+        assertFalse(tabela.contains("data-bs-target=\"#editarMotorista-"));
+        assertFalse(tabela.contains("/situacao/"));
+        String detalhes = html.substring(html.indexOf("id=\"detalhesMotorista-" + motorista + "\""),
+                html.indexOf("id=\"editarMotorista-" + motorista + "\""));
+        assertTrue(detalhes.contains("data-bs-target=\"#editarMotorista-" + motorista + "\""));
+        assertTrue(detalhes.contains("/motoristas/" + motorista + "/situacao/arquivar"));
+        assertTrue(detalhes.contains("/motoristas/" + motorista + "/situacao/excluir"));
         assertTrue(html.contains("value=\"Noturno\""));
         assertTrue(html.contains("value=\"Ana\""));
         assertTrue(html.contains("value=\"123\""));
@@ -112,6 +123,8 @@ class MotoristaPaginaTest {
         mvc.perform(get("/motoristas").param("arquivados", "true"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Motoristas arquivados")))
+                .andExpect(content().string(containsString("data-bs-target=\"#detalhesMotorista-" + id + "\"")))
+                .andExpect(content().string(not(containsString("id=\"editarMotorista-" + id + "\""))))
                 .andExpect(content().string(containsString("Reativar")))
                 .andExpect(content().string(containsString("/motoristas/" + id + "/situacao/excluir")));
         mvc.perform(post("/motoristas/{id}/situacao/reativar", id).param("arquivados", "true"))

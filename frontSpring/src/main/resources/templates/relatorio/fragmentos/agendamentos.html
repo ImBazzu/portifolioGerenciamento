@@ -2,28 +2,40 @@
             <div class="metrics-row" id="metricsAgendamentos">
                 <div class="loading"><div class="spinner"></div></div>
             </div>
-
-            <div class="chart-container">
-                <div class="chart-title">Agendamentos por Período</div>
-                <div id="chartAgendamentosPeriodo" class="grafico-relatorio"></div>
+            <div class="metrics-row" id="metricsOperacional">
+                <div class="loading"><div class="spinner"></div></div>
             </div>
 
-            <div class="chart-container">
-                <div class="chart-title">Agendamentos por Destino</div>
-                <div id="chartAgendamentosDestino" class="grafico-relatorio"></div>
+            <div class="painel-graficos">
+                <div class="chart-container painel-grafico-evolucao">
+                    <h2 class="chart-title">Agendamentos por data</h2>
+                    <p class="text-muted small">Agendamentos não cancelados e cancelados no período.</p>
+                    <div id="chartAgendamentosPeriodo" class="grafico-relatorio"></div>
+                </div>
+                <div class="chart-container">
+                    <h2 class="chart-title">Situação operacional</h2>
+                    <p class="text-muted small">Atribuições de veículo nos agendamentos não cancelados e cancelamentos.</p>
+                    <div id="chartOperacionalDistribuicao" class="grafico-relatorio"></div>
+                </div>
+                <div class="chart-container">
+                    <h2 class="chart-title">Destinos mais frequentes</h2>
+                    <p class="text-muted small">Até 10 destinos, considerando apenas agendamentos não cancelados.</p>
+                    <div id="chartAgendamentosDestino" class="grafico-relatorio"></div>
+                </div>
             </div>
 
             <div class="table-container">
-                <div class="chart-title">Detalhes de Agendamentos</div>
+                <h2 class="chart-title">Agendamentos por data</h2>
                 <table class="data-table">
                     <thead>
                         <tr>
                             <th>Data</th>
-                            <th>Total</th>
+                            <th>Total (inclui cancelados)</th>
+                            <th>Cancelados</th>
                         </tr>
                     </thead>
                     <tbody id="tabelaAgendamentosDetalhes">
-                        <tr><td colspan="2" class="text-center p-4">Carregando...</td></tr>
+                        <tr><td colspan="3" class="text-center p-4">Carregando...</td></tr>
                     </tbody>
                 </table>
             </div>

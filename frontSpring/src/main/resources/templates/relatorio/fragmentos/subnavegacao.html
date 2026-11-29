@@ -1,0 +1,23 @@
+<nav th:fragment="subnavegacao" class="relatorio-subnavegacao" aria-label="Subpáginas de relatórios">
+    <a th:href="@{/relatorios/painel}"
+       th:classappend="${relatorioSecao == 'painel' ? 'active' : ''}"
+       th:attr="aria-current=${relatorioSecao == 'painel' ? 'page' : null}">Painel geral</a>
+    <a th:href="@{/relatorios/investigacao/motoristas}"
+       th:classappend="${relatorioSecao == 'motoristas' ? 'active' : ''}"
+       th:attr="aria-current=${relatorioSecao == 'motoristas' ? 'page' : null}">Motoristas</a>
+    <a th:href="@{/relatorios/investigacao/pessoas}"
+       th:classappend="${relatorioSecao == 'pessoas' ? 'active' : ''}"
+       th:attr="aria-current=${relatorioSecao == 'pessoas' ? 'page' : null}">Pessoas</a>
+    <a th:href="@{/relatorios/listas}"
+       th:classappend="${relatorioSecao == 'listas' ? 'active' : ''}"
+       th:attr="aria-current=${relatorioSecao == 'listas' ? 'page' : null}">Listas</a>
+    <a th:href="@{/relatorios/cidades-destinos}"
+       th:classappend="${relatorioSecao == 'cidades-destinos' ? 'active' : ''}"
+       th:attr="aria-current=${relatorioSecao == 'cidades-destinos' ? 'page' : null}">Cidades/Destinos</a>
+    <a th:href="@{/relatorios/agendamentos}"
+       th:classappend="${relatorioSecao == 'agendamentos' ? 'active' : ''}"
+       th:attr="aria-current=${relatorioSecao == 'agendamentos' ? 'page' : null}">Agendamentos</a>
+    <a th:href="@{/relatorios/pdf-passageiros}"
+       th:classappend="${relatorioSecao == 'pdf' ? 'active' : ''}"
+       th:attr="aria-current=${relatorioSecao == 'pdf' ? 'page' : null}">PDF de passageiros</a>
+</nav>

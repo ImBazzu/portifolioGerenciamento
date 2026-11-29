@@ -45,6 +45,7 @@ class InvestigacaoPaginaTest {
                 .andExpect(content().string(containsString("41 agendamento(s) no filtro")))
                 .andExpect(content().string(containsString("Sem veículo atribuído")))
                 .andExpect(content().string(containsString("Autor desconhecido")))
+                .andExpect(content().string(containsString("id=\"graficoInvestigacaoPessoa\"")))
                 .andExpect(content().string(containsString("cidade=S%C3%A3o%20Paulo")))
                 .andExpect(content().string(containsString("situacao=PENDENTE&amp;pagina=2")));
         verify(api).pessoa(id, filtro, "PENDENTE", 0);
@@ -68,6 +69,7 @@ class InvestigacaoPaginaTest {
                 .andExpect(content().string(containsString("<strong>21</strong> veículos atribuídos")))
                 .andExpect(content().string(containsString("Beatriz")))
                 .andExpect(content().string(containsString("07:00")))
+                .andExpect(content().string(containsString("id=\"graficoInvestigacaoMotoristas\"")))
                 .andExpect(content().string(containsString("(calculada)")))
                 .andExpect(content().string(containsString("motorista=" + id)))
                 .andExpect(content().string(containsString("categoria=Noturno")))

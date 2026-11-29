@@ -1,122 +1,66 @@
 <!DOCTYPE html>
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
-
 <head th:replace="~{layout/head :: head('Relatórios')}"></head>
-
 <body class="bg-light">
 <div class="d-flex min-vh-100">
     <aside th:replace="~{layout/sidebar :: sidebar}"></aside>
-
     <main th:replace="~{layout/principal :: principal(~{::conteudo})}">
-        <div th:fragment="conteudo" class="app-page relatorios" th:attr="data-api-relatorios=@{/api/relatorios}">
+        <div th:fragment="conteudo" class="app-page relatorios">
             <link rel="stylesheet" th:href="@{/css/relatorios.css}">
-
             <div class="page-header">
                 <div class="container-custom">
-                    <h1>📊 Relatórios e Análises</h1>
-                    <p>Consulte dados através de filtros avançados e visualize gráficos interativos</p>
+                    <h1>📊 Relatórios e análises</h1>
+                    <p>Escolha uma área para consultar informações, aplicar filtros e visualizar gráficos.</p>
                 </div>
             </div>
-
             <div class="container-custom">
-                <div id="erroRelatorio" class="alert alert-danger" role="alert" hidden></div>
-                <section class="filter-panel">
-                    <h2 class="filter-title">Investigações detalhadas</h2>
-                    <p class="text-muted">Pesquise pessoas e agendamentos ou analise as atribuições atuais de motoristas por período, cidade e destino.</p>
-                    <div class="d-flex flex-wrap gap-2">
-                        <a class="btn btn-primary" th:href="@{/relatorios/investigacao/pessoas}">Investigar pessoas</a>
-                        <a class="btn btn-primary" th:href="@{/relatorios/investigacao/motoristas}">Analisar motoristas</a>
-                    </div>
-                </section>
-                <section class="filter-panel" aria-labelledby="tituloPdfPassageiros">
-                    <h2 id="tituloPdfPassageiros" class="filter-title">PDF de passageiros por período</h2>
-                    <p class="text-muted small">O relatório contém agendamentos, inclusive sem veículo atribuído; não confirma que a viagem ocorreu. Os filtros incluem cadastros arquivados.</p>
-                    <form id="formPdfPassageiros" th:action="@{/relatorios/passageiros/pdf}" method="get" target="_blank"
-                          th:attr="data-opcoes-url=@{/relatorios/passageiros/opcoes}">
-                        <div class="filter-row">
-                            <div class="filter-group">
-                                <label for="pdfInicio">Data de início</label>
-                                <input id="pdfInicio" name="dataInicio" type="date" required>
-                            </div>
-                            <div class="filter-group">
-                                <label for="pdfFim">Data de fim</label>
-                                <input id="pdfFim" name="dataFim" type="date" required>
-                            </div>
-                        </div>
-                        <button class="btn btn-outline-primary mb-3" type="button" id="carregarFiltrosPdf">Atualizar opções dos filtros</button>
-                        <p id="statusPdfPassageiros" class="text-muted small" role="status">Carregando opções dos filtros...</p>
-                        <p id="erroPdfPassageiros" class="text-danger" role="alert" hidden></p>
-                        <noscript><p class="text-danger">Ative o JavaScript para carregar as opções dos filtros.</p></noscript>
-                        <fieldset id="filtrosPdfPassageiros">
-                            <div class="filter-row">
-                                <div class="filter-group">
-                                    <label for="pdfListas">Listas</label>
-                                    <select id="pdfListas" name="listas" multiple size="4"></select>
-                                    <small>Sem seleção, inclui todas. Use Ctrl para selecionar várias.</small>
-                                </div>
-                                <div class="filter-group">
-                                    <label for="pdfCidade">Cidade de destino</label>
-                                    <select id="pdfCidade" name="cidade"><option value="">Todas</option></select>
-                                </div>
-                                <div class="filter-group">
-                                    <label for="pdfDestino">Destino</label>
-                                    <select id="pdfDestino" name="destino"><option value="">Todos</option></select>
-                                </div>
-                                <div class="filter-group">
-                                    <label for="pdfTipoVeiculo">Tipo de veículo</label>
-                                    <select id="pdfTipoVeiculo" name="tipoVeiculo"><option value="">Todos</option></select>
-                                </div>
-                            </div>
-                            <button class="btn-filtrar" type="submit">Gerar PDF</button>
-                        </fieldset>
-                    </form>
-                </section>
-                <section class="filter-panel" aria-labelledby="tituloEstudoListas">
-                    <h2 id="tituloEstudoListas" class="filter-title">Estudo de viagens por lista</h2>
-                    <p class="text-muted small">Selecione uma ou várias listas. O resumo mostra viagens por lista e por data, com os horários de saída e chegada; cancelamentos ficam separados.</p>
-                    <div class="filter-group mb-3">
-                        <label for="relatorioListas">Listas</label>
-                        <select id="relatorioListas" multiple size="4"></select>
-                        <small>Sem seleção, inclui todas as listas. Use Ctrl para escolher várias.</small>
-                    </div>
-                    <button class="btn-filtrar" type="button" id="carregarEstudoListas">Gerar estudo das listas</button>
-                    <p id="statusEstudoListas" class="text-muted small mt-2" role="status"></p>
-                    <div class="table-responsive mt-3">
-                        <table class="table table-sm table-striped align-middle">
-                            <caption>Quantidade de viagens por lista</caption>
-                            <thead><tr><th>Lista</th><th>Viagens</th><th>Cancelamentos</th></tr></thead>
-                            <tbody id="tabelaEstudoListas"></tbody>
-                        </table>
-                    </div>
-                    <div class="table-responsive mt-3">
-                        <table class="table table-sm table-striped align-middle">
-                            <caption>Quantidade de viagens e horários por data</caption>
-                            <thead><tr><th>Data</th><th>Dia da semana</th><th>Viagens</th><th>Horários</th></tr></thead>
-                            <tbody id="tabelaEstudoSemanal"></tbody>
-                        </table>
-                    </div>
-                </section>
-                <section class="filter-panel" aria-labelledby="tituloEstudoCidadesDestinos">
-                    <h2 id="tituloEstudoCidadesDestinos" class="filter-title">Estudo de cidades e destinos</h2>
-                    <p class="text-muted small">Analise as viagens por cidade e destino no período informado. A seleção de listas do estudo acima também é aplicada.</p>
-                    <div class="table-responsive">
-                        <table class="table table-sm table-striped align-middle">
-                            <caption>Viagens por cidade e destino</caption>
-                            <thead><tr><th>Cidade</th><th>Destino</th><th>Viagens</th></tr></thead>
-                            <tbody id="tabelaEstudoCidadesDestinos"></tbody>
-                        </table>
-                    </div>
-                </section>
-                <th:block th:replace="~{relatorio/fragmentos/filtros :: filtros}"></th:block>
-                <th:block th:replace="~{relatorio/fragmentos/navegacao :: navegacao}"></th:block>
-                <th:block th:replace="~{relatorio/fragmentos/agendamentos :: agendamentos}"></th:block>
-                <th:block th:replace="~{relatorio/fragmentos/pessoas :: pessoas}"></th:block>
-                <th:block th:replace="~{relatorio/fragmentos/veiculos :: veiculos}"></th:block>
-                <th:block th:replace="~{relatorio/fragmentos/operacional :: operacional}"></th:block>
+                <h2 class="h5 mb-3">Escolha um relatório</h2>
+                <div class="relatorio-cards">
+                    <a class="relatorio-card" th:href="@{/relatorios/investigacao/motoristas}">
+                        <span class="relatorio-card-icone"><i class="bi bi-person-badge" aria-hidden="true"></i></span>
+                        <span class="relatorio-card-titulo">Motoristas</span>
+                        <span class="relatorio-card-descricao">Consulte veículos atribuídos, passageiros e cidades por motorista e período.</span>
+                        <span class="relatorio-card-acao">Abrir relatório <span aria-hidden="true">→</span></span>
+                    </a>
+                    <a class="relatorio-card" th:href="@{/relatorios/investigacao/pessoas}">
+                        <span class="relatorio-card-icone"><i class="bi bi-people" aria-hidden="true"></i></span>
+                        <span class="relatorio-card-titulo">Pessoas</span>
+                        <span class="relatorio-card-descricao">Encontre uma pessoa e consulte seus agendamentos no período.</span>
+                        <span class="relatorio-card-acao">Abrir relatório <span aria-hidden="true">→</span></span>
+                    </a>
+                    <a class="relatorio-card" th:href="@{/relatorios/listas}">
+                        <span class="relatorio-card-icone"><i class="bi bi-list-check" aria-hidden="true"></i></span>
+                        <span class="relatorio-card-titulo">Listas</span>
+                        <span class="relatorio-card-descricao">Compare marcações e cancelamentos por lista.</span>
+                        <span class="relatorio-card-acao">Abrir relatório <span aria-hidden="true">→</span></span>
+                    </a>
+                    <a class="relatorio-card" th:href="@{/relatorios/cidades-destinos}">
+                        <span class="relatorio-card-icone"><i class="bi bi-geo-alt" aria-hidden="true"></i></span>
+                        <span class="relatorio-card-titulo">Cidades e destinos</span>
+                        <span class="relatorio-card-descricao">Veja os locais mais frequentes nos agendamentos.</span>
+                        <span class="relatorio-card-acao">Abrir relatório <span aria-hidden="true">→</span></span>
+                    </a>
+                    <a class="relatorio-card" th:href="@{/relatorios/agendamentos}">
+                        <span class="relatorio-card-icone"><i class="bi bi-calendar2-week" aria-hidden="true"></i></span>
+                        <span class="relatorio-card-titulo">Agendamentos</span>
+                        <span class="relatorio-card-descricao">Analise datas, meses e horários de saída por cidade.</span>
+                        <span class="relatorio-card-acao">Abrir relatório <span aria-hidden="true">→</span></span>
+                    </a>
+                    <a class="relatorio-card" th:href="@{/relatorios/painel}">
+                        <span class="relatorio-card-icone"><i class="bi bi-bar-chart" aria-hidden="true"></i></span>
+                        <span class="relatorio-card-titulo">Painel geral</span>
+                        <span class="relatorio-card-descricao">Consulte indicadores de agendamentos, pessoas, veículos e operação.</span>
+                        <span class="relatorio-card-acao">Abrir painel <span aria-hidden="true">→</span></span>
+                    </a>
+                    <a class="relatorio-card" th:href="@{/relatorios/pdf-passageiros}">
+                        <span class="relatorio-card-icone"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i></span>
+                        <span class="relatorio-card-titulo">PDF de passageiros</span>
+                        <span class="relatorio-card-descricao">Exporte agendamentos por período com filtros de lista, local e veículo.</span>
+                        <span class="relatorio-card-acao">Gerar PDF <span aria-hidden="true">→</span></span>
+                    </a>
+                </div>
+                <p class="text-muted small mt-4">Os relatórios apresentam registros e atribuições atuais; eles não confirmam que as viagens ocorreram.</p>
             </div>
-
-            <script src="https://cdn.jsdelivr.net/npm/apexcharts@latest/dist/apexcharts.min.js" defer></script>
-            <script th:src="@{/js/relatorios.js(v=2)}" defer></script>
         </div>
     </main>
 </div>
