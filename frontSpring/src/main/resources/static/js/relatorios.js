@@ -184,6 +184,7 @@ class RelatorioManager {
 
     mensagemTabela(id, colunas, mensagem) {
         const corpo = document.getElementById(id);
+        PaginacaoTabelas.limpar(corpo);
         corpo.replaceChildren();
         const celula = corpo.insertRow().insertCell();
         celula.colSpan = colunas;
@@ -192,6 +193,7 @@ class RelatorioManager {
 
     tabela(id, dados, valores, colunas) {
         const corpo = document.getElementById(id);
+        PaginacaoTabelas.limpar(corpo);
         corpo.replaceChildren();
         if (!dados || dados.length === 0) {
             this.mensagemTabela(id, colunas, 'Sem dados para o período selecionado.');
@@ -203,6 +205,7 @@ class RelatorioManager {
                 linha.insertCell().textContent = valor ?? '—';
             });
         });
+        PaginacaoTabelas.paginar(corpo, Array.from(corpo.rows), 'Páginas da tabela');
     }
 }
 

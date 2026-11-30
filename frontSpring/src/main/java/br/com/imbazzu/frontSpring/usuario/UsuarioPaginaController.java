@@ -40,15 +40,24 @@ public class UsuarioPaginaController {
         model.addAttribute("arquivados", administrador && arquivados);
         model.addAttribute("resultado", administrador
                 ? (arquivados ? usuarios.listar(nome, true, pagina) : usuarios.listar(nome, pagina))
-                : new UsuarioApi.Pagina(usuarios.listarParaVisibilidadeListas().stream()
-                        .filter(usuario -> usuario.nome().toLowerCase(java.util.Locale.ROOT)
-                                .contains(nome.toLowerCase(java.util.Locale.ROOT)))
-                        .toList(), 1, 0));
+                : listarParaVisibilidade(nome, pagina));
         if (usuarioListas != null) {
             model.addAttribute("usuarioListasSelecionado", buscarUsuarioListas(usuarioListas));
             model.addAttribute("idUsuarioLista", usuarioListas);
         }
         return "usuario/inicio";
+    }
+
+    private UsuarioApi.Pagina listarParaVisibilidade(String nome, int pagina) {
+        var filtrados = usuarios.listarParaVisibilidadeListas().stream()
+                .filter(usuario -> usuario.nome().toLowerCase(java.util.Locale.ROOT)
+                        .contains(nome.toLowerCase(java.util.Locale.ROOT)))
+                .toList();
+        int tamanho = 20;
+        int total = (int) ((filtrados.size() + (long) tamanho - 1) / tamanho);
+        int atual = Math.min(Math.max(pagina, 0), Math.max(total - 1, 0));
+        int inicio = atual * tamanho;
+        return new UsuarioApi.Pagina(filtrados.subList(inicio, Math.min(inicio + tamanho, filtrados.size())), total, atual);
     }
 
     @PostMapping("/usuarios/{id}/situacao/{acao}")

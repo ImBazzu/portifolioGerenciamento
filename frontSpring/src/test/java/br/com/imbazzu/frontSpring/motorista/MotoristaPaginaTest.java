@@ -87,6 +87,20 @@ class MotoristaPaginaTest {
     }
 
     @Test
+    void paginacaoMantemFiltrosEExibeJanelaLimitada() throws Exception {
+        var categoria = UUID.randomUUID();
+        when(api.buscar("Ana & João", categoria, true, 3))
+                .thenReturn(new MotoristaApi.Pagina(List.of(), 100, 3));
+        mvc.perform(get("/motoristas").param("nome", "Ana & João")
+                        .param("categoria", categoria.toString()).param("arquivados", "true").param("pagina", "3"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Página 4 de 100")))
+                .andExpect(content().string(containsString("nome=Ana%20%26%20Jo%C3%A3o&amp;categoria=" + categoria + "&amp;arquivados=true&amp;pagina=99")))
+                .andExpect(content().string(containsString("aria-current=\"page\"")))
+                .andExpect(content().string(not(containsString("pagina=50"))));
+    }
+
+    @Test
     void mantemDadosDoNovoMotoristaQuandoApiRejeitaTelefone() throws Exception {
         var categoria = UUID.randomUUID();
         doThrow(HttpClientErrorException.create(HttpStatus.UNPROCESSABLE_ENTITY, "erro",

@@ -743,10 +743,6 @@ body.page-loading #global-loader {
 
     .table-responsive {
         border-radius: 0.5rem;
-        touch-action: pan-x;
-    }
-
-    .tabela-passageiros-responsiva {
         touch-action: pan-x pan-y;
     }
 

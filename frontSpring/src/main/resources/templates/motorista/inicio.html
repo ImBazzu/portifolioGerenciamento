@@ -126,11 +126,7 @@
                             </div></div>
                         </div>
                     </div>
-                    <nav th:if="${resultado.totalPages() > 1}" aria-label="Páginas de motoristas" class="d-flex flex-wrap gap-1">
-                        <a th:each="p : ${#numbers.sequence(0, resultado.totalPages() - 1)}"
-                           class="btn btn-sm" th:classappend="${p == resultado.number() ? 'btn-primary' : 'btn-outline-primary'}"
-                           th:href="@{/motoristas(nome=${nome},categoria=${categoriaSelecionada},arquivados=${arquivados},pagina=${p})}" th:text="${p + 1}"></a>
-                    </nav>
+                    <th:block th:replace="~{fragmentos/paginacao-links :: paginacao(${resultado}, @{/motoristas(nome=${nome},categoria=${categoriaSelecionada},arquivados=${arquivados},pagina='')}, 'Páginas de motoristas')}"></th:block>
                 </div>
             </section>
 

@@ -88,6 +88,27 @@ class SegurancaWebTest {
     }
 
     @Test
+    void paginaUsuariosPreservandoBuscaEPerfilDeGestao() throws Exception {
+        when(usuarios.proprio()).thenReturn(new UsuarioApi.Usuario(id, "Ana", "ADMIN"));
+        when(usuarios.listar("Ana & João", true, 3)).thenReturn(new UsuarioApi.Pagina(List.of(), 100, 3));
+        mvc.perform(get("/usuarios").param("nome", "Ana & João").param("arquivados", "true").param("pagina", "3"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Página 4 de 100")))
+                .andExpect(content().string(containsString("nome=Ana%20%26%20Jo%C3%A3o&amp;arquivados=true&amp;pagina=99")))
+                .andExpect(content().string(not(containsString("pagina=50"))));
+
+        when(usuarios.proprio()).thenReturn(new UsuarioApi.Usuario(id, "Gestor", "GESTAO"));
+        when(usuarios.listarParaVisibilidadeListas()).thenReturn(java.util.stream.IntStream.range(0, 25)
+                .mapToObj(i -> new UsuarioApi.Usuario(UUID.randomUUID(), "Pessoa " + i, "AGENDAMENTO")).toList());
+        mvc.perform(get("/usuarios").param("nome", "Pessoa").param("pagina", "1"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Página 2 de 2")))
+                .andExpect(content().string(containsString("Pessoa 24")))
+                .andExpect(content().string(not(containsString("Pessoa 19</td>"))))
+                .andExpect(content().string(containsString("nome=Pessoa&amp;arquivados=false&amp;pagina=0")));
+    }
+
+    @Test
     void aplicaPerfilAtualNoMenuENasRotas() throws Exception {
         when(usuarios.proprio()).thenReturn(new UsuarioApi.Usuario(id, "Ana", "AGENDAMENTO"));
         var conta = mvc.perform(get("/minha-conta")).andExpect(status().isOk())

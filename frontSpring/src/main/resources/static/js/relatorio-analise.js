@@ -235,6 +235,7 @@ class RelatorioAnalise {
 
     tabela(id, linhas, colunas) {
         const corpo = document.getElementById(id);
+        PaginacaoTabelas.limpar(corpo);
         corpo.replaceChildren();
         if (linhas.length === 0) {
             const celula = corpo.insertRow().insertCell();
@@ -248,6 +249,7 @@ class RelatorioAnalise {
                 linha.insertCell().textContent = valor;
             });
         });
+        PaginacaoTabelas.paginar(corpo, Array.from(corpo.rows), 'Páginas da tabela');
     }
 }
 

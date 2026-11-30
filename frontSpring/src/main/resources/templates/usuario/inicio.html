@@ -120,11 +120,7 @@
                         </div></div>
                     </div>
                 </div>
-                <nav th:if="${resultado.totalPages() > 1}" aria-label="Páginas de usuários" class="d-flex flex-wrap gap-1">
-                    <a th:each="p : ${#numbers.sequence(0, resultado.totalPages() - 1)}"
-                       class="btn btn-sm" th:classappend="${p == resultado.number() ? 'btn-primary' : 'btn-outline-primary'}"
-                       th:href="@{/usuarios(nome=${nome},arquivados=${arquivados},pagina=${p})}" th:text="${p + 1}"></a>
-                </nav>
+                <th:block th:replace="~{fragmentos/paginacao-links :: paginacao(${resultado}, @{/usuarios(nome=${nome},arquivados=${arquivados},pagina='')}, 'Páginas de usuários')}"></th:block>
             </div></section>
             <th:block th:if="${usuarioListasSelecionado != null}">
                 <th:block th:replace="~{usuario/fragmentos/listas-agendamento :: configuracao}"></th:block>

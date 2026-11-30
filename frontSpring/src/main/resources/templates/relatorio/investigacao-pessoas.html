@@ -32,7 +32,7 @@
                             <td><a class="btn btn-sm btn-outline-primary" th:href="@{/relatorios/investigacao/pessoas(nome=${nome},pessoa=${p.id()},pessoaPagina=${pessoas.number()},inicio=${inicio},fim=${fim},cidade=${cidade},destino=${destino},situacao=${situacao})}">Investigar</a></td>
                         </tr></tbody>
                     </table></div>
-                    <th:block th:replace="~{relatorio/fragmentos/paginacao-investigacao :: paginacao(${pessoas}, @{/relatorios/investigacao/pessoas(nome=${nome},pessoa=${pessoaId},inicio=${inicio},fim=${fim},cidade=${cidade},destino=${destino},situacao=${situacao},pagina=${detalhe != null ? detalhe.agendamentos().number() : 0},pessoaPagina='')}, 'Páginas de pessoas')}"></th:block>
+                    <th:block th:replace="~{fragmentos/paginacao-links :: paginacao(${pessoas}, @{/relatorios/investigacao/pessoas(nome=${nome},pessoa=${pessoaId},inicio=${inicio},fim=${fim},cidade=${cidade},destino=${destino},situacao=${situacao},pagina=${detalhe != null ? detalhe.agendamentos().number() : 0},pessoaPagina='')}, 'Páginas de pessoas')}"></th:block>
                 </div>
             </div></section>
             <section th:if="${detalhe != null}" class="card shadow-sm"><div class="card-body">
@@ -73,7 +73,7 @@
                         <td th:text="${a.autor() == null ? 'Autor desconhecido' : a.autor()}"></td>
                     </tr><tr th:if="${#lists.isEmpty(detalhe.agendamentos().content())}" id="linhasGraficoPessoa"></tr></tbody>
                 </table></div>
-                <th:block th:replace="~{relatorio/fragmentos/paginacao-investigacao :: paginacao(${detalhe.agendamentos()}, @{/relatorios/investigacao/pessoas(nome=${nome},pessoa=${pessoaId},pessoaPagina=${pessoas.number()},inicio=${inicio},fim=${fim},cidade=${cidade},destino=${destino},situacao=${situacao},pagina='')}, 'Páginas do histórico')}"></th:block>
+                <th:block th:replace="~{fragmentos/paginacao-links :: paginacao(${detalhe.agendamentos()}, @{/relatorios/investigacao/pessoas(nome=${nome},pessoa=${pessoaId},pessoaPagina=${pessoas.number()},inicio=${inicio},fim=${fim},cidade=${cidade},destino=${destino},situacao=${situacao},pagina='')}, 'Páginas do histórico')}"></th:block>
             </div></section>
             <script src="https://cdn.jsdelivr.net/npm/apexcharts@latest/dist/apexcharts.min.js" defer></script>
             <script th:src="@{/js/relatorio-investigacao-graficos.js(v=1)}" defer></script>

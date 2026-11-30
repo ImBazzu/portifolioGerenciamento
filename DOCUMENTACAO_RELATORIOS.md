@@ -31,6 +31,8 @@ O PDF agrupa os agendamentos por passageiro, com CPF, telefone, especificação,
 
 As análises utilizam os dados de `/api/relatorios/passageiros-periodo`. Os gráficos nas investigações de motoristas e pessoas representam os registros da página atual.
 
+As tabelas das análises e do painel são paginadas no navegador, com dez linhas por página, sem alterar os dados dos gráficos. As tabelas de passageiros de cada veículo também têm paginação independente. Nas investigações, a navegação entre páginas mantém os filtros selecionados.
+
 ## APIs do painel
 
 Os endpoints `/api/relatorios/agendamentos`, `/api/relatorios/pessoas`, `/api/relatorios/veiculos` e `/api/relatorios/operacional` aceitam `dataInicio` e `dataFim` opcionais. As contagens de pessoas e tipos de veículos cadastrados não são filtradas por data. Os destinos e as pessoas frequentes consideram apenas agendamentos não cancelados. O endpoint operacional retorna os totais de agendamentos, atribuições, não atribuídos e cancelamentos; não calcula taxa de realização.
