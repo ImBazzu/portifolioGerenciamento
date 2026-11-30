@@ -29,6 +29,8 @@ import br.com.imbazzu.frontSpring.agendamento.core.dto.AgendaDiaResponseDto;
 import br.com.imbazzu.frontSpring.agendamento.core.dto.VeiculoAbertoResponseDto;
 import br.com.imbazzu.frontSpring.lista.core.dto.ListaResponseDto;
 import br.com.imbazzu.frontSpring.motorista.MotoristaApi;
+import br.com.imbazzu.frontSpring.pessoa.core.dto.PessoaResponseDto;
+import br.com.imbazzu.frontSpring.pessoa.core.porta.in.PessoaApplicationPorta;
 
 @SpringBootTest
 @AutoConfigureMockMvc(addFilters = false)
@@ -43,6 +45,8 @@ class AgendamentoInsercaoWebTest {
     private MontadorDetalhesPassageiros detalhes;
     @MockitoBean
     private MotoristaApi motoristas;
+    @MockitoBean
+    private PessoaApplicationPorta pessoas;
 
     @Test
     void modalRenderizaEncaixeFixoEIncluiIdNoFormulario() throws Exception {
@@ -74,6 +78,10 @@ class AgendamentoInsercaoWebTest {
         var onibus = new VeiculoAbertoResponseDto(UUID.randomUUID(), data, UUID.randomUUID(),
                 "Ônibus", 40, "BUS-01", java.time.LocalTime.of(8, 0), 0, List.of());
         var opcoes = new OpcoesAgendamento(List.of(), List.of(), List.of(), List.of());
+        var pessoa = new PessoaResponseDto(UUID.randomUUID(), "Ana Souza", "", UUID.randomUUID(),
+                "Padrão", "Alta", UUID.randomUUID(), 2, false, 0, false, null,
+                "", null, "11987654321");
+        when(pessoas.buscar(pessoa.id())).thenReturn(pessoa);
         when(api.buscarDia(data)).thenReturn(new AgendaDiaResponseDto(data, List.of(onibus), List.of()));
         when(carregador.carregarParaUsuario()).thenReturn(opcoes);
         when(carregador.incluirDestinosHistoricos(any(), any())).thenReturn(opcoes);
@@ -86,10 +94,25 @@ class AgendamentoInsercaoWebTest {
             return null;
         }).when(carregador).adicionarAoModel(any(), any());
 
-        mvc.perform(get("/agendamentos").param("data", data.toString()))
+        mvc.perform(get("/").param("data", data.toString())
+                        .flashAttr("idPessoaSelecionada", pessoa.id()))
                 .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-pessoa-campo=\"nome\">Ana Souza")))
+                .andExpect(content().string(containsString("data-pessoa-campo=\"cpf\">Não informado")))
+                .andExpect(content().string(containsString("data-pessoa-campo=\"telefone\">11987654321")))
+                .andExpect(content().string(containsString("data-pessoa-campo=\"especificacao\">Padrão")))
+                .andExpect(content().string(containsString("data-pessoa-campo=\"residencia\">Não")))
+                .andExpect(content().string(containsString("href=\"/?data=" + data + "&amp;novoPassageiro=true")))
                 .andExpect(content().string(containsString("aria-label=\"Opções do veículo\"")))
                 .andExpect(content().string(containsString("bi-three-dots-vertical")))
                 .andExpect(content().string(containsString("data-bs-target=\"#atribuirPassageiroModal-" + onibus.id() + "\"")));
+    }
+
+    @Test
+    void paginaDeErroRetornaParaRaiz() throws Exception {
+        mvc.perform(get("/error").accept("text/html")
+                        .requestAttr("jakarta.servlet.error.status_code", 404))
+                .andExpect(status().isNotFound())
+                .andExpect(content().string(containsString("href=\"/\" class=\"btn btn-primary\"")));
     }
 }

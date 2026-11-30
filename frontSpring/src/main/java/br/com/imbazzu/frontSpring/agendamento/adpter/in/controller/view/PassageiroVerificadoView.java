@@ -7,6 +7,9 @@ import br.com.imbazzu.frontSpring.pessoa.core.dto.PessoaResponseDto;
 public record PassageiroVerificadoView(
         String nome,
         String telefone,
+        String cpf,
+        String especificacao,
+        String prioridade,
         String endereco,
         String cidade,
         String destino,
@@ -25,6 +28,9 @@ public record PassageiroVerificadoView(
         return new PassageiroVerificadoView(
                 pessoa.nome(),
                 pessoa.telefone(),
+                pessoa.cpf(),
+                pessoa.especificacaoNome(),
+                pessoa.especificacaoPrioridade(),
                 pessoa.endereco(),
                 destino == null ? "Cidade não encontrada" : destino.cidade(),
                 destino == null ? "Destino não encontrado" : destino.nome(),

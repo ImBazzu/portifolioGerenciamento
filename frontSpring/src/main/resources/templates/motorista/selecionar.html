@@ -10,7 +10,7 @@
             <div th:fragment="selecao" id="motorista-selecao">
             <p class="text-muted">Busque por nome e categoria. Um motorista pode ser selecionado para mais de um veículo.</p>
             <a th:unless="${modalMotorista == true}" class="btn btn-outline-secondary mb-3"
-               th:href="${carros ? '/agendamentos/carros?data=' + data : '/agendamentos?data=' + data}">Voltar</a>
+               th:href="${carros ? '/agendamentos/carros?data=' + data : '/?data=' + data}">Voltar</a>
             <form method="get" th:action="@{/motoristas/selecionar/{id}(id=${veiculo})}" class="row g-2 mb-3"
                   th:attr="hx-get=${modalMotorista == true} ? @{/motoristas/selecionar/{id}(id=${veiculo})} : null,hx-target=${modalMotorista == true ? '#motorista-selecao' : null},hx-swap=${modalMotorista == true ? 'outerHTML' : null}">
                 <input type="hidden" name="data" th:value="${data}">

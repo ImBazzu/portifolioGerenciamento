@@ -251,7 +251,6 @@
         const selecionada = $("pessoaSelecionada");
 
         if (selecionada) {
-            selecionada.textContent = "";
             selecionada.classList.add("d-none");
         }
         const historico = $("buscarHistoricoPassageiro");
@@ -259,7 +258,7 @@
         limpar("historico-agendamento-container");
     }
 
-    function selecionarPessoa({ id, nome, prioridade }) {
+    function selecionarPessoa({ id, nome, prioridade, cpf, telefone, especificacao, residencia }) {
         if (!id || !nome) {
             console.error(
                 "Não foi possível selecionar a pessoa: ID ou nome ausente."
@@ -281,10 +280,17 @@
         const selecionada = $("pessoaSelecionada");
 
         if (selecionada) {
-            selecionada.textContent = prioridade
-                ? `${nome} — ${prioridade}`
-                : nome;
-
+            const valores = {
+                nome,
+                cpf: cpf || "Não informado",
+                telefone: telefone || "Não informado",
+                especificacao: especificacao || "Não informada",
+                prioridade: prioridade || "Consulte a especificação",
+                residencia: residencia === true || residencia === "true" ? "Sim" : "Não"
+            };
+            selecionada.querySelectorAll("[data-pessoa-campo]").forEach((campo) => {
+                campo.textContent = valores[campo.dataset.pessoaCampo];
+            });
             selecionada.classList.remove("d-none");
         }
 
@@ -639,7 +645,7 @@
 
             const destino = urlAtual.includes("/carros")
                 ? `${urlAtual}?data=${e.target.value}`
-                : `/agendamentos?data=${e.target.value}`;
+                : `/?data=${e.target.value}`;
 
             window.location.href = destino;
         }

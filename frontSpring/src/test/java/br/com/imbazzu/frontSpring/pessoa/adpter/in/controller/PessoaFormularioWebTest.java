@@ -410,12 +410,13 @@ class PessoaFormularioWebTest {
         var idTipo = UUID.randomUUID();
         var idVeiculo = UUID.randomUUID();
         var destinoId = UUID.randomUUID();
+        var listaId = UUID.randomUUID();
         var pessoa = new PessoaResponseDto(PESSOA_ID, "Ana Souza", "", ESPECIFICACAO_ID, "Padrão",
                 "Alta", PRIORIDADE_ID, 2, true, 2, false, null, "", "52998224725", "11987654321");
         var verificacao = new VerificacaoVeiculosResponseDto(
                 List.of(new VeiculoPermitidoDto(idTipo, "Van", 8, List.of())), List.of());
         var veiculo = new VeiculoAbertoResponseDto(idVeiculo, data, idTipo, "Van", 8,
-                "VAN-01", LocalTime.of(8, 0), 3, List.of());
+                "VAN-01", LocalTime.of(8, 0), 3, List.of(), null, FinalidadeAberturaVeiculo.AJUSTE, listaId);
 
         when(pessoas.buscar(PESSOA_ID)).thenReturn(pessoa);
         when(agendamentos.verificarVeiculos(eq(data), any())).thenReturn(verificacao);
@@ -428,7 +429,6 @@ class PessoaFormularioWebTest {
         when(localidades.listarCidades("", 0))
                 .thenReturn(new ResultadoPaginado<>(List.of(), 0, 10, 0, 0));
 
-        var listaId = UUID.randomUUID();
         mvc.perform(post("/agendamentos/verificar-veiculos").header("HX-Request", "true")
                         .param("data", data.toString())
                         .param("idPessoa", PESSOA_ID.toString())
@@ -439,6 +439,10 @@ class PessoaFormularioWebTest {
                         .param("acompanhantes", "1"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("VAN-01")))
+                .andExpect(content().string(containsString("52998224725")))
+                .andExpect(content().string(containsString("11987654321")))
+                .andExpect(content().string(containsString("Padrão")))
+                .andExpect(content().string(containsString("BUSCAR NA RESIDÊNCIA")))
                 .andExpect(content().string(containsString("Agendar neste veículo")))
                 .andExpect(content().string(containsString("Veículo selecionado")))
                 .andExpect(content().string(containsString("name=\"veiculoOrigem\" value=\"" + idVeiculo + "\"")))
@@ -528,7 +532,7 @@ class PessoaFormularioWebTest {
                 StandardCharsets.UTF_8);
         doThrow(erroApi).when(agendamentos).atualizar(eq(idAgendamento), any(AgendamentoAtualizarRequestDto.class));
         for (boolean paginaCarros : List.of(false, true)) {
-            var caminho = paginaCarros ? "/agendamentos/carros" : "/agendamentos";
+            var caminho = paginaCarros ? "/agendamentos/carros" : "/";
             var resultado = mvc.perform(post("/agendamentos/{id}/editar", idAgendamento)
                             .param("data", data.toString()).param("idTipoVeiculo", idTipo.toString())
                             .param("idDestino", idDestino.toString()).param("horarioChegada", "09:00")
@@ -582,7 +586,17 @@ class PessoaFormularioWebTest {
                         .param("buscarNaResidencia", "true"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("HX-Trigger-After-Settle", containsString("atualizar-pessoas")));
-        verify(pessoas).salvar(dto);
+        mvc.perform(post("/pessoas").header("HX-Request", "true")
+                        .param("nome", dto.nome()).param("observacao", "")
+                        .param("especificacaoId", ESPECIFICACAO_ID.toString())
+                        .param("endereco", "").param("cpf", dto.cpf()).param("telefone", dto.telefone())
+                        .param("buscarNaResidencia", "true").param("contextoAgendamento", "true")
+                        .param("termoEspecificacao", "Padrão (Alta)"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("HX-Trigger-After-Settle", containsString("\"cpf\":\"52998224725\"")))
+                .andExpect(header().string("HX-Trigger-After-Settle", containsString("\"telefone\":\"11987654321\"")))
+                .andExpect(header().string("HX-Trigger-After-Settle", containsString("\"especificacao\":\"Padrão (Alta)\"")))
+                .andExpect(header().string("HX-Trigger-After-Settle", containsString("\"residencia\":true")));
     }
 
     @Test
@@ -655,7 +669,11 @@ class PessoaFormularioWebTest {
                 .thenReturn(new ResultadoPaginado<>(List.of(pessoa), 0, 10, 1, 1));
         mvc.perform(get("/agendamentos/buscar-pessoas").param("termo", "Ana").header("HX-Request", "true"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("data-prioridade=\"Alta\"")));
+                .andExpect(content().string(containsString("data-prioridade=\"Alta\"")))
+                .andExpect(content().string(containsString("data-cpf=\"52998224725\"")))
+                .andExpect(content().string(containsString("data-telefone=\"11987654321\"")))
+                .andExpect(content().string(containsString("data-especificacao=\"Padrão\"")))
+                .andExpect(content().string(containsString("data-residencia=\"true\"")));
     }
 
     @Test

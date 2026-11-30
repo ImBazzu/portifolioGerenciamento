@@ -7,6 +7,10 @@
             th:data-id="${pessoa.id()}"
             th:data-nome="${pessoa.nome()}"
             th:data-prioridade="${pessoa.especificacaoPrioridade()}"
+            th:data-cpf="${pessoa.cpf()}"
+            th:data-telefone="${pessoa.telefone()}"
+            th:data-especificacao="${pessoa.especificacaoNome()}"
+            th:data-residencia="${pessoa.buscarNaResidencia()}"
             th:text="${pessoa.nome() + ' — ' + pessoa.especificacaoPrioridade()}">
     </button>
 

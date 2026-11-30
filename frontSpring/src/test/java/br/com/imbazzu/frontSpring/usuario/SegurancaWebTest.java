@@ -60,6 +60,7 @@ class SegurancaWebTest {
                 .andExpect(content().string(containsString("/js/pwa.js")))
                 .andExpect(content().string(containsString("/icons/icon-192.png")));
         mvc.perform(get("/agendamentos")).andExpect(redirectedUrl("/login"));
+        mvc.perform(get("/")).andExpect(redirectedUrl("/login"));
     }
 
     @Test

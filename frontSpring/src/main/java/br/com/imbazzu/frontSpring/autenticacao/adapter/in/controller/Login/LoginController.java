@@ -42,7 +42,7 @@ public class LoginController {
         }
         try{
             loginApp.login(dto);
-            return new HtmxRedirectView("/agendamentos");
+            return new HtmxRedirectView("/");
         }catch (LoginApiBloqueadoException | LoginApiException ex){
             model.addAttribute("usuario",dto.login());
             model.addAttribute("error", ex.getMessage());

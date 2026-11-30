@@ -8,7 +8,7 @@ public final class AgendamentoRedirect {
     }
 
     public static String dia(LocalDate data) {
-        return "redirect:/agendamentos?data=" + data;
+        return "redirect:/?data=" + data;
     }
 
     public static String carros(LocalDate data) {

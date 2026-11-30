@@ -98,9 +98,14 @@
                                    th:value="${idPessoaSelecionada}">
 
                             <div id="pessoaSelecionada"
-                                 class="form-text fw-semibold text-success"
-                                 th:classappend="${pessoaSelecionada == null ? ' d-none' : ''}"
-                                 th:text="${pessoaSelecionada == null ? '' : pessoaSelecionada.nome() + ' — ' + pessoaSelecionada.especificacaoPrioridade()}">
+                                 class="form-text text-dark"
+                                 th:classappend="${pessoaSelecionada == null ? ' d-none' : ''}" aria-live="polite">
+                                <div><strong>Nome:</strong> <span data-pessoa-campo="nome" th:text="${pessoaSelecionada == null ? '' : pessoaSelecionada.nome()}"></span></div>
+                                <div><strong>CPF:</strong> <span data-pessoa-campo="cpf" th:text="${pessoaSelecionada == null or #strings.isEmpty(pessoaSelecionada.cpf()) ? 'Não informado' : pessoaSelecionada.cpf()}"></span></div>
+                                <div><strong>Telefone:</strong> <span data-pessoa-campo="telefone" th:text="${pessoaSelecionada == null or #strings.isEmpty(pessoaSelecionada.telefone()) ? 'Não informado' : pessoaSelecionada.telefone()}"></span></div>
+                                <div><strong>Especificação:</strong> <span data-pessoa-campo="especificacao" th:text="${pessoaSelecionada == null or #strings.isEmpty(pessoaSelecionada.especificacaoNome()) ? 'Não informada' : pessoaSelecionada.especificacaoNome()}"></span></div>
+                                <div><strong>Prioridade:</strong> <span data-pessoa-campo="prioridade" th:text="${pessoaSelecionada == null or #strings.isEmpty(pessoaSelecionada.especificacaoPrioridade()) ? 'Não informada' : pessoaSelecionada.especificacaoPrioridade()}"></span></div>
+                                <div><strong>Busca na residência:</strong> <span data-pessoa-campo="residencia" th:text="${pessoaSelecionada != null and pessoaSelecionada.buscarNaResidencia() ? 'Sim' : 'Não'}"></span></div>
                             </div>
 
                             <div id="pessoaBuscaMensagem"
@@ -431,8 +436,11 @@
                                     <strong th:text="${passageiroVerificado.nome()}"></strong>
 
                                     <span class="text-muted"
-                                          th:text="${' · ' + passageiroVerificado.telefone()}">
+                                          th:text="${' · ' + (#strings.isEmpty(passageiroVerificado.telefone()) ? 'Não informado' : passageiroVerificado.telefone())}">
                                     </span>
+                                    <div>CPF: <span th:text="${#strings.isEmpty(passageiroVerificado.cpf()) ? 'Não informado' : passageiroVerificado.cpf()}"></span></div>
+                                    <div>Especificação: <span th:text="${#strings.isEmpty(passageiroVerificado.especificacao()) ? 'Não informada' : passageiroVerificado.especificacao()}"></span></div>
+                                    <div>Prioridade: <span th:text="${#strings.isEmpty(passageiroVerificado.prioridade()) ? 'Não informada' : passageiroVerificado.prioridade()}"></span></div>
 
                                     <div th:text="${passageiroVerificado.cidade() + ' · ' + passageiroVerificado.destino()}">
                                     </div>

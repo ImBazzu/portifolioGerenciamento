@@ -12,7 +12,6 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.client.RestClientResponseException;
 import org.springframework.http.HttpStatus;
@@ -35,9 +34,8 @@ import br.com.imbazzu.frontSpring.pessoa.core.porta.in.PessoaApplicationPorta;
 import br.com.imbazzu.frontSpring.motorista.MotoristaApi;
 import br.com.imbazzu.frontSpring.veiculo.core.TipoVeiculoUtil;
 
-/** Renderiza as duas páginas de agendamento: /agendamentos e /agendamentos/carros. */
+/** Renderiza as páginas de agendamento e de carros. */
 @Controller
-@RequestMapping("/agendamentos")
 public class AgendamentoPaginaController {
 
     private final AgendamentoApi agendamentoApi;
@@ -65,7 +63,7 @@ public class AgendamentoPaginaController {
         this.motoristas = motoristas;
     }
 
-    @GetMapping
+    @GetMapping({"/", "/agendamentos"})
     public String inicio(@RequestParam(required = false) LocalDate data,
             @RequestParam(required = false) UUID veiculoOrigem,
             @RequestParam(defaultValue = "false") boolean origemCarros,
@@ -128,7 +126,7 @@ public class AgendamentoPaginaController {
         return "agendamento/inicio";
     }
 
-    @GetMapping("/carros")
+    @GetMapping("/agendamentos/carros")
     public String passageirosCarro(@RequestParam(required = false) LocalDate data, Model model) {
         var dia = data == null ? LocalDate.now() : data;
         var opcoes = carregadorOpcoes.carregarParaUsuario();
@@ -149,7 +147,7 @@ public class AgendamentoPaginaController {
         return "agendamento/carros";
     }
 
-    @GetMapping("/carros/veiculos/{id}/modal-agendamento")
+    @GetMapping("/agendamentos/carros/veiculos/{id}/modal-agendamento")
     public String modalAgendamentoCarro(@PathVariable UUID id, @RequestParam LocalDate data, Model model) {
         var veiculo = agendamentoApi.buscarDia(data).veiculos().stream()
                 .filter(item -> item.id().equals(id))
@@ -183,7 +181,7 @@ public class AgendamentoPaginaController {
         model.addAttribute("listaFixaInsercao", true);
     }
 
-    @GetMapping("/carros/veiculos/{id}/cartao")
+    @GetMapping("/agendamentos/carros/veiculos/{id}/cartao")
     public String cartaoCarro(@PathVariable UUID id, @RequestParam LocalDate data, Model model) {
         var agenda = agendamentoApi.buscarDia(data);
         var veiculo = agenda.veiculos().stream()

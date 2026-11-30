@@ -173,7 +173,11 @@ public class PessoaController {
                             "pessoa-criada", Map.of(
                                     "id", id,
                                     "nome", pessoa.nome(),
-                                    "especificacaoId", pessoa.especificacaoId()))
+                                    "especificacaoId", pessoa.especificacaoId(),
+                                    "cpf", pessoa.cpf() == null ? "" : pessoa.cpf(),
+                                    "telefone", pessoa.telefone(),
+                                    "especificacao", termoEspecificacao,
+                                    "residencia", pessoa.buscarNaResidencia()))
                     : Map.of("atualizar-pessoas", Map.of());
             response.setHeader("HX-Trigger-After-Settle", objectMapper.writeValueAsString(eventos));
             return "layout/vazio :: vazio";

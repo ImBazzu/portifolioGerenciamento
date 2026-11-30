@@ -174,7 +174,7 @@ O endereço base é `http://localhost:8080/api`. Os principais grupos de recurso
 | Destinos | `/destino` |
 | Tipos de veículo | `/veiculo` |
 | Listas e regras | `/lista` |
-| Agendamentos | `/agendamentos` |
+| Agendamentos | `/` (`/agendamentos` continua disponível) |
 | Motoristas | `/motoristas` |
 
 Exemplos de operações:

@@ -95,7 +95,7 @@ public class UsuarioPaginaController {
             boolean proprio = usuarios.proprio().id().equals(id);
             usuarios.alterarPerfil(id, perfil);
             redirect.addFlashAttribute("sucesso", "Perfil atualizado.");
-            if (proprio && !"ADMIN".equals(perfil)) return "redirect:/agendamentos";
+            if (proprio && !"ADMIN".equals(perfil)) return "redirect:/";
         } catch (RestClientResponseException e) {
             redirect.addFlashAttribute("erro", erro.de(e));
         }
