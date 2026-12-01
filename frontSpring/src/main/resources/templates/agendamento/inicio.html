@@ -22,6 +22,8 @@
                 <th:block th:if="${agenda != null}">
                     <th:block th:replace="~{agendamento/fragmentos/acoes :: acoes}"></th:block>
                     <th:block th:replace="~{agendamento/fragmentos/resumo-veiculos :: resumoVeiculos}"></th:block>
+                    <span th:if="${retornarAoVeiculo != null}" id="abrirPassageirosAposEdicao"
+                          th:attr="data-modal-id='passageirosVeiculoModal-' + ${retornarAoVeiculo}" hidden></span>
                     <th:block th:replace="~{agendamento/fragmentos/modais-insercao :: modaisInsercao}"></th:block>
                     <span th:if="${veiculoParaInsercao != null}" id="abrirInsercaoAposCriacao"
                           th:attr="data-modal-id='atribuirPassageiroModal-' + ${veiculoParaInsercao}" hidden></span>

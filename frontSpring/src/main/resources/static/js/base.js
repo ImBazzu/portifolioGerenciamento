@@ -1,7 +1,27 @@
-// Função para inicializar os eventos do menu mobile
-function initMobileMenu() {
+// Inicializa os controles da sidebar desktop e mobile
+function initSidebarMenu() {
     const sidebar = document.querySelector('.sidebar');
     const overlay = document.getElementById('sidebarOverlay');
+    const desktopToggle = document.getElementById('btnToggleSidebarDesktop');
+    const sidebarStorageKey = 'sidebar-collapsed';
+
+    if (sidebar && desktopToggle) {
+        const collapsed = localStorage.getItem(sidebarStorageKey) === 'true';
+        sidebar.classList.toggle('is-collapsed', collapsed);
+        atualizarBotaoDesktop(collapsed);
+    }
+
+    function atualizarBotaoDesktop(collapsed) {
+        if (!desktopToggle || !sidebar) return;
+        const icon = desktopToggle.querySelector('i');
+        desktopToggle.setAttribute('aria-expanded', String(!collapsed));
+        desktopToggle.setAttribute('aria-label', collapsed ? 'Expandir menu' : 'Recolher menu');
+        desktopToggle.title = collapsed ? 'Expandir menu' : 'Recolher menu';
+        if (icon) {
+            icon.classList.toggle('bi-chevron-double-left', !collapsed);
+            icon.classList.toggle('bi-chevron-double-right', collapsed);
+        }
+    }
 
     function fecharMenu() {
         if (sidebar) sidebar.classList.remove('show');
@@ -16,21 +36,27 @@ function initMobileMenu() {
     // Event listener global com delegação
     document.addEventListener('click', (e) => {
         // Abrir menu ao clicar no botão hambúrguer
-        if (e.target.closest('#btnToggleSidebar')) {
+        if (e.target instanceof Element && e.target.closest('#btnToggleSidebar')) {
             abrirMenu();
         }
         // Fechar menu ao clicar no overlay ou no botão "X"
-        if (e.target.closest('#sidebarOverlay') || e.target.closest('#btnFecharSidebar')) {
+        if (e.target instanceof Element &&
+            (e.target.closest('#sidebarOverlay') || e.target.closest('#btnFecharSidebar'))) {
             fecharMenu();
+        }
+        if (e.target instanceof Element && e.target.closest('#btnToggleSidebarDesktop') && sidebar) {
+            const collapsed = sidebar.classList.toggle('is-collapsed');
+            localStorage.setItem(sidebarStorageKey, String(collapsed));
+            atualizarBotaoDesktop(collapsed);
         }
     });
 }
 
 // Inicializa quando o DOM estiver pronto
 if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initMobileMenu);
+    document.addEventListener('DOMContentLoaded', initSidebarMenu);
 } else {
-    initMobileMenu();
+    initSidebarMenu();
 }
 
 // Fechamento automático de modais em requisições HTMX

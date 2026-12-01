@@ -202,6 +202,8 @@
                                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
                             </div>
                             <div class="modal-body">
+                                <div th:if="${retornarAoVeiculo != null and retornarAoVeiculo == veiculo.id() and erro != null}"
+                                     class="alert alert-danger" role="alert" th:text="${erro}"></div>
                                 <div th:unless="${#lists.isEmpty(veiculo.passageiros())}" class="row g-2 mb-3">
                                     <div class="col-12 col-md-4">
                                         <input type="search" class="form-control form-control-sm js-filtro-passageiro-veiculo"
@@ -227,11 +229,17 @@
                                         <tr th:each="passageiro : ${veiculo.passageiros()}"
                                             th:with="detalhe=${detalhesAgendamentos.get(passageiro.id())}"
                                             class="js-passageiro-veiculo"
+                                            th:classappend="${passageiro.buscarNaResidencia() ? 'table-warning' : ''}"
                                             th:data-nome="${detalhe.nome()}" th:data-telefone="${detalhe.telefone()}"
                                             th:data-cpf="${detalhe.cpf()}" th:data-cidade="${detalhe.cidade()}"
                                             th:data-destino="${detalhe.destino()}">
                                             <td><strong th:text="${detalhe.nome()}"></strong>
-                                                <div class="small text-muted" th:text="${detalhe.telefone()}"></div></td>
+                                                <div class="small text-muted" th:text="${detalhe.telefone()}"></div>
+                                                <div th:if="${passageiro.buscarNaResidencia()}" class="endereco-busca small text-warning-emphasis fw-semibold">
+                                                    <i class="bi bi-house-door-fill me-1"></i>Buscar na residência:
+                                                    <span th:text="${#strings.isEmpty(detalhe.endereco()) ? 'Endereço não informado' : detalhe.endereco()}"></span>
+                                                </div>
+                                            </td>
                                             <td><span th:text="${detalhe.cidade()}"></span>
                                                 <div class="small text-muted" th:text="${detalhe.destino()}"></div></td>
                                             <td th:text="${passageiro.horarioChegada()}"></td>
@@ -239,7 +247,7 @@
                                             <td>
                                                 <button type="button" class="btn btn-sm btn-outline-primary"
                                                         data-bs-toggle="modal"
-                                                        th:attr="data-bs-target='#editarAgendamentoModal-' + ${passageiro.id()}">
+                                                        th:attr="data-bs-target='#editarAgendamentoModal-' + ${passageiro.id()},data-modal-retorno='passageirosVeiculoModal-' + ${veiculo.id()}">
                                                     <i class="bi bi-pencil-square me-1"></i>Detalhes
                                                 </button>
                                             </td>
@@ -252,6 +260,12 @@
                                 </div>
                             </div>
                             <div class="modal-footer">
+                                <a th:if="${podeGerenciarMotoristas}" class="btn btn-outline-primary js-motorista-modal-passageiros"
+                                   th:href="@{/motoristas/selecionar/{id}(id=${veiculo.id()},data=${data},carros=false)}"
+                                   th:attr="hx-get=@{/motoristas/selecionar/{id}(id=${veiculo.id()},data=${data},carros=false)},data-modal-retorno='passageirosVeiculoModal-' + ${veiculo.id()}"
+                                   hx-target="#modal-motorista-carro" hx-swap="innerHTML">
+                                    <i class="bi bi-person-badge me-1"></i>Selecionar motorista
+                                </a>
                                 <a class="btn btn-outline-primary"
                                    th:href="@{/agendamentos/pdf/veiculos/{id}(id=${veiculo.id()},data=${data})}"
                                    target="_blank" rel="noopener">

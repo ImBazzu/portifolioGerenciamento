@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -29,7 +30,9 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.http.HttpStatus;
 import org.springframework.ui.Model;
+import org.springframework.web.client.HttpClientErrorException;
 
 import br.com.imbazzu.frontSpring.agendamento.adpter.in.controller.apoio.CarregadorOpcoesAgendamento;
 import br.com.imbazzu.frontSpring.agendamento.adpter.in.controller.apoio.MontadorDetalhesPassageiros;
@@ -132,6 +135,8 @@ class AgendamentoInsercaoWebTest {
                 .andExpect(content().string(containsString("id=\"motorista-resumo-" + onibus.id() + "\"")))
                 .andExpect(content().string(containsString("data-bs-target=\"#passageirosVeiculoModal-" + onibus.id() + "\"")))
                 .andExpect(content().string(containsString("id=\"passageirosVeiculoModal-" + onibus.id() + "\"")))
+                .andExpect(content().string(containsString("data-modal-retorno=\"passageirosVeiculoModal-" + onibus.id() + "\"")))
+                .andExpect(content().string(containsString("Selecionar motorista")))
                 .andExpect(content().string(containsString("Nenhum passageiro atribuído a este veículo.")))
                 .andExpect(content().string(containsString("data-bs-target=\"#atribuirPassageiroModal-" + onibus.id() + "\"")));
     }
@@ -170,21 +175,25 @@ class AgendamentoInsercaoWebTest {
         var primeiroId = UUID.randomUUID();
         var segundoId = UUID.randomUUID();
         var ana = new AgendamentoResponseDto(UUID.randomUUID(), data, UUID.randomUUID(), lista,
-                UUID.randomUUID(), tipo, UUID.randomUUID(), LocalTime.NOON, null, false, 0, primeiroId, List.of());
+                UUID.randomUUID(), tipo, UUID.randomUUID(), LocalTime.NOON, null, true, 0, primeiroId, List.of());
         var bia = new AgendamentoResponseDto(UUID.randomUUID(), data, UUID.randomUUID(), lista,
                 UUID.randomUUID(), tipo, UUID.randomUUID(), LocalTime.NOON, null, false, 1, segundoId, List.of());
+        var caio = new AgendamentoResponseDto(UUID.randomUUID(), data, UUID.randomUUID(), lista,
+                UUID.randomUUID(), tipo, UUID.randomUUID(), LocalTime.NOON, null, true, 0, primeiroId, List.of());
         var primeiro = new VeiculoAbertoResponseDto(primeiroId, data, tipo, "Ônibus", 40,
-                "BUS-01", LocalTime.of(8, 0), 1, List.of(ana));
+                "BUS-01", LocalTime.of(8, 0), 2, List.of(ana, caio));
         var segundo = new VeiculoAbertoResponseDto(segundoId, data, tipo, "Ônibus", 40,
                 "BUS-02", LocalTime.of(9, 0), 2, List.of(bia));
         var opcoes = new OpcoesAgendamento(List.of(), List.of(), List.of(), List.of());
-        var detalheAna = new PassageiroDetalheView("Ana", "12345678900", "111", "", "", "Cidade A", "Destino A", 0, "", false);
+        var detalheAna = new PassageiroDetalheView("Ana", "12345678900", "111", "Rua das Flores, 10", "", "Cidade A", "Destino A", 0, "", false);
         var detalheBia = new PassageiroDetalheView("Bia", "", "222", "", "", "Cidade B", "Destino B", 1, "", false);
+        var detalheCaio = new PassageiroDetalheView("Caio", "", "333", "", "", "Cidade A", "Destino A", 0, "", false);
         when(api.buscarDia(data)).thenReturn(new AgendaDiaResponseDto(data, List.of(primeiro, segundo), List.of()));
         when(carregador.carregarParaUsuario()).thenReturn(opcoes);
         when(carregador.incluirDestinosHistoricos(any(), any())).thenReturn(opcoes);
         when(carregador.incluirDestinosHistoricosCancelados(any(), any())).thenReturn(opcoes);
-        when(detalhes.montarPorAgendamento(any(), any())).thenReturn(Map.of(ana.id(), detalheAna, bia.id(), detalheBia));
+        when(detalhes.montarPorAgendamento(any(), any())).thenReturn(
+                Map.of(ana.id(), detalheAna, bia.id(), detalheBia, caio.id(), detalheCaio));
         when(motoristas.atribuicoes(data)).thenReturn(List.of());
         doAnswer(invocacao -> {
             Model model = invocacao.getArgument(0);
@@ -193,28 +202,83 @@ class AgendamentoInsercaoWebTest {
             return null;
         }).when(carregador).adicionarAoModel(any(), any());
 
-        var html = mvc.perform(get("/").param("data", data.toString()))
+        var html = mvc.perform(get("/").param("data", data.toString())
+                        .flashAttr("retornarAoVeiculo", primeiroId)
+                        .flashAttr("erro", "Não foi possível salvar."))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertTrue(html.contains("data-modal-id=\"passageirosVeiculoModal-" + primeiroId + "\""));
         var inicioPrimeiro = html.indexOf("id=\"passageirosVeiculoModal-" + primeiroId + "\"");
         var inicioSegundo = html.indexOf("id=\"passageirosVeiculoModal-" + segundoId + "\"");
         assertTrue(inicioPrimeiro >= 0 && inicioSegundo > inicioPrimeiro);
         var modalPrimeiro = html.substring(inicioPrimeiro, inicioSegundo);
         var modalSegundo = html.substring(inicioSegundo, html.indexOf("<!-- MODAIS DE INSERÇÃO DIRETA -->", inicioSegundo));
+        assertTrue(modalPrimeiro.contains("Não foi possível salvar."));
+        assertFalse(modalSegundo.contains("Não foi possível salvar."));
         assertTrue(modalPrimeiro.contains(">Ana</strong>"));
         assertFalse(modalPrimeiro.contains(">Bia</strong>"));
         assertTrue(modalSegundo.contains(">Bia</strong>"));
         assertFalse(modalSegundo.contains(">Ana</strong>"));
         assertTrue(modalPrimeiro.contains("data-cpf=\"12345678900\""));
+        assertTrue(modalPrimeiro.contains("table-warning"));
+        assertTrue(modalPrimeiro.contains("Buscar na residência:"));
+        assertTrue(modalPrimeiro.contains("Rua das Flores, 10"));
+        assertTrue(modalPrimeiro.contains("Endereço não informado"));
+        assertFalse(modalSegundo.contains("table-warning"));
+        assertFalse(modalSegundo.contains("Buscar na residência:"));
+        assertFalse(modalPrimeiro.contains("Selecionar motorista"));
         assertTrue(modalPrimeiro.contains("data-filtro=\"pessoa\""));
         assertTrue(modalPrimeiro.contains("data-filtro=\"cidade\""));
         assertTrue(modalPrimeiro.contains("data-filtro=\"destino\""));
         assertTrue(modalPrimeiro.contains("href=\"/agendamentos/pdf/veiculos/" + primeiroId + "?data=" + data + "\""));
         assertTrue(modalPrimeiro.contains("data-bs-target=\"#editarAgendamentoModal-" + ana.id() + "\""));
+        assertTrue(modalPrimeiro.contains("data-modal-retorno=\"passageirosVeiculoModal-" + primeiroId + "\""));
         assertTrue(html.contains("id=\"editarAgendamentoModal-" + ana.id() + "\""));
         assertTrue(html.indexOf("id=\"editarAgendamentoModal-" + ana.id() + "\"")
                 > html.indexOf("</table>", html.indexOf("id=\"tabelaPassageiros\"")));
         assertTrue(modalSegundo.contains("data-bs-target=\"#editarAgendamentoModal-" + bia.id() + "\""));
         assertTrue(html.contains("id=\"editarAgendamentoModal-" + bia.id() + "\""));
+    }
+
+    @Test
+    void edicaoRetornaAoModalDoVeiculoSomenteQuandoSolicitado() throws Exception {
+        var data = LocalDate.of(2026, 12, 1);
+        var agendamento = UUID.randomUUID();
+        var veiculo = UUID.randomUUID();
+        var tipo = UUID.randomUUID();
+        var destino = UUID.randomUUID();
+
+        mvc.perform(post("/agendamentos/{id}/editar", agendamento)
+                        .param("data", data.toString())
+                        .param("idTipoVeiculo", tipo.toString())
+                        .param("idDestino", destino.toString())
+                        .param("horarioChegada", "12:00")
+                        .param("idVeiculo", veiculo.toString())
+                        .param("retornarAoVeiculo", veiculo.toString()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute("retornarAoVeiculo", veiculo))
+                .andExpect(redirectedUrl("/?data=" + data));
+
+        mvc.perform(post("/agendamentos/{id}/editar", agendamento)
+                        .param("data", data.toString())
+                        .param("idTipoVeiculo", tipo.toString())
+                        .param("idDestino", destino.toString())
+                        .param("horarioChegada", "12:00")
+                        .param("idVeiculo", veiculo.toString()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attributeCount(1));
+
+        doThrow(new HttpClientErrorException(HttpStatus.BAD_REQUEST))
+                .when(api).atualizar(any(), any());
+        mvc.perform(post("/agendamentos/{id}/editar", agendamento)
+                        .param("data", data.toString())
+                        .param("idTipoVeiculo", tipo.toString())
+                        .param("idDestino", destino.toString())
+                        .param("horarioChegada", "12:00")
+                        .param("idVeiculo", veiculo.toString())
+                        .param("retornarAoVeiculo", veiculo.toString()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attributeExists("erro"))
+                .andExpect(flash().attribute("retornarAoVeiculo", veiculo));
     }
 
     @Test

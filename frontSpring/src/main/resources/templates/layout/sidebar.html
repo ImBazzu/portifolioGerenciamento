@@ -10,91 +10,100 @@
         <button type="button" class="btn-close btn-close-white" id="btnFecharSidebar" aria-label="Fechar Menu"></button>
     </div>
 
-    <!-- LOGO -->
-    <div class="text-center mb-3">
-        <div class="sidebar-brand-box">
-            <img th:src="@{/images/logo.png}" alt="Prefeitura" class="img-fluid" style="max-height: 65px;">
+    <div class="sidebar-brand-row d-flex align-items-center justify-content-center gap-2 mb-3">
+        <div class="sidebar-brand text-center flex-grow-1">
+            <div class="sidebar-brand-box">
+                <img th:src="@{/images/logo.png}" alt="Prefeitura" class="img-fluid" style="max-height: 52px;">
+            </div>
         </div>
     </div>
 
     <!-- IDENTIFICAÇÃO -->
-    <div class="mb-3 px-2">
-        <div class="fw-bold fs-5 text-white">Sec. de Transporte</div>
-        <small class="text-white-50"><i class="bi bi-shield-check me-1"></i>Gestão Operacional</small>
+    <div class="sidebar-identity mb-3">
+        <div class="sidebar-identity-heading d-flex align-items-center justify-content-between gap-2">
+            <div class="sidebar-label fw-bold fs-6 text-white">Sec. de Transporte</div>
+            <div class="sidebar-desktop-toggle d-none d-xl-flex">
+                <button type="button" class="btn btn-outline-light btn-sm" id="btnToggleSidebarDesktop"
+                        aria-label="Recolher menu" aria-expanded="true" aria-controls="sidebar-menu" title="Recolher menu">
+                    <i class="bi bi-chevron-double-left"></i>
+                </button>
+            </div>
+        </div>
+        <small class="sidebar-label text-white-50"><i class="bi bi-shield-check me-1"></i>Gestão Operacional</small>
     </div>
 
     <!-- MENU DE NAVEGAÇÃO -->
     <nav class="nav nav-pills flex-column gap-1" id="sidebar-menu">
-        <a th:if="${podeGerenciarOperacao}" th:href="@{/relatorios}" class="nav-link text-white"
+        <a th:if="${podeGerenciarOperacao}" th:href="@{/relatorios}" class="nav-link text-white" title="Relatórios" aria-label="Relatórios"
            th:classappend="${pagina == 'relatorios' ? 'active' : ''}">
-            <i class="bi bi-graph-up"></i> Relatórios
+            <i class="bi bi-graph-up"></i><span class="sidebar-label">Relatórios</span>
         </a>
-        <a th:if="${podeGerenciarOperacao}" th:href="@{/auditoria}" class="nav-link text-white"
+        <a th:if="${podeGerenciarOperacao}" th:href="@{/auditoria}" class="nav-link text-white" title="Histórico de auditoria" aria-label="Histórico de auditoria"
            th:classappend="${pagina == 'auditoria' ? 'active' : ''}">
-            <i class="bi bi-clock-history"></i> Histórico de auditoria
+            <i class="bi bi-clock-history"></i><span class="sidebar-label">Histórico de auditoria</span>
         </a>
         
-        <a th:href="@{/}" class="nav-link text-white"
+        <a th:href="@{/}" class="nav-link text-white" title="Agendamentos" aria-label="Agendamentos"
            th:classappend="${pagina == 'agendamentos' ? 'active' : ''}">
-            <i class="bi bi-calendar2-check"></i> Agendamentos
+            <i class="bi bi-calendar2-check"></i><span class="sidebar-label">Agendamentos</span>
         </a>
-        <a th:href="@{/pessoas}" class="nav-link text-white"
+        <a th:href="@{/pessoas}" class="nav-link text-white" title="Pessoas" aria-label="Pessoas"
            th:classappend="${pagina == 'pessoas' ? 'active' : ''}">
-            <i class="bi bi-person"></i> Pessoas
+            <i class="bi bi-person"></i><span class="sidebar-label">Pessoas</span>
         </a>
-        <a th:if="${podeGerenciarMotoristas}" th:href="@{/motoristas}" class="nav-link text-white"
+        <a th:if="${podeGerenciarMotoristas}" th:href="@{/motoristas}" class="nav-link text-white" title="Motoristas" aria-label="Motoristas"
            th:classappend="${pagina == 'motoristas' ? 'active' : ''}">
-            <i class="bi bi-person-badge"></i> Motoristas
+            <i class="bi bi-person-badge"></i><span class="sidebar-label">Motoristas</span>
         </a>
-        <a th:href="@{/especificacoes}" class="nav-link text-white"
+        <a th:href="@{/especificacoes}" class="nav-link text-white" title="Especificações" aria-label="Especificações"
            th:classappend="${pagina == 'especificacoes' ? 'active' : ''}">
-            <i class="bi bi-card-checklist"></i> Especificações
+            <i class="bi bi-card-checklist"></i><span class="sidebar-label">Especificações</span>
         </a>
-        <a th:if="${podeGerenciarOperacao}" th:href="@{/prioridades}" class="nav-link text-white"
+        <a th:if="${podeGerenciarOperacao}" th:href="@{/prioridades}" class="nav-link text-white" title="Prioridades" aria-label="Prioridades"
            th:classappend="${pagina == 'prioridades' ? 'active' : ''}">
-            <i class="bi bi-flag"></i> Prioridades
+            <i class="bi bi-flag"></i><span class="sidebar-label">Prioridades</span>
         </a>
         
-        <a th:if="${podeGerenciarOperacao}" th:href="@{/localidade}" class="nav-link text-white"
+        <a th:if="${podeGerenciarOperacao}" th:href="@{/localidade}" class="nav-link text-white" title="Cidades e destinos" aria-label="Cidades e destinos"
            th:classappend="${pagina == 'localidade' ? 'active' : ''}">
-            <i class="bi bi-geo-alt"></i> Cidades e destinos
+            <i class="bi bi-geo-alt"></i><span class="sidebar-label">Cidades e destinos</span>
         </a>
 
-        <a th:if="${podeGerenciarOperacao}" th:href="@{/listas}" class="nav-link text-white"
+        <a th:if="${podeGerenciarOperacao}" th:href="@{/listas}" class="nav-link text-white" title="Listas" aria-label="Listas"
            th:classappend="${pagina == 'listas' ? 'active' : ''}">
-            <i class="bi bi-list-ul"></i> Listas
+            <i class="bi bi-list-ul"></i><span class="sidebar-label">Listas</span>
         </a>
 
-        <a th:if="${podeGerenciarOperacao}" th:href="@{/veiculo}" class="nav-link text-white"
+        <a th:if="${podeGerenciarOperacao}" th:href="@{/veiculo}" class="nav-link text-white" title="Tipos de veículos" aria-label="Tipos de veículos"
            th:classappend="${pagina == 'veiculos' ? 'active' : ''}">
-            <i class="bi bi-bus-front"></i> Tipos de veículos
+            <i class="bi bi-bus-front"></i><span class="sidebar-label">Tipos de veículos</span>
         </a>
-        <a th:if="${podeGerenciarOperacao}" th:href="@{/usuarios}" class="nav-link text-white"
+        <a th:if="${podeGerenciarOperacao}" th:href="@{/usuarios}" class="nav-link text-white" title="Usuários" aria-label="Usuários"
            th:classappend="${pagina == 'usuarios' ? 'active' : ''}">
-            <i class="bi bi-people"></i> Usuários
+            <i class="bi bi-people"></i><span class="sidebar-label">Usuários</span>
         </a>
-        <a th:href="@{/minha-conta}" class="nav-link text-white"
+        <a th:href="@{/minha-conta}" class="nav-link text-white" title="Minha conta" aria-label="Minha conta"
            th:classappend="${pagina == 'minha-conta' ? 'active' : ''}">
-            <i class="bi bi-person-gear"></i> Minha conta
+            <i class="bi bi-person-gear"></i><span class="sidebar-label">Minha conta</span>
         </a>
     </nav>
 
     <div class="flex-grow-1"></div>
 
     <!-- USUÁRIO -->
-    <div class="border-top border-secondary pt-3 mt-3 px-2">
+    <div class="sidebar-account border-top border-secondary pt-3 mt-3 px-2">
         <div class="d-flex align-items-center mb-3">
-            <div class="bg-secondary rounded-circle d-flex justify-content-center align-items-center me-2" style="width: 35px; height: 35px;">
+            <div class="sidebar-avatar bg-secondary rounded-circle d-flex justify-content-center align-items-center me-2" style="width: 35px; height: 35px;">
                 <i class="bi bi-person-fill text-white"></i>
             </div>
-            <div>
+            <div class="sidebar-label">
                 <div class="small fw-bold text-white lh-1" th:text="${nomeUsuarioAtual}"></div>
                 <div class="small text-white-50" style="font-size: 0.75rem;">Online</div>
             </div>
         </div>
         <form th:action="@{/logout}" method="post">
-            <button type="submit" class="btn btn-outline-light btn-sm w-100 rounded-3">
-                <i class="bi bi-box-arrow-right me-2"></i> Sair
+            <button type="submit" class="sidebar-logout btn btn-outline-light btn-sm w-100 rounded-3" aria-label="Sair" title="Sair">
+                <i class="bi bi-box-arrow-right me-2"></i><span class="sidebar-label">Sair</span>
             </button>
         </form>
     </div>

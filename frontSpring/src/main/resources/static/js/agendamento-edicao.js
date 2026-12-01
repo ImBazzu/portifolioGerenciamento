@@ -26,6 +26,8 @@
     const $ = (id) => document.getElementById(id);
     const chaveRolagemCarros = "agendamentos-carros-rolagem";
     const paginaCarros = window.location.pathname.endsWith("/agendamentos/carros");
+    const chaveRetornoPessoa = "agendamentos-retorno-passageiros";
+    let retornoEdicaoPessoa = null;
 
     if (paginaCarros) {
         const rolagemSalva = sessionStorage.getItem(chaveRolagemCarros);
@@ -833,6 +835,15 @@
         }
     });
 
+    document.addEventListener("click", (e) => {
+        const botao = e.target.closest?.(".js-editar-pessoa-agendamento");
+        const modal = botao?.closest(".modal-editar-agendamento");
+        if (modal?.dataset.modalRetorno) {
+            retornoEdicaoPessoa = modal.dataset.modalRetorno;
+            delete modal.dataset.modalRetorno;
+        }
+    }, true);
+
     document.addEventListener("submit", (e) => {
         if (paginaCarros && e.target instanceof HTMLFormElement && e.target.method === "post") {
             sessionStorage.setItem(chaveRolagemCarros, String(window.scrollY));
@@ -859,6 +870,12 @@
     /* ------------------------------------------------------------------ */
 
     document.addEventListener("show.bs.modal", (e) => {
+        if (e.target.matches?.(".modal-editar-agendamento")) {
+            const retorno = e.relatedTarget?.dataset.modalRetorno || "";
+            e.target.dataset.modalRetorno = retorno;
+            e.target.querySelector("input[name='retornarAoVeiculo']").value =
+                retorno.replace(/^passageirosVeiculoModal-/, "");
+        }
         const input =
             e.target.querySelector(".busca-passageiro-input");
 
@@ -883,6 +900,12 @@
             });
             const busca = e.target.querySelector("input[name='buscarNaResidencia'][type='checkbox']");
             if (busca) busca.checked = busca.defaultChecked;
+        }
+        const retorno = e.target.dataset?.modalRetorno;
+        if (retorno) {
+            delete e.target.dataset.modalRetorno;
+            const modal = $(retorno);
+            if (modal) window.bootstrap.Modal.getOrCreateInstance(modal).show();
         }
     });
 
@@ -917,6 +940,16 @@
         }
     });
 
+    document.addEventListener("htmx:beforeOnLoad", (e) => {
+        if (retornoEdicaoPessoa && e.detail?.xhr?.getResponseHeader("HX-Refresh") === "true"
+                && e.detail?.target?.id === "modal") {
+            sessionStorage.setItem(chaveRetornoPessoa, JSON.stringify({
+                pagina: window.location.pathname + window.location.search,
+                modal: retornoEdicaoPessoa
+            }));
+        }
+    });
+
     function informarFalhaHistorico(e) {
         if (e.detail?.target?.id === "historico-agendamento-container" && historicoDaPessoaAtual(e)) {
             e.detail.target.textContent = "Não foi possível carregar o histórico. Tente novamente.";
@@ -931,7 +964,24 @@
         }
         if (e.detail?.target?.id === "modal-motorista-carro") {
             const modal = $("selecionarMotoristaModal");
-            if (modal) window.bootstrap.Modal.getOrCreateInstance(modal).show();
+            if (modal) {
+                const retorno = e.detail.requestConfig?.elt?.dataset.modalRetorno;
+                const anterior = retorno && $(retorno);
+                if (anterior?.classList.contains("show")) {
+                    modal.dataset.modalRetorno = retorno;
+                    anterior.addEventListener("hidden.bs.modal", () =>
+                        window.bootstrap.Modal.getOrCreateInstance(modal).show(), { once: true });
+                    window.bootstrap.Modal.getOrCreateInstance(anterior).hide();
+                } else {
+                    window.bootstrap.Modal.getOrCreateInstance(modal).show();
+                }
+            }
+        }
+        if (e.detail?.target?.id === "modal" && retornoEdicaoPessoa
+                && !e.detail.target.querySelector(".custom-modal-card")) {
+            const retorno = $(retornoEdicaoPessoa);
+            retornoEdicaoPessoa = null;
+            if (retorno) window.bootstrap.Modal.getOrCreateInstance(retorno).show();
         }
     });
 
@@ -973,7 +1023,19 @@
     function informarFalhaModalCarro(e) {
         const elemento = e.detail?.elt;
         const erro = $("erro-modal-motorista");
-        if (erro && elemento?.closest?.("#selecionarMotoristaModal")) {
+        if (elemento?.matches?.(".js-editar-pessoa-agendamento") && retornoEdicaoPessoa) {
+            const retorno = $(retornoEdicaoPessoa);
+            retornoEdicaoPessoa = null;
+            window.alert("Não foi possível abrir a edição da pessoa. Tente novamente.");
+            const anterior = elemento.closest(".modal");
+            if (retorno && anterior?.classList.contains("show")) {
+                anterior.addEventListener("hidden.bs.modal", () =>
+                    window.bootstrap.Modal.getOrCreateInstance(retorno).show(), { once: true });
+                window.bootstrap.Modal.getOrCreateInstance(anterior).hide();
+            } else if (retorno) {
+                window.bootstrap.Modal.getOrCreateInstance(retorno).show();
+            }
+        } else if (erro && elemento?.closest?.("#selecionarMotoristaModal")) {
             erro.hidden = false;
             erro.textContent = "Não foi possível concluir a operação. Verifique os dados e tente novamente.";
         } else if (elemento?.closest?.("#agendamentoModal") && $("erro-agendamento-carro")) {
@@ -1025,6 +1087,21 @@
     /* ------------------------------------------------------------------ */
 
     function iniciarPagina(raiz) {
+        const retornoPessoa = sessionStorage.getItem(chaveRetornoPessoa);
+        if (retornoPessoa && raiz === document.body && window.bootstrap) {
+            sessionStorage.removeItem(chaveRetornoPessoa);
+            const retorno = JSON.parse(retornoPessoa);
+            if (retorno.pagina === window.location.pathname + window.location.search) {
+                const modal = $(retorno.modal);
+                if (modal) window.bootstrap.Modal.getOrCreateInstance(modal).show();
+            }
+        }
+        const retornoEdicao = $("abrirPassageirosAposEdicao");
+        if (retornoEdicao && raiz?.contains?.(retornoEdicao) && window.bootstrap) {
+            const modal = $(retornoEdicao.dataset.modalId);
+            retornoEdicao.remove();
+            if (modal) window.bootstrap.Modal.getOrCreateInstance(modal).show();
+        }
         const agendamentoCarro = $("abrirAgendamentoCarroAposCriacao");
         if (agendamentoCarro && raiz?.contains?.(agendamentoCarro) && window.htmx) {
             agendamentoCarro.remove();

@@ -281,6 +281,7 @@ public class AgendamentoPassageiroController {
             @RequestParam(defaultValue = "0") int acompanhantes,
             @RequestParam(required = false) UUID idVeiculo,
             @RequestParam(defaultValue = "false") boolean paginaCarros,
+            @RequestParam(required = false) UUID retornarAoVeiculo,
             RedirectAttributes redirect) {
         try {
             // TRATAMENTO DE SEGURANÇA: Se o idDestino vier nulo, busca o agendamento atual e mantém o destino antigo
@@ -296,6 +297,9 @@ public class AgendamentoPassageiroController {
             redirect.addFlashAttribute("sucesso", "Agendamento atualizado.");
         } catch (RestClientResponseException e) {
             redirect.addFlashAttribute("erro", mensagemErro.de(e));
+        }
+        if (!paginaCarros && retornarAoVeiculo != null) {
+            redirect.addFlashAttribute("retornarAoVeiculo", retornarAoVeiculo);
         }
         return AgendamentoRedirect.retorno(paginaCarros, data);
     }
