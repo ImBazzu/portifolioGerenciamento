@@ -80,6 +80,7 @@ public class SecurityConfiguracao {
                                 .hasRole("GESTAO")
                         .requestMatchers("/usuarios/eu").authenticated()
                         .requestMatchers("/usuarios/**").hasRole("ADMIN")
+                        .requestMatchers("/auditoria/**").hasRole("GESTAO")
                         .requestMatchers("/relatorios/**").hasRole("GESTAO")
                         .requestMatchers(HttpMethod.PATCH, "/pessoa/*/validar", "/pessoa/*/retirar-validacao").hasRole("GESTAO")
                         .requestMatchers(HttpMethod.GET, "/motoristas/atribuicoes").hasRole("AGENDAMENTO")

@@ -15,7 +15,7 @@
             <div class="alert alert-info">
                 A contagem corresponde a veículos abertos com o motorista atualmente atribuído, como referência de viagens, não viagens confirmadas.
                 Veículos sem passageiros podem aparecer; o sistema não registra quilometragem.
-                Alterações ou exclusões de veículos, passageiros e motoristas não preservam um histórico de auditoria.
+                As alterações e atribuições agora ficam registradas no <a th:href="@{/auditoria}">histórico de auditoria</a>.
             </div>
             <div th:if="${erro != null}" class="alert alert-danger" role="alert" th:text="${erro}"></div>
             <section class="card shadow-sm mb-3"><div class="card-body">

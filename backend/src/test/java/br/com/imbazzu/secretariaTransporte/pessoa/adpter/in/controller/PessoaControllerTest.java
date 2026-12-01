@@ -17,6 +17,7 @@ import java.util.UUID;
 import br.com.imbazzu.secretariaTransporte.prioridade.PrioridadeJpa;
 import br.com.imbazzu.secretariaTransporte.prioridade.PrioridadeRepository;
 import br.com.imbazzu.secretariaTransporte.pessoa.core.domain.Pessoa;
+import br.com.imbazzu.secretariaTransporte.auditoria.application.AuditoriaService;
 
 class PessoaControllerTest {
     @Test
@@ -24,13 +25,14 @@ class PessoaControllerTest {
         var buscar = mock(PessoaQueryBuscarHandler.class);
         var prioridades = mock(PrioridadeRepository.class);
         var historicoHandler = mock(AgendamentoQueryListarHistoricoPessoaHandler.class);
+        var auditoria = mock(AuditoriaService.class);
         var prioridade = new PrioridadeJpa();
         prioridade.setId(UUID.randomUUID());
         prioridade.setNome("ALTA");
         prioridade.setQuantidadeAcompanhantes(3);
         when(prioridades.findById(prioridade.getId())).thenReturn(Optional.of(prioridade));
         var controller = new PessoaController(null, null, null, null, null, null,
-                buscar, null, null, null, prioridades, historicoHandler);
+                buscar, null, null, null, prioridades, historicoHandler, auditoria);
         var especificacao = Especificacao.criar("Padrão", prioridade.getId(), null);
         var pessoa = Pessoa.criar(new Nome("Ana Souza"), null, especificacao, true, 2,
                 null, null, new Telefone("11987654321"));

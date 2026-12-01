@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/head :: head('Histórico de auditoria')}"></head>
+<body class="bg-light">
+<div class="d-flex min-vh-100">
+    <aside th:replace="~{layout/sidebar :: sidebar}"></aside>
+    <main th:replace="~{layout/principal :: principal(~{::conteudo})}">
+        <div th:fragment="conteudo" class="app-page">
+            <div class="container-custom py-4">
+                <div class="mb-4">
+                    <h1 class="h3">Histórico de auditoria</h1>
+                    <p class="text-muted mb-0">Consulte quem realizou ações, os campos alterados e a identificação do registro. Eventos antigos podem não conter esses dados.</p>
+                </div>
+
+                <form method="get" th:action="@{/auditoria}" class="row g-3 align-items-end mb-4">
+                    <div class="col-sm-6 col-lg-2">
+                        <label class="form-label" for="entidadeTipo">Área</label>
+                        <select class="form-select" id="entidadeTipo" name="entidadeTipo">
+                            <option value="">Todas</option>
+                            <option value="PESSOA" th:selected="${entidadeTipo == 'PESSOA'}">Pessoas</option>
+                            <option value="AGENDAMENTO" th:selected="${entidadeTipo == 'AGENDAMENTO'}">Agendamentos</option>
+                            <option value="VIAGEM" th:selected="${entidadeTipo == 'VIAGEM'}">Viagens</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <label class="form-label" for="usuario">Usuário</label>
+                        <input class="form-control" id="usuario" name="usuario" type="search" maxlength="100" th:value="${usuario}">
+                    </div>
+                    <div class="col-sm-6 col-lg-2">
+                        <label class="form-label" for="inicio">De</label>
+                        <input class="form-control" id="inicio" name="inicio" type="date" th:value="${inicio}">
+                    </div>
+                    <div class="col-sm-6 col-lg-2">
+                        <label class="form-label" for="fim">Até</label>
+                        <input class="form-control" id="fim" name="fim" type="date" th:value="${fim}">
+                    </div>
+                    <div class="col-sm-6 col-lg-1">
+                        <button class="btn btn-primary w-100" type="submit">Filtrar</button>
+                    </div>
+                    <div class="col-sm-6 col-lg-2">
+                        <a class="btn btn-outline-secondary w-100" th:href="@{/auditoria}">Limpar</a>
+                    </div>
+                </form>
+
+                <div class="table-responsive bg-white border rounded">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th scope="col">Data e hora</th>
+                            <th scope="col">Usuário</th>
+                            <th scope="col">Área / registro</th>
+                            <th scope="col">Identificação</th>
+                            <th scope="col">Ação</th>
+                            <th scope="col">Campos alterados</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(resultado.content())}">
+                            <td colspan="6" class="text-center text-muted py-4">Nenhum evento encontrado.</td>
+                        </tr>
+                        <tr th:each="evento : ${resultado.content()}">
+                            <td class="text-nowrap" th:text="${#temporals.format(evento.ocorridoEm(), 'dd/MM/yyyy HH:mm:ss')}"></td>
+                            <td th:text="${evento.usuarioNome()}"></td>
+                            <td>
+                                <span th:text="${evento.entidadeTipo()}"></span>
+                                <small class="d-block text-muted text-break" th:text="${evento.entidadeId()}"></small>
+                            </td>
+                            <td>
+                                <span th:if="${evento.pessoaCpf() != null}" class="d-block"
+                                      th:text="|CPF: ${evento.pessoaCpf()}|"></span>
+                                <span th:if="${evento.dataReferencia() != null}" class="d-block"
+                                      th:text="|Data: ${#temporals.format(evento.dataReferencia(), 'dd/MM/yyyy')}|"></span>
+                                <span th:if="${evento.tipoVeiculoNome() != null}" class="d-block"
+                                      th:text="|Veículo: ${evento.tipoVeiculoNome()}|"></span>
+                                <span th:if="${evento.motoristaNome() != null}" class="d-block"
+                                      th:text="|Motorista: ${evento.motoristaNome()}|"></span>
+                                <span th:if="${evento.pessoaCpf() == null and evento.dataReferencia() == null and evento.tipoVeiculoNome() == null and evento.motoristaNome() == null}"
+                                      class="text-muted">Não disponível</span>
+                            </td>
+                            <td th:text="${evento.acao()}"></td>
+                            <td th:text="${evento.camposAlterados()}"></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <nav th:if="${resultado.totalPages() > 1}" class="d-flex justify-content-between align-items-center mt-3"
+                     aria-label="Paginação do histórico">
+                    <a class="btn btn-outline-secondary btn-sm"
+                       th:if="${resultado.number() > 0}"
+                       th:href="@{/auditoria(entidadeTipo=${entidadeTipo},usuario=${usuario},inicio=${inicio == null ? null : #temporals.format(inicio, 'yyyy-MM-dd')},fim=${fim == null ? null : #temporals.format(fim, 'yyyy-MM-dd')},pagina=${resultado.number() - 1})}">Anterior</a>
+                    <span class="text-muted small" th:text="|Página ${resultado.number() + 1} de ${resultado.totalPages()}|"></span>
+                    <a class="btn btn-outline-secondary btn-sm"
+                       th:if="${resultado.number() + 1 < resultado.totalPages()}"
+                       th:href="@{/auditoria(entidadeTipo=${entidadeTipo},usuario=${usuario},inicio=${inicio == null ? null : #temporals.format(inicio, 'yyyy-MM-dd')},fim=${fim == null ? null : #temporals.format(fim, 'yyyy-MM-dd')},pagina=${resultado.number() + 1})}">Próxima</a>
+                </nav>
+            </div>
+        </div>
+    </main>
+</div>
+</body>
+</html>

@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
 @RestController
 @RequestMapping("/motoristas")
@@ -76,7 +77,10 @@ public class MotoristaController {
     }
 
     @PutMapping("/veiculos/{id}")
-    public void atribuir(@PathVariable UUID id, @RequestBody AtribuicaoRequest request) {
-        service.atribuir(id, request.motoristaId());
+    public void atribuir(
+            @PathVariable UUID id,
+            @RequestBody AtribuicaoRequest request,
+            @AuthenticationPrincipal UUID usuarioId) {
+        service.atribuir(id, request.motoristaId(), usuarioId);
     }
 }

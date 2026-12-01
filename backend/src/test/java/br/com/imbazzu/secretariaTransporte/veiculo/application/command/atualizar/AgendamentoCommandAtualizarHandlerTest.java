@@ -28,6 +28,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import br.com.imbazzu.secretariaTransporte.agendamento.core.domain.Agendamento;
+import br.com.imbazzu.secretariaTransporte.auditoria.application.AuditoriaService;
 import br.com.imbazzu.secretariaTransporte.agendamento.core.model.DestinoAgendaDados;
 import br.com.imbazzu.secretariaTransporte.agendamento.core.model.PessoaAgendaDados;
 import br.com.imbazzu.secretariaTransporte.agendamento.core.model.RegraCadastroAgendaDados;
@@ -110,7 +111,8 @@ class AgendamentoCommandAtualizarHandlerTest {
         when(consultas.buscarAgendamento(atual.getId())).thenReturn(Optional.of(anterior));
         when(consultas.buscarPessoa(atual.getIdPessoa()))
                 .thenReturn(new PessoaAgendaDados(prioridadeId, true, true, false, 2));
-        var controller = new VeiculoController(null, null, null, null, handler, null, null, null, consultas);
+        var auditoria = mock(AuditoriaService.class);
+        var controller = new VeiculoController(null, null, null, null, handler, null, null, null, consultas, auditoria);
         var mvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
 
@@ -176,7 +178,8 @@ class AgendamentoCommandAtualizarHandlerTest {
         prepararConsultas(40);
         when(consultas.buscarTipoVeiculo(tipoId))
                 .thenReturn(new TipoVeiculoAgendaDados(tipoId, "Ônibus", 40, true));
-        var controller = new VeiculoController(null, null, null, null, handler, null, null, null, consultas);
+        var auditoria = mock(AuditoriaService.class);
+        var controller = new VeiculoController(null, null, null, null, handler, null, null, null, consultas, auditoria);
         var mvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
 

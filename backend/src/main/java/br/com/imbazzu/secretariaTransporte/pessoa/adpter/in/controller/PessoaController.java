@@ -1,6 +1,9 @@
 package br.com.imbazzu.secretariaTransporte.pessoa.adpter.in.controller;
 
 import java.net.URI;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
@@ -16,6 +19,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.com.imbazzu.secretariaTransporte.compartilhados.domain.pagination.ResultadoPaginado;
+import br.com.imbazzu.secretariaTransporte.cadastrais.core.model.valueobjects.Cpf;
+import br.com.imbazzu.secretariaTransporte.cadastrais.core.model.valueobjects.Endereco;
+import br.com.imbazzu.secretariaTransporte.cadastrais.core.model.valueobjects.Observacao;
 import br.com.imbazzu.secretariaTransporte.pessoa.adpter.in.controller.dto.PessoaRequestDto;
 import br.com.imbazzu.secretariaTransporte.pessoa.adpter.in.controller.dto.PessoaResponseDto;
 import br.com.imbazzu.secretariaTransporte.pessoa.adpter.in.controller.dto.PessoaDetalhesResponseDto;
@@ -43,11 +49,14 @@ import br.com.imbazzu.secretariaTransporte.agendamento.application.query.histori
 import br.com.imbazzu.secretariaTransporte.agendamento.application.query.historico.AgendamentoQueryListarHistoricoPessoaHandler;
 import br.com.imbazzu.secretariaTransporte.agendamento.adpter.in.controller.dto.HistoricoViagemResponseDto;
 import br.com.imbazzu.secretariaTransporte.pessoa.core.domain.Pessoa;
+import br.com.imbazzu.secretariaTransporte.pessoa.core.excecoes.PessoaNaoEncontradoException;
 import br.com.imbazzu.secretariaTransporte.prioridade.PrioridadeRepository;
 import br.com.imbazzu.secretariaTransporte.compartilhados.excecoes.gerais.EntidadeNaoEncontradoException;
+import br.com.imbazzu.secretariaTransporte.auditoria.application.AuditoriaService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.transaction.annotation.Transactional;
 
 @RestController
 @RequestMapping("pessoa")
@@ -67,11 +76,15 @@ public class PessoaController {
     private final PessoaQueryListarArquivadoHandler listarArquivadoHandler;
     private final PrioridadeRepository prioridades;
     private final AgendamentoQueryListarHistoricoPessoaHandler historicoHandler;
+    private final AuditoriaService auditoria;
 
     @PostMapping
+    @Transactional
     public ResponseEntity<Void> criar(@RequestBody @Valid PessoaRequestDto request, @AuthenticationPrincipal UUID autorId) {
         var id = salvarHandler.handler(new PessoaCommandSalvar(request.nome(), request.observacao(), request.especificacaoId(),
                 request.endereco(), request.cpf(), request.telefone(), request.buscarNaResidencia(), autorId));
+        auditoria.registrar(autorId, "PESSOA", id, "Pessoa cadastrada",
+                "nome, observação, especificação, endereço, CPF, telefone, busca na residência");
                 
         return ResponseEntity.created(URI.create("/api/pessoa/%s".formatted(id))).build();
     }
@@ -110,38 +123,70 @@ public class PessoaController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Void> editar(@PathVariable UUID id, @RequestBody @Valid PessoaRequestDto request) {
+    @Transactional
+    public ResponseEntity<Void> editar(
+            @PathVariable UUID id,
+            @RequestBody @Valid PessoaRequestDto request,
+            @AuthenticationPrincipal UUID usuarioId) {
+        var atual = buscarHandler.handler(new PessoaQueryBuscar(id));
+        var camposAlterados = camposPessoaAlterados(atual, request);
         editarHandler.handler(new PessoaCommandEditar(id, request.nome(), request.observacao(), request.especificacaoId(),
                 request.endereco(), request.cpf(), request.telefone(), request.buscarNaResidencia()));
+        if (!camposAlterados.isEmpty()) {
+            auditoria.registrar(usuarioId, "PESSOA", id, "Cadastro da pessoa atualizado",
+                    String.join(", ", camposAlterados));
+        }
         return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/{id}/arquivar")
-    public ResponseEntity<Void> arquivar(@PathVariable UUID id) {
+    @Transactional
+    public ResponseEntity<Void> arquivar(@PathVariable UUID id, @AuthenticationPrincipal UUID usuarioId) {
+        var jaArquivada = buscarPessoaParaAuditoria(id).getDataArquivado() != null;
         arquivarHandler.handler(new PessoaCommandArquivar(id));
+        if (!jaArquivada) {
+            auditoria.registrar(usuarioId, "PESSOA", id, "Pessoa arquivada", "situação");
+        }
         return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/{id}/desarquivar")
-    public ResponseEntity<Void> desarquivar(@PathVariable UUID id) {
+    @Transactional
+    public ResponseEntity<Void> desarquivar(@PathVariable UUID id, @AuthenticationPrincipal UUID usuarioId) {
+        var estavaArquivada = buscarPessoaParaAuditoria(id).getDataArquivado() != null;
         desarquivarHandler.handler(new PessoaCommandDesarquivar(id));
+        if (estavaArquivada) {
+            auditoria.registrar(usuarioId, "PESSOA", id, "Pessoa desarquivada", "situação");
+        }
         return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/{id}/validar")
-    public ResponseEntity<Void> validar(@PathVariable UUID id) {
+    @Transactional
+    public ResponseEntity<Void> validar(@PathVariable UUID id, @AuthenticationPrincipal UUID usuarioId) {
+        var jaValidada = buscarPessoaParaAuditoria(id).isValidada();
         validarHandler.handler(id);
+        if (!jaValidada) {
+            auditoria.registrar(usuarioId, "PESSOA", id, "Pessoa validada", "validação");
+        }
         return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/{id}/retirar-validacao")
-    public ResponseEntity<Void> retirarValidacao(@PathVariable UUID id) {
+    @Transactional
+    public ResponseEntity<Void> retirarValidacao(@PathVariable UUID id, @AuthenticationPrincipal UUID usuarioId) {
+        var estavaValidada = buscarPessoaParaAuditoria(id).isValidada();
         validarHandler.retirar(id);
+        if (estavaValidada) {
+            auditoria.registrar(usuarioId, "PESSOA", id, "Validação da pessoa retirada", "validação");
+        }
         return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deletar(@PathVariable UUID id) {
+    @Transactional
+    public ResponseEntity<Void> deletar(@PathVariable UUID id, @AuthenticationPrincipal UUID usuarioId) {
+        auditoria.registrar(usuarioId, "PESSOA", id, "Pessoa excluída", "registro");
         deletarHandler.handler(new PessoaCommandDeletar(id));
         return ResponseEntity.noContent().build();
     }
@@ -215,5 +260,49 @@ public class PessoaController {
                 pessoa.getCpf() == null ? null : pessoa.getCpf().valor(),
                 pessoa.getTelefone().valor(),
                 pessoa.getAutorNome());
+    }
+
+    private static List<String> camposPessoaAlterados(Pessoa atual, PessoaRequestDto request) {
+        var campos = new ArrayList<String>();
+        adicionarSeDiferente(campos, "nome", atual.getNome().valor(), request.nome());
+        adicionarSeDiferente(campos, "observação", valor(atual.getObservacao()), valorOpcional(request.observacao()));
+        adicionarSeDiferente(campos, "especificação", atual.getEspecificacao().getId(), request.especificacaoId());
+        adicionarSeDiferente(campos, "endereço", valor(atual.getEndereco()), valorOpcional(request.endereco()));
+        adicionarSeDiferente(campos, "CPF", valor(atual.getCpf()), valorOpcional(request.cpf()));
+        adicionarSeDiferente(campos, "telefone", atual.getTelefone().valor(), request.telefone());
+        if (atual.isBuscarNaResidencia() != request.buscarNaResidencia()) {
+            campos.add("busca na residência");
+        }
+        return campos;
+    }
+
+    private static String valor(Observacao value) {
+        return value == null ? null : value.valor();
+    }
+
+    private static String valor(Endereco value) {
+        return value == null ? null : value.valor();
+    }
+
+    private static String valor(Cpf value) {
+        return value == null ? null : value.valor();
+    }
+
+    private static String valorOpcional(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private static void adicionarSeDiferente(List<String> campos, String campo, Object atual, Object novo) {
+        if (!Objects.equals(atual, novo)) {
+            campos.add(campo);
+        }
+    }
+
+    private Pessoa buscarPessoaParaAuditoria(UUID id) {
+        try {
+            return buscarHandler.handler(new PessoaQueryBuscar(id));
+        } catch (PessoaNaoEncontradoException e) {
+            return buscarArquivadoHandler.handler(new PessoaQueryBuscarArquivado(id));
+        }
     }
 }

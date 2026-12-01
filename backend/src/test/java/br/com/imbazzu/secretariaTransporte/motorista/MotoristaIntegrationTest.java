@@ -27,6 +27,8 @@ import br.com.imbazzu.secretariaTransporte.compartilhados.excecoes.gerais.Entida
 import br.com.imbazzu.secretariaTransporte.compartilhados.excecoes.gerais.EntidadeNaoEncontradoException;
 import br.com.imbazzu.secretariaTransporte.compartilhados.excecoes.gerais.RegraDeNegocioException;
 import br.com.imbazzu.secretariaTransporte.agendamento.adpter.out.jpaAdapter.AgendamentoCommandJpaAdapter;
+import br.com.imbazzu.secretariaTransporte.auditoria.adapter.out.persistencia.AuditoriaEventoRepository;
+import br.com.imbazzu.secretariaTransporte.seguranca.usuario.domain.porta.out.UsuarioRepositorioPorta;
 import br.com.imbazzu.secretariaTransporte.veiculo.core.domain.VeiculoAberto;
 
 @Testcontainers(disabledWithoutDocker = true)
@@ -50,6 +52,8 @@ class MotoristaIntegrationTest {
     @Autowired private AgendamentoCommandJpaAdapter comandos;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private MockMvc mvc;
+    @Autowired private AuditoriaEventoRepository auditoriaEventos;
+    @Autowired private UsuarioRepositorioPorta usuarios;
 
     @Test
     @Transactional
@@ -57,6 +61,7 @@ class MotoristaIntegrationTest {
         var a = service.salvarCategoria(null, "Plantão A");
         var b = service.salvarCategoria(null, "Plantão B");
         var motorista = service.salvar(null, "João Silva", "(11) 98765-4321", a.id());
+        var usuarioId = usuarios.buscarPorNome("admin").orElseThrow().getId();
         service.salvar(null, "João Souza", "11987654322", b.id());
         assertEquals(1, service.buscar("joão", a.id(), 0).getTotalElements());
         assertEquals("João Silva", service.buscar("silva", a.id(), 0).getContent().getFirst().nome());
@@ -72,15 +77,26 @@ class MotoristaIntegrationTest {
         var primeiro = UUID.fromString("00000000-0000-0000-0000-000000000091");
         var segundo = UUID.fromString("00000000-0000-0000-0000-000000000092");
         var data = LocalDate.of(2031, 1, 1);
-        service.atribuir(primeiro, motorista.id());
-        service.atribuir(segundo, motorista.id());
+        service.atribuir(primeiro, motorista.id(), usuarioId);
+        service.atribuir(primeiro, motorista.id(), usuarioId);
+        service.atribuir(segundo, motorista.id(), usuarioId);
         assertEquals(2, service.atribuicoes(data).size());
         comandos.salvar(new VeiculoAberto(primeiro, data, UUID.fromString("00000000-0000-0000-0000-000000000099"),
                 "Teste", 4, "Nova identificação", null, false));
         assertEquals(2, service.atribuicoes(data).size());
-        service.atribuir(primeiro, null);
+        service.atribuir(primeiro, null, usuarioId);
         assertEquals(segundo, service.atribuicoes(data).getFirst().veiculoId());
-        assertThrows(EntidadeNaoEncontradoException.class, () -> service.atribuir(segundo, UUID.randomUUID()));
+        assertThrows(EntidadeNaoEncontradoException.class,
+                () -> service.atribuir(segundo, UUID.randomUUID(), usuarioId));
+        var eventosAtribuicao = auditoriaEventos.findAll().stream()
+                .filter(evento -> "VIAGEM".equals(evento.getEntidadeTipo()))
+                .filter(evento -> primeiro.equals(evento.getEntidadeId()))
+                .toList();
+        assertEquals(2, eventosAtribuicao.size());
+        assertTrue(eventosAtribuicao.stream().allMatch(evento -> usuarioId.equals(evento.getUsuarioId())));
+        assertTrue(eventosAtribuicao.stream().allMatch(evento -> "João Silva".equals(evento.getMotoristaNome())));
+        assertTrue(eventosAtribuicao.stream().allMatch(evento -> "Teste".equals(evento.getTipoVeiculoNome())));
+        assertTrue(eventosAtribuicao.stream().allMatch(evento -> data.equals(evento.getDataReferencia())));
     }
 
     @Test
@@ -114,12 +130,13 @@ class MotoristaIntegrationTest {
     void arquivaSemPerderVinculosEBloqueiaExclusaoEReutilizacaoIndevida() {
         var categoria = service.salvarCategoria(null, "Plantão arquivo");
         var motorista = service.salvar(null, "Motorista arquivo", "11987654321", categoria.id());
+        var usuarioId = usuarios.buscarPorNome("admin").orElseThrow().getId();
         jdbc.update("INSERT INTO dias_agendamento (data, aberto_em) VALUES ('2032-01-01', NOW())");
         jdbc.update("INSERT INTO tipo_veiculos (id,nome,capacidade) VALUES (UNHEX('00000000000000000000000000000099'),'Tipo arquivo',4)");
         jdbc.update("INSERT INTO veiculos_agendamento (id,data,tipo_veiculo_id,nome_tipo_veiculo,capacidade,hora_saida_calculada) VALUES "
                 + "(UNHEX('00000000000000000000000000000091'),'2032-01-01',UNHEX('00000000000000000000000000000099'),'Carro',4,0)");
         var veiculo = UUID.fromString("00000000-0000-0000-0000-000000000091");
-        service.atribuir(veiculo, motorista.id());
+        service.atribuir(veiculo, motorista.id(), usuarioId);
         service.arquivarCategoria(categoria.id(), true);
         assertTrue(service.categorias().isEmpty());
         assertEquals(1, service.categorias(true).size());
@@ -135,10 +152,10 @@ class MotoristaIntegrationTest {
         assertThrows(EntidadeDuplicadaException.class,
                 () -> service.salvar(null, "Duplicado", "11987654321", outra.id()));
         assertEquals("Motorista atualizado", service.atribuicoes(LocalDate.of(2032, 1, 1)).getFirst().nome());
-        assertThrows(RegraDeNegocioException.class, () -> service.atribuir(veiculo, motorista.id()));
+        assertThrows(RegraDeNegocioException.class, () -> service.atribuir(veiculo, motorista.id(), usuarioId));
         assertThrows(RegraDeNegocioException.class, () -> service.excluirMotorista(motorista.id()));
         service.arquivarMotorista(motorista.id(), false);
-        service.atribuir(veiculo, null);
+        service.atribuir(veiculo, null, usuarioId);
         service.excluirMotorista(motorista.id());
         service.excluirCategoria(categoria.id());
         assertTrue(service.categorias(true).isEmpty());

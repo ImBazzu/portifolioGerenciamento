@@ -11,6 +11,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import br.com.imbazzu.secretariaTransporte.auditoria.application.AuditoriaService;
 import br.com.imbazzu.secretariaTransporte.cadastrais.core.model.valueobjects.Telefone;
 import br.com.imbazzu.secretariaTransporte.compartilhados.excecoes.gerais.DadosInvalidosException;
 import br.com.imbazzu.secretariaTransporte.compartilhados.excecoes.gerais.EntidadeDuplicadaException;
@@ -26,12 +27,14 @@ public class MotoristaService {
     private final MotoristaRepository motoristas;
     private final CategoriaMotoristaRepository categorias;
     private final VeiculoAgendaRepository veiculos;
+    private final AuditoriaService auditoria;
 
     public MotoristaService(MotoristaRepository motoristas, CategoriaMotoristaRepository categorias,
-                            VeiculoAgendaRepository veiculos) {
+                            VeiculoAgendaRepository veiculos, AuditoriaService auditoria) {
         this.motoristas = motoristas;
         this.categorias = categorias;
         this.veiculos = veiculos;
+        this.auditoria = auditoria;
     }
 
     @Transactional(readOnly = true)
@@ -135,16 +138,27 @@ public class MotoristaService {
     }
 
     @Transactional
-    public void atribuir(UUID veiculoId, UUID motoristaId) {
+    public void atribuir(UUID veiculoId, UUID motoristaId, UUID usuarioId) {
+        var veiculo = veiculos.findById(veiculoId)
+                .orElseThrow(() -> new EntidadeNaoEncontradoException("Veículo não encontrado."));
         if (motoristaId != null) {
             var motorista = motoristas.bloquear(motoristaId)
                     .orElseThrow(() -> new EntidadeNaoEncontradoException("Motorista não encontrado."));
             if (motorista.getDataArquivado() != null) throw new RegraDeNegocioException("O motorista está arquivado.");
         }
 
+        UUID motoristaAnterior = veiculo.getIdMotorista();
+        if (java.util.Objects.equals(motoristaAnterior, motoristaId)) {
+            return;
+        }
         if (veiculos.atribuirMotorista(veiculoId, motoristaId) == 0) {
             throw new EntidadeNaoEncontradoException("Veículo não encontrado.");
         }
+        String acao = motoristaId == null
+                ? "Motorista removido da viagem"
+                : motoristaAnterior == null ? "Motorista selecionado para a viagem" : "Motorista da viagem alterado";
+        auditoria.registrar(usuarioId, "VIAGEM", veiculoId, acao, "motorista",
+                motoristaId != null ? motoristaId : motoristaAnterior);
     }
 
     @Transactional

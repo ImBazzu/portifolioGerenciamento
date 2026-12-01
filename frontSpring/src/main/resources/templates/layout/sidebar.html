@@ -29,6 +29,10 @@
            th:classappend="${pagina == 'relatorios' ? 'active' : ''}">
             <i class="bi bi-graph-up"></i> Relatórios
         </a>
+        <a th:if="${podeGerenciarOperacao}" th:href="@{/auditoria}" class="nav-link text-white"
+           th:classappend="${pagina == 'auditoria' ? 'active' : ''}">
+            <i class="bi bi-clock-history"></i> Histórico de auditoria
+        </a>
         
         <a th:href="@{/}" class="nav-link text-white"
            th:classappend="${pagina == 'agendamentos' ? 'active' : ''}">

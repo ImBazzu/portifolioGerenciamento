@@ -2,7 +2,9 @@ package br.com.imbazzu.secretariaTransporte.agendamento.adpter.in.controller;
 
 import java.net.URI;
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -53,12 +55,15 @@ import br.com.imbazzu.secretariaTransporte.agendamento.application.query.model.V
 import br.com.imbazzu.secretariaTransporte.agendamento.application.query.verificarVeiculos.AgendamentoQueryVerificarVeiculos;
 import br.com.imbazzu.secretariaTransporte.agendamento.application.query.verificarVeiculos.AgendamentoQueryVerificarVeiculosHandler;
 import br.com.imbazzu.secretariaTransporte.agendamento.core.domain.Agendamento;
+import br.com.imbazzu.secretariaTransporte.agendamento.core.porta.out.AgendamentoQueryPorta;
 import br.com.imbazzu.secretariaTransporte.agendamento.core.service.CompatibilidadeVeiculoAgendamento;
 import br.com.imbazzu.secretariaTransporte.agendamento.adpter.out.repositorio.AgendamentoQueryRepository;
 import br.com.imbazzu.secretariaTransporte.agendamento.adpter.out.repositorio.projecoes.HistoricoViagemProjecao;
+import br.com.imbazzu.secretariaTransporte.auditoria.application.AuditoriaService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.transaction.annotation.Transactional;
 
 @RestController
 @RequestMapping("/agendamentos")
@@ -76,6 +81,8 @@ public class AgendamentoController {
     private final AgendamentoCommandRemoverHandler removerHandler;
     private final AgendamentoCommandCancelarHandler cancelarHandler;
     private final AgendamentoQueryRepository queryRepository;
+    private final AgendamentoQueryPorta consultas;
+    private final AuditoriaService auditoria;
 
     @PostMapping("/dias/{data}/abrir")
     public ResponseEntity<Void> abrirDia(@PathVariable LocalDate data) {
@@ -102,6 +109,7 @@ public class AgendamentoController {
     }
 
     @PostMapping("/dias/{data}/passageiros")
+    @Transactional
     public ResponseEntity<Void> criar(
             @PathVariable LocalDate data,
             @RequestBody @Valid AgendamentoRequestDto request,
@@ -120,6 +128,8 @@ public class AgendamentoController {
                 autorId,
                 request.informarHorarioSaida(),
                 request.confirmarMesmoDia()));
+        auditoria.registrar(autorId, "AGENDAMENTO", id, "Agendamento criado",
+                "data, pessoa, lista, destino, horário, tipo de veículo, acompanhantes, veículo");
         return ResponseEntity.created(URI.create("/api/agendamentos/%s".formatted(id))).build();
     }
 
@@ -137,8 +147,25 @@ public class AgendamentoController {
     }
 
     @PostMapping("/dias/{data}/separacao-automatica")
-    public ResponseEntity<ResultadoSeparacaoResponseDto> separarAutomaticamente(@PathVariable LocalDate data) {
+    @Transactional
+    public ResponseEntity<ResultadoSeparacaoResponseDto> separarAutomaticamente(
+            @PathVariable LocalDate data,
+            @AuthenticationPrincipal UUID usuarioId) {
+        var veiculosAntes = new HashMap<UUID, UUID>();
+        consultas.listarAgendamentos(data)
+                .forEach(agendamento -> veiculosAntes.put(agendamento.getId(), agendamento.getIdVeiculoAberto()));
         var resultado = separarAutomaticamenteHandler.handler(new AgendamentoCommandSepararAutomaticamente(data));
+        consultas.listarAgendamentos(data).stream()
+                .filter(agendamento -> !Objects.equals(
+                        veiculosAntes.get(agendamento.getId()), agendamento.getIdVeiculoAberto()))
+                .forEach(agendamento -> auditoria.registrar(
+                        usuarioId,
+                        "AGENDAMENTO",
+                        agendamento.getId(),
+                        agendamento.getIdVeiculoAberto() == null
+                                ? "Veículo removido pela separação automática"
+                                : "Veículo atribuído pela separação automática",
+                        "veículo"));
         return ResponseEntity.ok(toResponse(resultado));
     }
 
@@ -150,12 +177,15 @@ public class AgendamentoController {
 
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> remover(@PathVariable UUID id) {
+    @Transactional
+    public ResponseEntity<Void> remover(@PathVariable UUID id, @AuthenticationPrincipal UUID usuarioId) {
+        auditoria.registrar(usuarioId, "AGENDAMENTO", id, "Agendamento excluído", "registro");
         removerHandler.handler(new AgendamentoCommandRemover(id));
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/{id}/cancelar")
+    @Transactional
     public ResponseEntity<Void> cancelar(
             @PathVariable UUID id,
             @RequestBody(required = false) @Valid AgendamentoCancelarRequestDto request,
@@ -164,6 +194,7 @@ public class AgendamentoController {
                 id,
                 request == null ? null : request.motivo(),
                 autorId));
+        auditoria.registrar(autorId, "AGENDAMENTO", id, "Agendamento cancelado", "situação, motivo");
         return ResponseEntity.noContent().build();
     }
 

@@ -10,7 +10,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasItem;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.mysql.MySQLContainer;
+import jakarta.persistence.EntityManager;
 import br.com.imbazzu.secretariaTransporte.compartilhados.excecoes.gerais.RegraDeNegocioException;
 import br.com.imbazzu.secretariaTransporte.seguranca.usuario.application.GerenciarUsuariosService;
 import br.com.imbazzu.secretariaTransporte.seguranca.usuario.domain.porta.out.TokenPorta;
@@ -53,6 +56,7 @@ class SegurancaIntegrationTest {
     @Autowired private TokenPorta tokens;
     @Autowired private AtualizarTokenUseCase atualizarToken;
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private EntityManager entityManager;
 
     @Test
     @Transactional
@@ -82,6 +86,8 @@ class SegurancaIntegrationTest {
         mvc.perform(get("/relatorios/investigacao/pessoas").header("Authorization", "Bearer " + a)).andExpect(status().isForbidden());
         mvc.perform(get("/relatorios/investigacao/motoristas").header("Authorization", "Bearer " + m)).andExpect(status().isForbidden());
         mvc.perform(get("/relatorios/investigacao/pessoas").header("Authorization", "Bearer " + g)).andExpect(status().isOk());
+        mvc.perform(get("/auditoria").header("Authorization", "Bearer " + a)).andExpect(status().isForbidden());
+        mvc.perform(get("/auditoria").header("Authorization", "Bearer " + g)).andExpect(status().isOk());
         mvc.perform(get("/pessoa/listar").header("Authorization", "Bearer " + m)).andExpect(status().is2xxSuccessful());
         mvc.perform(patch("/pessoa/{id}/validar", UUID.randomUUID()).header("Authorization", "Bearer " + m))
                 .andExpect(status().isForbidden());
@@ -345,7 +351,7 @@ class SegurancaIntegrationTest {
         String b = token(segundo.id());
         String pessoaJson = """
                 {"nome":"Pessoa teste","especificacaoId":"00000000-0000-0000-0000-000000000001",
-                 "telefone":"11987654321","buscarNaResidencia":false}
+                 "telefone":"11987654321","cpf":"52998224725","buscarNaResidencia":false}
                 """;
         var pessoaLocation = mvc.perform(post("/pessoa").header("Authorization", "Bearer " + a)
                 .contentType(MediaType.APPLICATION_JSON).content(pessoaJson))
@@ -370,7 +376,7 @@ class SegurancaIntegrationTest {
                 {"idPessoa":"%s","idLista":"00000000-0000-0000-0000-0000000000a3",
                  "idTipoVeiculo":"00000000-0000-0000-0000-0000000000a4",
                  "idDestino":"00000000-0000-0000-0000-0000000000a2","horarioChegada":"10:00",
-                 "buscarNaResidencia":false,"acompanhantes":0,
+                 "buscarNaResidencia":false,"acompanhantes":0,"confirmarMesmoDia":false,
                  "idVeiculo":"00000000-0000-0000-0000-0000000000a6"}
                 """.formatted(pessoaId);
         var agendaLocation = mvc.perform(post("/agendamentos/dias/2031-01-01/passageiros")
@@ -392,6 +398,70 @@ class SegurancaIntegrationTest {
                 + "(UNHEX('000000000000000000000000000000a7'),'Pessoa antiga','11987654321',UNHEX('00000000000000000000000000000001'))");
         mvc.perform(get("/pessoa/00000000-0000-0000-0000-0000000000a7").header("Authorization", "Bearer " + a))
                 .andExpect(status().isOk()).andExpect(content().string(containsString("\"autorNome\":null")));
+
+        mvc.perform(post("/agendamentos/{id}/cancelar", agendaId).header("Authorization", "Bearer " + a))
+                .andExpect(status().isNoContent());
+        entityManager.flush();
+        entityManager.clear();
+        mvc.perform(delete("/agendamentos/{id}", agendaId).header("Authorization", "Bearer " + a))
+                .andExpect(status().isNoContent());
+        entityManager.flush();
+        jdbc.update("UPDATE tipo_veiculos SET nome = 'Van renomeada' WHERE id = UNHEX('000000000000000000000000000000a4')");
+        entityManager.clear();
+        var gestor = service.criar("gestor auditoria agendamento", "senha123", "GESTAO");
+        mvc.perform(get("/auditoria").param("entidadeTipo", "AGENDAMENTO")
+                        .header("Authorization", "Bearer " + token(gestor.id())))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Agendamento excluído")))
+                .andExpect(jsonPath("$.content[?(@.acao == 'Agendamento criado')].tipoVeiculoNome", hasItem("Van autoria")))
+                .andExpect(jsonPath("$.content[?(@.acao == 'Agendamento excluído')].tipoVeiculoNome", hasItem("Van autoria")))
+                .andExpect(jsonPath("$.content[?(@.acao == 'Agendamento excluído')].pessoaCpf", hasItem("52998224725")))
+                .andExpect(jsonPath("$.content[?(@.acao == 'Agendamento excluído')].dataReferencia", hasItem("2031-01-01")));
+    }
+
+    @Test
+    @Transactional
+    void auditoriaRegistraAutorDoCadastroEPermiteConsultaSomenteAGestao() throws Exception {
+        var operador = service.criar("auditoria operador", "senha123", "AGENDAMENTO");
+        var gestor = service.criar("auditoria gestor", "senha123", "GESTAO");
+        String operadorToken = token(operador.id());
+        String gestorToken = token(gestor.id());
+        mvc.perform(delete("/pessoa/{id}", UUID.randomUUID()).header("Authorization", "Bearer " + operadorToken))
+                .andExpect(status().isNotFound());
+        mvc.perform(delete("/agendamentos/{id}", UUID.randomUUID()).header("Authorization", "Bearer " + operadorToken))
+                .andExpect(status().isNotFound());
+        var pessoaLocation = mvc.perform(post("/pessoa")
+                .header("Authorization", "Bearer " + operadorToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"nome":"Pessoa auditoria","especificacaoId":"00000000-0000-0000-0000-000000000001",
+                         "telefone":"11987654321","cpf":"52998224725","buscarNaResidencia":false}
+                        """))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getHeader("Location");
+
+        mvc.perform(get("/auditoria").param("entidadeTipo", "PESSOA")
+                        .header("Authorization", "Bearer " + gestorToken))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Pessoa cadastrada")))
+                .andExpect(content().string(containsString("auditoria operador")))
+                .andExpect(content().string(containsString("\"pessoaCpf\":\"52998224725\"")))
+                .andExpect(content().string(containsString("nome, observação")));
+        var pessoaId = UUID.fromString(pessoaLocation.substring(pessoaLocation.lastIndexOf('/') + 1));
+        mvc.perform(delete("/pessoa/{id}", pessoaId).header("Authorization", "Bearer " + operadorToken))
+                .andExpect(status().isNoContent());
+        mvc.perform(get("/auditoria").param("entidadeTipo", "").param("pagina", "1").param("tamanho", "1")
+                        .header("Authorization", "Bearer " + gestorToken))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("\"number\":1")))
+                .andExpect(content().string(containsString("\"pessoaCpf\":\"52998224725\"")));
+        mvc.perform(get("/auditoria").param("entidadeTipo", "PESSOA")
+                        .header("Authorization", "Bearer " + gestorToken))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Pessoa excluída")))
+                .andExpect(jsonPath("$.content[?(@.acao == 'Pessoa excluída')].pessoaCpf", hasItem("52998224725")));
+        mvc.perform(get("/auditoria").header("Authorization", "Bearer " + operadorToken))
+                .andExpect(status().isForbidden());
     }
 
     private String token(UUID id) {
