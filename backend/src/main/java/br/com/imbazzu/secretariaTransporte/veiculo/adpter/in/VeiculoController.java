@@ -71,7 +71,7 @@ public class VeiculoController {
             @RequestBody @Valid AbrirVeiculoRequestDto request) {
         var veiculo = abrirVeiculoHandler.handler(new AgendamentoCommandAbrirVeiculo(
                 data, request.idTipoVeiculo(), request.identificacao(), request.horarioSaida(),
-                request.finalidadeAbertura(), request.idListaAbertura()));
+                request.finalidadeAbertura(), request.idListaAbertura(), request.capacidadePassageiros()));
         return ResponseEntity.created(URI.create("/api/agendamentos/dias/%s/veiculos/%s"
                 .formatted(data, veiculo.id()))).body(toResponse(veiculo, List.of()));
     }

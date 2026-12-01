@@ -111,11 +111,9 @@ public class AgendamentoPaginaController {
                     agenda.passageirosPendentes().stream()).toList();
             var opcoesComHistorico = carregadorOpcoes.incluirDestinosHistoricos(opcoes, passageiros);
             var detalhes = montadorDetalhes.montarPorAgendamento(passageiros, opcoesComHistorico);
-            var detalhesPorPessoa = passageiros.stream().collect(Collectors.toMap(
-                    passageiro -> passageiro.idPessoa(), passageiro -> detalhes.get(passageiro.id()), (primeiro, outro) -> primeiro));
             opcoesComHistorico = carregadorOpcoes.incluirDestinosHistoricosCancelados(
                     opcoesComHistorico, agenda.passageirosCancelados());
-            adicionarAgenda(model, agenda, opcoesComHistorico, detalhesPorPessoa);
+            adicionarAgenda(model, agenda, opcoesComHistorico, detalhes);
             montadorAgenda.consolidarPassageiros(model, agenda);
             model.addAttribute("detalhesAgendamentos", detalhes);
             model.addAttribute("nomesListasPassageiros", carregadorOpcoes.nomesListas(opcoes, passageiros));
@@ -214,7 +212,8 @@ public class AgendamentoPaginaController {
     private void adicionarAgenda(Model model, AgendaDiaResponseDto agenda, OpcoesAgendamento opcoes,
             Map<UUID, PassageiroDetalheView> detalhes) {
         model.addAttribute("agenda", agenda);
-        if (model.getAttribute("pessoaComprovante") instanceof UUID idPessoa) {
+        if (!model.containsAttribute("agendamentoComprovante")
+                && model.getAttribute("pessoaComprovante") instanceof UUID idPessoa) {
             Stream.concat(agenda.veiculos().stream().flatMap(veiculo -> veiculo.passageiros().stream()),
                     agenda.passageirosPendentes().stream())
                     .filter(passageiro -> passageiro.idPessoa().equals(idPessoa))

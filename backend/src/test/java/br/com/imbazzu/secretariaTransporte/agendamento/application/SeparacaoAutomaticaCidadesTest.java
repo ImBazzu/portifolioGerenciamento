@@ -71,6 +71,28 @@ class SeparacaoAutomaticaCidadesTest {
         }
     }
 
+    @Test
+    void separacaoAutomaticaNaoUltrapassaQuatroEmCarroDeSeis() {
+        var consultas = mock(AgendamentoQueryPorta.class);
+        var comandos = mock(AgendamentoCommandPorta.class);
+        var veiculo = new VeiculoAberto(UUID.randomUUID(), data, tipo, "Carro", 6, null, null, true);
+        var ocupante = Agendamento.criar(data, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
+                tipo, destinoA, Duration.ZERO, Duration.ZERO, LocalTime.of(10, 0), false, 3);
+        ocupante.atribuirVeiculo(veiculo.id());
+        var novo = agendamento(destinoA, 10);
+        when(consultas.diaAberto(data)).thenReturn(true);
+        when(consultas.listarAgendamentos(data)).thenReturn(List.of(ocupante, novo));
+        when(consultas.listarVeiculos(data)).thenReturn(List.of(veiculo));
+        when(consultas.buscarTipoVeiculo(tipo)).thenReturn(new TipoVeiculoAgendaDados(tipo, "Carro", 4, true));
+        when(consultas.buscarDestinosPorCidadeId(data)).thenReturn(destinos);
+        when(consultas.buscarCidadesCompativeisAnteriores(data)).thenReturn(Map.of());
+        when(comandos.salvar(any(VeiculoAberto.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        var resultado = new AgendamentoCommandSepararAutomaticamenteHandler(comandos, consultas)
+                .handler(new AgendamentoCommandSepararAutomaticamente(data));
+        assertEquals(1, resultado.passageirosAlocados());
+        assertFalse(veiculo.id().equals(novo.getIdVeiculoAberto()));
+    }
+
     private void verificarCarroEspecial(boolean mesmaLista, FinalidadeAberturaVeiculo finalidade) {
         var consultas = mock(AgendamentoQueryPorta.class);
         var comandos = mock(AgendamentoCommandPorta.class);

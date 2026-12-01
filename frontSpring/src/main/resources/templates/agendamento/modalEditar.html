@@ -1,7 +1,7 @@
 <div th:fragment="modal(passageiro, data, tiposVeiculo, veiculos, paginaCarros)"
      xmlns:th="http://www.thymeleaf.org"
      xmlns:hx="https://htmx.org"
-     th:with="pessoa=${detalhesPassageiros.get(passageiro.idPessoa())},
+     th:with="pessoa=${detalhesPassageiros.get(passageiro.id())},
               emCarros=${paginaCarros != null and paginaCarros}"
      class="modal fade modal-editar-agendamento" th:id="'editarAgendamentoModal-' + ${passageiro.id()}"
      tabindex="-1"

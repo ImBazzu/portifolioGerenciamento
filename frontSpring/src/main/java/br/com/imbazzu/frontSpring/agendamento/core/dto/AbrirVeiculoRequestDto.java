@@ -9,9 +9,15 @@ public record AbrirVeiculoRequestDto(
         String identificacao,
         LocalTime horarioSaida,
         FinalidadeAberturaVeiculo finalidadeAbertura,
-        UUID idListaAbertura) {
+        UUID idListaAbertura,
+        Integer capacidadePassageiros) {
+
+    public AbrirVeiculoRequestDto(UUID idTipoVeiculo, String identificacao, LocalTime horarioSaida,
+            FinalidadeAberturaVeiculo finalidadeAbertura, UUID idListaAbertura) {
+        this(idTipoVeiculo, identificacao, horarioSaida, finalidadeAbertura, idListaAbertura, null);
+    }
 
     public AbrirVeiculoRequestDto(UUID idTipoVeiculo, String identificacao, LocalTime horarioSaida) {
-        this(idTipoVeiculo, identificacao, horarioSaida, FinalidadeAberturaVeiculo.AJUSTE, null);
+        this(idTipoVeiculo, identificacao, horarioSaida, FinalidadeAberturaVeiculo.AJUSTE, null, null);
     }
 }

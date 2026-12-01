@@ -3,12 +3,17 @@ package br.com.imbazzu.secretariaTransporte.agendamento;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +30,9 @@ import org.testcontainers.mysql.MySQLContainer;
 import br.com.imbazzu.secretariaTransporte.localidades.adapters.out.repositorio.DestinoRepository;
 import br.com.imbazzu.secretariaTransporte.agendamento.adpter.out.repositorio.AgendamentoQueryRepository;
 import br.com.imbazzu.secretariaTransporte.agendamento.core.porta.out.AgendamentoQueryPorta;
+import br.com.imbazzu.secretariaTransporte.agendamento.application.command.criar.AgendamentoCommandCriar;
+import br.com.imbazzu.secretariaTransporte.agendamento.application.command.criar.AgendamentoCommandCriarHandler;
+import br.com.imbazzu.secretariaTransporte.compartilhados.excecoes.gerais.EntidadeDuplicadaException;
 import br.com.imbazzu.secretariaTransporte.tipoVeiculo.adpter.out.repositorio.TipoVeiculoQueryRepository;
 import br.com.imbazzu.secretariaTransporte.veiculo.adpter.out.repositorio.VeiculoQueryRepository;
 import br.com.imbazzu.secretariaTransporte.pessoa.adpter.out.repositorio.PessoaRepository;
@@ -53,6 +61,55 @@ class HistoricoAgendamentoJpaIntegrationTest {
     @Autowired private AgendamentoQueryRepository agendamentos;
     @Autowired private AgendamentoQueryPorta consultas;
     @Autowired private PessoaRepository pessoas;
+    @Autowired private AgendamentoCommandCriarHandler criar;
+
+    @Test
+    void criaNovoAgendamentoSomenteComConfirmacaoEProtegeCriacaoConcorrente() throws Exception {
+        jdbc.update("INSERT INTO cidades (id,nome,estado,tempo_viagem) VALUES (UNHEX('000000000000000000000000000000a1'),'Cidade agendamento','SP',0)");
+        jdbc.update("INSERT INTO destinos (id,nome,cidade_id) VALUES (UNHEX('000000000000000000000000000000a2'),'Destino agendamento',UNHEX('000000000000000000000000000000a1'))");
+        jdbc.update("INSERT INTO pessoas (id,nome,telefone,especificacao_id) VALUES (UNHEX('000000000000000000000000000000a3'),'Passageiro agendamento','11987654321',UNHEX('00000000000000000000000000000001'))");
+        jdbc.update("INSERT INTO dias_agendamento (data,aberto_em) VALUES ('2031-02-01',NOW()),('2031-02-02',NOW())");
+        var pessoa = UUID.fromString("00000000-0000-0000-0000-0000000000a3");
+        var destino = UUID.fromString("00000000-0000-0000-0000-0000000000a2");
+        var lista = UUID.fromString(jdbc.queryForObject(
+                "SELECT BIN_TO_UUID(id) FROM listas WHERE finalidade_especial='ENCAIXE'", String.class));
+        var tipo = UUID.fromString(jdbc.queryForObject(
+                "SELECT BIN_TO_UUID(id) FROM tipo_veiculos WHERE nome='Carro' LIMIT 1", String.class));
+        var autor = UUID.fromString(jdbc.queryForObject(
+                "SELECT BIN_TO_UUID(id) FROM usuarios WHERE nome='admin'", String.class));
+        var data = LocalDate.of(2031, 2, 1);
+        var primeiro = new AgendamentoCommandCriar(data, pessoa, lista, null, tipo, destino,
+                LocalTime.of(9, 0), false, 0, autor);
+        var confirmado = new AgendamentoCommandCriar(data, pessoa, lista, null, tipo, destino,
+                LocalTime.of(15, 0), false, 0, null, autor, false, true);
+
+        var primeiroId = criar.handler(primeiro);
+        assertThrows(EntidadeDuplicadaException.class, () -> criar.handler(primeiro));
+        var segundoId = criar.handler(confirmado);
+        assertEquals(2, consultas.listarAgendamentos(data).size());
+        assertEquals(List.of(primeiroId, segundoId), consultas.listarIdsPorOrdemCadastro(data));
+        jdbc.update("UPDATE agendamentos SET hora_chegada='07:00' WHERE id=UUID_TO_BIN(?)", segundoId.toString());
+        assertEquals(List.of(primeiroId, segundoId), consultas.listarIdsPorOrdemCadastro(data));
+
+        var dataConcorrente = data.plusDays(1);
+        var concorrente = new AgendamentoCommandCriar(dataConcorrente, pessoa, lista, null, tipo, destino,
+                LocalTime.of(9, 0), false, 0, autor);
+        var inicio = new CountDownLatch(1);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var tarefas = java.util.stream.IntStream.range(0, 2).mapToObj(i -> executor.submit(() -> {
+                inicio.await();
+                try {
+                    criar.handler(concorrente);
+                    return true;
+                } catch (EntidadeDuplicadaException e) {
+                    return false;
+                }
+            })).toList();
+            inicio.countDown();
+            assertNotEquals(tarefas.get(0).get(30, TimeUnit.SECONDS), tarefas.get(1).get(30, TimeUnit.SECONDS));
+        }
+        assertEquals(1, consultas.listarAgendamentos(dataConcorrente).size());
+    }
 
     @Test
     @Transactional

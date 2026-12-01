@@ -12,7 +12,16 @@ public record AgendamentoRequestDto(
         boolean buscarNaResidencia,
         int acompanhantes,
         UUID idVeiculo,
-        boolean informarHorarioSaida) {
+        boolean informarHorarioSaida,
+        boolean confirmarMesmoDia) {
+
+    public AgendamentoRequestDto(
+            UUID idPessoa, UUID idLista, UUID idTipoVeiculo, UUID idDestino,
+            LocalTime horarioChegada, boolean buscarNaResidencia, int acompanhantes, UUID idVeiculo,
+            boolean informarHorarioSaida) {
+        this(idPessoa, idLista, idTipoVeiculo, idDestino, horarioChegada,
+                buscarNaResidencia, acompanhantes, idVeiculo, informarHorarioSaida, false);
+    }
 
     public AgendamentoRequestDto(
             UUID idPessoa, UUID idLista, UUID idTipoVeiculo, UUID idDestino,

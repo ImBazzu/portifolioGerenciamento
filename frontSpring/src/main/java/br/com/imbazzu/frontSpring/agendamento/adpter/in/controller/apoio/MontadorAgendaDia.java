@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -66,6 +67,15 @@ public class MontadorAgendaDia {
             }
         }
         todos.addAll(agenda.passageirosPendentes());
+
+        var ordemCadastro = Objects.requireNonNull(agenda.ordemCadastro(),
+                "A API não informou a ordem de cadastro dos passageiros");
+        Map<UUID, Integer> posicoes = new HashMap<>();
+        for (int i = 0; i < ordemCadastro.size(); i++) {
+            posicoes.put(ordemCadastro.get(i), i);
+        }
+        todos.sort(java.util.Comparator.comparingInt(
+                passageiro -> posicoes.getOrDefault(passageiro.id(), Integer.MAX_VALUE)));
 
         model.addAttribute("passageirosCadastrados", todos);
         model.addAttribute("veiculoAtribuido", veiculoAtribuido);

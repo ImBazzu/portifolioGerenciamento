@@ -53,7 +53,7 @@ public class AgendamentoVeiculoController {
             @RequestParam(required = false) LocalTime horarioSaida,
             RedirectAttributes redirect) {
         return abrir(data, idTipoVeiculo, identificacao, horarioSaida,
-                FinalidadeAberturaVeiculo.AJUSTE, null, false, redirect);
+                FinalidadeAberturaVeiculo.AJUSTE, null, null, false, redirect);
     }
 
     @PostMapping("/carros/veiculos")
@@ -64,9 +64,10 @@ public class AgendamentoVeiculoController {
             @RequestParam(defaultValue = "AJUSTE") FinalidadeAberturaVeiculo finalidadeAbertura,
             @RequestParam(required = false) UUID idListaAbertura,
             @RequestParam(required = false) LocalTime horarioSaida,
+            @RequestParam(required = false) Integer capacidadePassageiros,
             RedirectAttributes redirect) {
         return abrir(data, idTipoVeiculo, identificacao, horarioSaida,
-                finalidadeAbertura, idListaAbertura, true, redirect);
+                finalidadeAbertura, idListaAbertura, capacidadePassageiros, true, redirect);
     }
 
     @PostMapping("/veiculos/{idVeiculo}/editar")
@@ -159,6 +160,7 @@ public class AgendamentoVeiculoController {
             LocalTime horarioSaida,
             FinalidadeAberturaVeiculo finalidadeAbertura,
             UUID idListaAbertura,
+            Integer capacidadePassageiros,
             boolean carro,
             RedirectAttributes redirect) {
         String destino = AgendamentoRedirect.retorno(carro, data);
@@ -172,7 +174,8 @@ public class AgendamentoVeiculoController {
             }
             var veiculo = agendamentoApi.abrirVeiculo(
                     data, new AbrirVeiculoRequestDto(
-                            idTipoVeiculo, identificacao, horarioSaida, finalidadeAbertura, idListaAbertura));
+                            idTipoVeiculo, identificacao, horarioSaida, finalidadeAbertura, idListaAbertura,
+                            capacidadePassageiros));
             if (veiculo == null || veiculo.id() == null) {
                 redirect.addFlashAttribute("erro",
                         "Veículo aberto, mas não foi possível identificar o veículo para inserir passageiros.");

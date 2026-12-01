@@ -11,10 +11,17 @@ public record AgendamentoCommandAbrirVeiculo(
         String identificacao,
         LocalTime horarioSaida,
         FinalidadeAberturaVeiculo finalidadeAbertura,
-        UUID idListaAbertura) {
+        UUID idListaAbertura,
+        Integer capacidadePassageiros) {
+
+    public AgendamentoCommandAbrirVeiculo(
+            LocalDate data, UUID idTipoVeiculo, String identificacao, LocalTime horarioSaida,
+            FinalidadeAberturaVeiculo finalidadeAbertura, UUID idListaAbertura) {
+        this(data, idTipoVeiculo, identificacao, horarioSaida, finalidadeAbertura, idListaAbertura, null);
+    }
 
     public AgendamentoCommandAbrirVeiculo(
             LocalDate data, UUID idTipoVeiculo, String identificacao, LocalTime horarioSaida) {
-        this(data, idTipoVeiculo, identificacao, horarioSaida, FinalidadeAberturaVeiculo.AJUSTE, null);
+        this(data, idTipoVeiculo, identificacao, horarioSaida, FinalidadeAberturaVeiculo.AJUSTE, null, null);
     }
 }

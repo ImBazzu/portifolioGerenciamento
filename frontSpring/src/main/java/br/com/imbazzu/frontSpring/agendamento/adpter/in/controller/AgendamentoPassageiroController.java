@@ -166,15 +166,20 @@ public class AgendamentoPassageiroController {
             @RequestParam(defaultValue = "false") boolean informarHorarioSaida,
             @RequestParam(defaultValue = "0") int acompanhantes,
             @RequestParam(required = false) UUID idVeiculo,
+            @RequestParam(defaultValue = "false") boolean confirmarMesmoDia,
             @RequestParam(required = false) UUID veiculoOrigem,
             @RequestParam(defaultValue = "false") boolean origemCarros,
             RedirectAttributes redirect) {
         try {
             validarListaDoVeiculoOrigem(data, veiculoOrigem, idLista);
-            agendamentoApi.criar(data, new AgendamentoRequestDto(
+            var idAgendamento = agendamentoApi.criar(data, new AgendamentoRequestDto(
                     idPessoa, idLista, idTipoVeiculo, idDestino,
-                    horarioChegada, buscarNaResidencia, acompanhantes, idVeiculo, informarHorarioSaida));
+                    horarioChegada, buscarNaResidencia, acompanhantes, idVeiculo, informarHorarioSaida,
+                    confirmarMesmoDia));
             redirect.addFlashAttribute("pessoaComprovante", idPessoa);
+            if (idAgendamento != null) {
+                redirect.addFlashAttribute("agendamentoComprovante", idAgendamento);
+            }
             redirect.addFlashAttribute("sucesso", idVeiculo == null
                     ? "Passageiro de carro agendado para separação."
                     : "Passageiro agendado e atribuído ao veículo físico.");
@@ -182,6 +187,9 @@ public class AgendamentoPassageiroController {
                 if (idVeiculo == null) {
                     redirect.addFlashAttribute("veiculoParaInsercao", veiculoOrigem);
                     redirect.addFlashAttribute("pessoaParaInsercao", idPessoa);
+                    if (idAgendamento != null) {
+                        redirect.addFlashAttribute("agendamentoParaInsercao", idAgendamento);
+                    }
                 }
                 return AgendamentoRedirect.carros(data);
             }
@@ -218,6 +226,7 @@ public class AgendamentoPassageiroController {
             @RequestParam(defaultValue = "false") boolean informarHorarioSaida,
             @RequestParam(defaultValue = "0") int acompanhantes,
             @RequestParam UUID idVeiculo,
+            @RequestParam(defaultValue = "false") boolean confirmarMesmoDia,
             @RequestParam UUID veiculoOrigem,
             @RequestParam boolean origemCarros,
             HttpServletResponse response) {
@@ -228,7 +237,7 @@ public class AgendamentoPassageiroController {
             validarListaDoVeiculoOrigem(data, veiculoOrigem, idLista);
             agendamentoApi.criar(data, new AgendamentoRequestDto(
                     idPessoa, idLista, idTipoVeiculo, idDestino, horarioChegada,
-                    buscarNaResidencia, acompanhantes, idVeiculo, informarHorarioSaida));
+                    buscarNaResidencia, acompanhantes, idVeiculo, informarHorarioSaida, confirmarMesmoDia));
             response.setHeader("HX-Trigger", "{\"passageiro-agendado-carro\":{\"veiculo\":\""
                     + idVeiculo + "\",\"data\":\"" + data + "\"}}");
             response.setStatus(HttpServletResponse.SC_NO_CONTENT);
@@ -319,11 +328,15 @@ public class AgendamentoPassageiroController {
             @RequestParam LocalDate data,
             @RequestParam(defaultValue = "false") boolean paginaCarros,
             RedirectAttributes redirect) {
-        return respostaFlash.executar(
-                redirect,
-                "Passageiro inserido no veículo com sucesso.",
-                AgendamentoRedirect.retorno(paginaCarros, data),
-                () -> agendamentoApi.atribuir(idAgendamento, idVeiculo));
+        try {
+            agendamentoApi.atribuir(idAgendamento, idVeiculo);
+            redirect.addFlashAttribute("sucesso", "Passageiro inserido no veículo com sucesso.");
+            return AgendamentoRedirect.retorno(paginaCarros, data)
+                    + (paginaCarros ? "#carro-" + idVeiculo : "");
+        } catch (RestClientResponseException e) {
+            redirect.addFlashAttribute("erro", mensagemErro.de(e));
+            return AgendamentoRedirect.retorno(paginaCarros, data);
+        }
     }
 
     @PostMapping("/{idAgendamento}/veiculo")

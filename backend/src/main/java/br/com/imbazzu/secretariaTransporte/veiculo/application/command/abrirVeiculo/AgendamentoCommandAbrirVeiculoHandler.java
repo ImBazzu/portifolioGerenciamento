@@ -32,6 +32,13 @@ public class AgendamentoCommandAbrirVeiculoHandler {
                 ? FinalidadeAberturaVeiculo.AJUSTE
                 : command.finalidadeAbertura();
         boolean carro = VeiculoAberto.tipoCalculaHorarioSaida(tipo.nome());
+        Integer capacidadeInformada = command.capacidadePassageiros();
+        if (capacidadeInformada != null
+                && (!carro || tipo.capacidade() != 4
+                    || (capacidadeInformada != 4 && capacidadeInformada != 6))) {
+            throw new DadosInvalidosException("A capacidade informada deve ser de 4 ou 6 passageiros para um carro de quatro lugares");
+        }
+        int capacidade = capacidadeInformada == null ? tipo.capacidade() : capacidadeInformada;
         boolean atendimentoEspecial = finalidade != FinalidadeAberturaVeiculo.AJUSTE;
         if (atendimentoEspecial && (!carro || tipo.capacidade() != 4)) {
             throw new DadosInvalidosException("Emergência e alta devem ser abertas como carro de quatro lugares");
@@ -58,7 +65,7 @@ public class AgendamentoCommandAbrirVeiculoHandler {
                 command.data(),
                 command.idTipoVeiculo(),
                 tipo.nome(),
-                tipo.capacidade(),
+                capacidade,
                 identificacao == null || identificacao.isBlank() ? null : identificacao.trim(),
                 command.horarioSaida(),
                 calculaSaida,

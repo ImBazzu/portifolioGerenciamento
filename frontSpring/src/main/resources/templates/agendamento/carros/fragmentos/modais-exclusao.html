@@ -13,7 +13,7 @@
                                     </div>
                                     <div class="modal-body">
                                         Deseja cancelar a viagem de
-                                        <strong th:text="${detalhesPassageiros.get(passageiro.idPessoa()).nome()}"></strong>?
+                                        <strong th:text="${detalhesPassageiros.get(passageiro.id()).nome()}"></strong>?
                                         O registro será mantido no histórico.
                                         <label class="form-label mt-3" th:for="'motivoCancelamento-' + ${passageiro.id()}">Motivo (opcional)</label>
                                         <textarea class="form-control" name="motivo" maxlength="500" rows="2"

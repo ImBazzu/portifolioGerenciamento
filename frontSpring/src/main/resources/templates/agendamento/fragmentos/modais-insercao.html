@@ -23,13 +23,13 @@
                                         <div class="list-group border rounded-3 overflow-auto" style="max-height: 320px;">
                                             <label class="list-group-item list-group-item-action item-passageiro py-2 d-flex justify-content-between align-items-center"
                                                 th:each="p : ${agenda.passageirosPendentes()}"
-                                                th:data-busca="${detalhesPassageiros.get(p.idPessoa()).nome() + ' ' + detalhesPassageiros.get(p.idPessoa()).cidade() + ' ' + detalhesPassageiros.get(p.idPessoa()).destino()}">
+                                                th:data-busca="${detalhesPassageiros.get(p.id()).nome() + ' ' + detalhesPassageiros.get(p.id()).cidade() + ' ' + detalhesPassageiros.get(p.id()).destino()}">
                                                 <div>
                                                     <input class="form-check-input me-2" type="radio" name="idAgendamento"
                                                         th:value="${p.id()}" required>
-                                                    <strong th:text="${detalhesPassageiros.get(p.idPessoa()).nome()}"></strong>
+                                                    <strong th:text="${detalhesPassageiros.get(p.id()).nome()}"></strong>
                                                     <span class="text-muted small"
-                                                        th:text="${' · ' + detalhesPassageiros.get(p.idPessoa()).cidade() + ' · ' + p.acompanhantes() + ' acomp.'}"></span>
+                                                        th:text="${' · ' + detalhesPassageiros.get(p.id()).cidade() + ' · ' + p.acompanhantes() + ' acomp.'}"></span>
                                                 </div>
                                                 <span th:each="t : ${tiposVeiculo}"
                                                       th:if="${t.id() == p.idTipoVeiculo()}"

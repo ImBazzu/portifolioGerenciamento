@@ -92,4 +92,29 @@ class AgendamentoCommandAbrirVeiculoHandlerTest {
         assertThrows(DadosInvalidosException.class, () -> handler.handler(new AgendamentoCommandAbrirVeiculo(
                 data, tipoId, null, LocalTime.NOON, FinalidadeAberturaVeiculo.ALTA, UUID.randomUUID())));
     }
+
+    @Test
+    void registraCapacidadeRealDeSeisPassageirosNaAbertura() {
+        var tipoId = UUID.randomUUID();
+        var data = LocalDate.of(2026, 12, 1);
+        when(consultas.diaAberto(data)).thenReturn(true);
+        when(consultas.buscarTipoVeiculo(tipoId)).thenReturn(new TipoVeiculoAgendaDados(tipoId, "Carro", 4, true));
+        when(comandos.salvar(any(VeiculoAberto.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        var veiculo = handler.handler(new AgendamentoCommandAbrirVeiculo(
+                data, tipoId, null, null, FinalidadeAberturaVeiculo.AJUSTE, null, 6));
+        assertEquals(6, veiculo.capacidade());
+    }
+
+    @Test
+    void rejeitaCapacidadeNaoPermitidaOuInformadaParaOutroTipo() {
+        var tipoId = UUID.randomUUID();
+        var data = LocalDate.of(2026, 12, 1);
+        when(consultas.diaAberto(data)).thenReturn(true);
+        when(consultas.buscarTipoVeiculo(tipoId)).thenReturn(new TipoVeiculoAgendaDados(tipoId, "Carro", 4, true));
+        assertThrows(DadosInvalidosException.class, () -> handler.handler(new AgendamentoCommandAbrirVeiculo(
+                data, tipoId, null, null, FinalidadeAberturaVeiculo.AJUSTE, null, 8)));
+        when(consultas.buscarTipoVeiculo(tipoId)).thenReturn(new TipoVeiculoAgendaDados(tipoId, "Van", 8, true));
+        assertThrows(DadosInvalidosException.class, () -> handler.handler(new AgendamentoCommandAbrirVeiculo(
+                data, tipoId, null, LocalTime.NOON, FinalidadeAberturaVeiculo.AJUSTE, null, 6)));
+    }
 }

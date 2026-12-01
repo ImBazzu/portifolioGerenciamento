@@ -55,6 +55,13 @@ public class AgendamentoQueryJpaAdapter implements AgendamentoQueryPorta {
     }
 
     @Override
+    @Transactional
+    public void bloquearPessoa(UUID idPessoa) {
+        pessoaRepository.buscarParaAlteracao(idPessoa)
+                .orElseThrow(() -> new EntidadeNaoEncontradoException("Pessoa não encontrada: " + idPessoa));
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public boolean existeAgendamento(LocalDate data, UUID idPessoa) {
         return agendamentoRepository.existsByDataAndIdPessoaAndCanceladoEmIsNull(data, idPessoa);
@@ -72,6 +79,12 @@ public class AgendamentoQueryJpaAdapter implements AgendamentoQueryPorta {
         return agendamentoRepository.listarProjecoesPorData(data).stream()
                 .map(AgendamentoQueryJpaAdapter::paraDomain)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UUID> listarIdsPorOrdemCadastro(LocalDate data) {
+        return agendamentoRepository.listarIdsPorOrdemCadastro(data);
     }
 
     @Override

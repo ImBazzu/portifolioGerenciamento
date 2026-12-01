@@ -16,7 +16,7 @@ import br.com.imbazzu.frontSpring.pessoa.core.dto.PessoaResponseDto;
 import br.com.imbazzu.frontSpring.pessoa.core.excecoes.PessoaNaoEncontradaException;
 import br.com.imbazzu.frontSpring.pessoa.core.porta.in.PessoaApplicationPorta;
 
-/** Monta o mapa idPessoa -> detalhes usado nas telas e nos PDFs. */
+/** Monta os detalhes de cada agendamento. */
 public class MontadorDetalhesPassageiros {
 
     private final PessoaApplicationPorta pessoas;
@@ -34,26 +34,7 @@ public class MontadorDetalhesPassageiros {
             List<AgendamentoResponseDto> passageiros,
             List<AgendamentoResponseDto> pendentes,
             OpcoesAgendamento opcoes) {
-        var destinosPorId = opcoes.destinosPorId();
-        Map<UUID, PassageiroDetalheView> detalhes = new HashMap<>();
-        
-
-
-        Stream.concat(passageiros.stream(), pendentes.stream()).forEach(agendamento ->
-                detalhes.computeIfAbsent(agendamento.idPessoa(), idPessoa -> {
-                            PessoaResponseDto buscarPessoa;
-                        try{
-                                buscarPessoa =pessoas.buscar(idPessoa);
-                        }catch(PessoaNaoEncontradaException e){
-                            buscarPessoa =pessoas.buscarArquivado(idPessoa);
-                        }
-                    
-                    return detalhe(buscarPessoa,
-                        destinosPorId.get(agendamento.idDestino()),
-                        agendamento.idDestino());
-                    }));
-
-        return detalhes;
+        return montarPorAgendamento(Stream.concat(passageiros.stream(), pendentes.stream()).toList(), opcoes);
     }
 
     public Map<UUID, PassageiroDetalheView> montarPorAgendamento(

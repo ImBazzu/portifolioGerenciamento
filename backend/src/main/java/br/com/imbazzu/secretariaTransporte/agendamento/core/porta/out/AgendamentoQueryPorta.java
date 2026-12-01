@@ -21,11 +21,15 @@ public interface AgendamentoQueryPorta {
 
     boolean diaAberto(LocalDate data);
 
+    void bloquearPessoa(UUID idPessoa);
+
     boolean existeAgendamento(LocalDate data, UUID idPessoa);
 
     Optional<Agendamento> buscarAgendamento(UUID id);
 
     List<Agendamento> listarAgendamentos(LocalDate data);
+
+    List<UUID> listarIdsPorOrdemCadastro(LocalDate data);
 
     List<AgendamentoCanceladoDados> listarAgendamentosCancelados(LocalDate data);
 

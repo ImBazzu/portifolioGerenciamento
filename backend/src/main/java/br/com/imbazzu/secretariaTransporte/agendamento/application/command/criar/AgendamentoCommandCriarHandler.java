@@ -4,6 +4,7 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Isolation;
 
 import br.com.imbazzu.secretariaTransporte.agendamento.core.domain.Agendamento;
 import br.com.imbazzu.secretariaTransporte.agendamento.core.porta.out.AgendamentoCommandPorta;
@@ -29,12 +30,14 @@ public class AgendamentoCommandCriarHandler {
     private final AgendamentoCommandPorta comandos;
     private final AgendamentoQueryPorta consultas;
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public UUID handler(AgendamentoCommandCriar command) {
         AgendamentoValidacao.exigirDiaAberto(consultas, command.data());
         var veiculosAbertos = consultas.listarVeiculos(command.data());
-        if (consultas.existeAgendamento(command.data(), command.idPessoa())) {
-            throw new EntidadeDuplicadaException("A pessoa já possui agendamento nesta data");
+        consultas.bloquearPessoa(command.idPessoa());
+        if (!command.confirmarMesmoDia() && consultas.existeAgendamento(command.data(), command.idPessoa())) {
+            throw new EntidadeDuplicadaException(
+                    "A pessoa já possui agendamento nesta data. Confirme para agendar novamente.");
         }
 
         var pessoa = AgendamentoValidacao.validarPessoa(consultas, command.idPessoa());

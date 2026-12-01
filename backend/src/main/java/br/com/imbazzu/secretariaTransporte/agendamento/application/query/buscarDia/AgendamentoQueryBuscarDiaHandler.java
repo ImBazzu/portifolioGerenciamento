@@ -50,7 +50,8 @@ public class AgendamentoQueryBuscarDiaHandler {
                         agendamento, compativeis.getOrDefault(agendamento.getId(), List.of())))
                 .toList();
         return new AgendaDia(query.data(), veiculosAgenda, pendentes,
-                consultas.listarAgendamentosCancelados(query.data()));
+                consultas.listarAgendamentosCancelados(query.data()),
+                consultas.listarIdsPorOrdemCadastro(query.data()));
     }
 
     private static VeiculoAgenda paraAgenda(VeiculoAberto veiculo, List<Agendamento> passageiros) {

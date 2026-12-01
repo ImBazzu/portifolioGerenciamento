@@ -63,6 +63,13 @@ public interface AgendamentoQueryRepository extends JpaRepository<AgendamentoJpa
     List<AgendamentoProjecao> listarProjecoesPorData(@Param("data") LocalDate data);
 
     @Query("""
+            SELECT a.id FROM AgendamentoJpa a
+            WHERE a.data = :data AND a.canceladoEm IS NULL
+            ORDER BY a.ordemCadastro ASC
+            """)
+    List<UUID> listarIdsPorOrdemCadastro(@Param("data") LocalDate data);
+
+    @Query("""
             SELECT a.id AS id, a.data AS data, a.idPessoa AS idPessoa,
                    a.idLista AS idLista, a.idTipoVeiculo AS idTipoVeiculo,
                    a.idDestino AS idDestino, a.horarioChegada AS horarioChegada,

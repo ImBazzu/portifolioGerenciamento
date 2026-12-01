@@ -35,8 +35,6 @@ public final class AgendamentoPdfService {
     private static final DateTimeFormatter DATA_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final String ORIGEM_PADRAO = "CORONEL JOÃO SÁ";
     private static final int VAGAS_PADRAO_CARRO = 4;
-    // Até oito carros por página, em A4 vertical: duas colunas por quatro linhas.
-    private static final int MAX_CARROS_POR_PAGINA = 8;
     private static final float[] COLUNAS_CARD_VEICULO = {2.4f, 1.8f, 2.2f, 1.0f};
     private enum FaixaHorario {
         ANTES_0530("ANTES DAS 05:30"),
@@ -329,7 +327,7 @@ public final class AgendamentoPdfService {
         return destaque;
     }
     // ------------------------------------------------------------------
-    // RELATÓRIO GERAL (A4 vertical, até oito carros por página)
+    // RELATÓRIO GERAL (A4 vertical)
     // ------------------------------------------------------------------
     public static byte[] gerar(
             LocalDate data,
@@ -362,57 +360,52 @@ public final class AgendamentoPdfService {
                 }
                 int totalVeiculosNestaFaixa = veiculosDaFaixa.size();
                 int indiceVeiculo = 0;
-                while (indiceVeiculo < totalVeiculosNestaFaixa) {
-                    if (paginaAtual++ > 0) {
-                        documento.newPage();
-                    }
-                    adicionarCabecalho(
-                            documento,
-                            titulo,
-                            "SECRETARIA MUNICIPAL  |  TRANSPORTE DE PASSAGEIROS — PÁGINA " + writer.getPageNumber() + " (" + faixa.getRotulo() + ")",
-                            estilos
-                    );
-                    adicionarLinhaDataOrigem(documento, data, estilos);
-                    PdfPTable gridVeiculos = new PdfPTable(2);
-                    gridVeiculos.setWidthPercentage(100);
-                    gridVeiculos.setSpacingAfter(8);
-                    gridVeiculos.setWidths(new float[] {1f, 1f});
-                    for (int i = 0; i < MAX_CARROS_POR_PAGINA && indiceVeiculo < totalVeiculosNestaFaixa; i += 2) {
-                        VeiculoAbertoResponseDto veiculoEsq = veiculosDaFaixa.get(indiceVeiculo++);
-                        int linhasEsq = calcularLinhasNecessarias(veiculoEsq);
-                        PdfPTable tabelaEsq = construirCardRelatorio(veiculoEsq, detalhes, estilos, linhasEsq,
-                                numerosVeiculos.get(veiculoEsq.id()), motoristas.get(veiculoEsq.id()));
-                        PdfPCell celulaEsq = new PdfPCell(tabelaEsq);
-                        // Contorno externo do carro: escuro e mais espesso para impressão P&B.
-                        celulaEsq.setBorder(PdfPCell.BOX);
-                        celulaEsq.setBorderColor(new java.awt.Color(35, 35, 35));
-                        celulaEsq.setBorderWidth(1.6f);
-                        celulaEsq.setPadding(3f);
-                        celulaEsq.setPaddingBottom(4f);
-                        gridVeiculos.addCell(celulaEsq);
-
-                        if (indiceVeiculo < totalVeiculosNestaFaixa && i + 1 < MAX_CARROS_POR_PAGINA) {
-                            VeiculoAbertoResponseDto veiculoDir = veiculosDaFaixa.get(indiceVeiculo++);
-                            int linhasDir = calcularLinhasNecessarias(veiculoDir);
-                            PdfPTable tabelaDir = construirCardRelatorio(veiculoDir, detalhes, estilos, linhasDir,
-                                    numerosVeiculos.get(veiculoDir.id()), motoristas.get(veiculoDir.id()));
-                            PdfPCell celulaDir = new PdfPCell(tabelaDir);
-                            // Mesmo contorno aplicado ao cartão da coluna esquerda.
-                            celulaDir.setBorder(PdfPCell.BOX);
-                            celulaDir.setBorderColor(new java.awt.Color(35, 35, 35));
-                            celulaDir.setBorderWidth(1.6f);
-                            celulaDir.setPadding(3f);
-                            celulaDir.setPaddingBottom(4f);
-                            gridVeiculos.addCell(celulaDir);
-                        } else {
-                            // Completa apenas a última linha ímpar; não cria cartões vazios.
-                            PdfPCell celulaVazia = new PdfPCell(new Phrase(" "));
-                            celulaVazia.setBorder(PdfPCell.NO_BORDER);
-                            gridVeiculos.addCell(celulaVazia);
-                        }
-                    }
-                    documento.add(gridVeiculos);
+                if (paginaAtual++ > 0) {
+                    documento.newPage();
                 }
+                adicionarCabecalho(
+                        documento,
+                        titulo,
+                        "SECRETARIA MUNICIPAL  |  TRANSPORTE DE PASSAGEIROS — PÁGINA " + writer.getPageNumber() + " (" + faixa.getRotulo() + ")",
+                        estilos
+                );
+                adicionarLinhaDataOrigem(documento, data, estilos);
+                PdfPTable gridVeiculos = new PdfPTable(2);
+                gridVeiculos.setWidthPercentage(100);
+                gridVeiculos.setSpacingAfter(8);
+                gridVeiculos.setWidths(new float[] {1f, 1f});
+                while (indiceVeiculo < totalVeiculosNestaFaixa) {
+                    VeiculoAbertoResponseDto veiculoEsq = veiculosDaFaixa.get(indiceVeiculo++);
+                    int linhasEsq = calcularLinhasNecessarias(veiculoEsq);
+                    PdfPTable tabelaEsq = construirCardRelatorio(veiculoEsq, detalhes, estilos, linhasEsq,
+                            numerosVeiculos.get(veiculoEsq.id()), motoristas.get(veiculoEsq.id()));
+                    PdfPCell celulaEsq = new PdfPCell(tabelaEsq);
+                    celulaEsq.setBorder(PdfPCell.BOX);
+                    celulaEsq.setBorderColor(new java.awt.Color(35, 35, 35));
+                    celulaEsq.setBorderWidth(1.6f);
+                    celulaEsq.setPadding(3f);
+                    celulaEsq.setPaddingBottom(4f);
+                    gridVeiculos.addCell(celulaEsq);
+
+                    if (indiceVeiculo < totalVeiculosNestaFaixa) {
+                        VeiculoAbertoResponseDto veiculoDir = veiculosDaFaixa.get(indiceVeiculo++);
+                        int linhasDir = calcularLinhasNecessarias(veiculoDir);
+                        PdfPTable tabelaDir = construirCardRelatorio(veiculoDir, detalhes, estilos, linhasDir,
+                                numerosVeiculos.get(veiculoDir.id()), motoristas.get(veiculoDir.id()));
+                        PdfPCell celulaDir = new PdfPCell(tabelaDir);
+                        celulaDir.setBorder(PdfPCell.BOX);
+                        celulaDir.setBorderColor(new java.awt.Color(35, 35, 35));
+                        celulaDir.setBorderWidth(1.6f);
+                        celulaDir.setPadding(3f);
+                        celulaDir.setPaddingBottom(4f);
+                        gridVeiculos.addCell(celulaDir);
+                    } else {
+                        PdfPCell celulaVazia = new PdfPCell(new Phrase(" "));
+                        celulaVazia.setBorder(PdfPCell.NO_BORDER);
+                        gridVeiculos.addCell(celulaVazia);
+                    }
+                }
+                documento.add(gridVeiculos);
 
                 // A folha de endereços vem imediatamente depois de todos os carros desta faixa.
                 PdfPTable tabelaBuscas = construirTabelaBuscasResidencia(
@@ -542,7 +535,8 @@ public final class AgendamentoPdfService {
             documento.open();
             EstilosPdf estilos = new EstilosPdf();
             List<String> vias = List.of("VIA DO MOTORISTA", "VIA DA SECRETARIA");
-            if (TipoVeiculoUtil.ehCarro(veiculo.nomeTipoVeiculo()) && veiculo.capacidade() == VAGAS_PADRAO_CARRO) {
+            if (TipoVeiculoUtil.ehCarro(veiculo.nomeTipoVeiculo())
+                    && (veiculo.capacidade() == VAGAS_PADRAO_CARRO || veiculo.capacidade() == 6)) {
                 adicionarViasCompactas(documento, writer, data, veiculo, detalhes, motorista, estilos);
                 documento.close();
                 return buffer.toByteArray();

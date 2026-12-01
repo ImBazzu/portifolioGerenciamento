@@ -16,7 +16,17 @@ public record AgendamentoCommandCriar(
         int acompanhantes,
         UUID idVeiculo,
         UUID autorId,
-        boolean informarHorarioSaida) {
+        boolean informarHorarioSaida,
+        boolean confirmarMesmoDia) {
+
+    public AgendamentoCommandCriar(
+            LocalDate data, UUID idPessoa, UUID idLista, UUID idRegraCadastro,
+            UUID idTipoVeiculo, UUID idDestino, LocalTime horarioChegada,
+            boolean buscarNaResidencia, int acompanhantes, UUID idVeiculo, UUID autorId,
+            boolean informarHorarioSaida) {
+        this(data, idPessoa, idLista, idRegraCadastro, idTipoVeiculo, idDestino, horarioChegada,
+                buscarNaResidencia, acompanhantes, idVeiculo, autorId, informarHorarioSaida, false);
+    }
 
     public AgendamentoCommandCriar(
             LocalDate data,

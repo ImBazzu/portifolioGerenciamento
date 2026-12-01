@@ -32,7 +32,7 @@
         if (rolagemSalva !== null) {
             sessionStorage.removeItem(chaveRolagemCarros);
             const posicao = Number(rolagemSalva);
-            if (Number.isFinite(posicao)) {
+            if (Number.isFinite(posicao) && !window.location.hash) {
                 requestAnimationFrame(() => window.scrollTo(0, posicao));
             }
         }

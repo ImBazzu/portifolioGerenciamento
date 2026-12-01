@@ -32,6 +32,7 @@ import br.com.imbazzu.secretariaTransporte.agendamento.core.model.TipoVeiculoAge
 import br.com.imbazzu.secretariaTransporte.agendamento.core.porta.out.AgendamentoCommandPorta;
 import br.com.imbazzu.secretariaTransporte.agendamento.core.porta.out.AgendamentoQueryPorta;
 import br.com.imbazzu.secretariaTransporte.compartilhados.excecoes.gerais.DadosInvalidosException;
+import br.com.imbazzu.secretariaTransporte.compartilhados.excecoes.gerais.EntidadeDuplicadaException;
 import br.com.imbazzu.secretariaTransporte.compartilhados.excecoes.gerais.OperacaoNaoPermitidaException;
 import br.com.imbazzu.secretariaTransporte.veiculo.core.domain.FinalidadeAberturaVeiculo;
 import br.com.imbazzu.secretariaTransporte.veiculo.core.domain.VeiculoAberto;
@@ -47,6 +48,31 @@ class PrioridadeAgendamentoTest {
     private final UUID destino = UUID.randomUUID();
     private final UUID prioridade = UUID.randomUUID();
     private final UUID autor = UUID.randomUUID();
+
+    @Test
+    void exigeConfirmacaoParaNovoAgendamentoNoMesmoDia() {
+        preparar(4, prioridade);
+        when(consultas.existeAgendamento(data, pessoa)).thenReturn(true);
+        var handler = new AgendamentoCommandCriarHandler(comandos, consultas);
+
+        assertThrows(EntidadeDuplicadaException.class, () -> handler.handler(
+                new AgendamentoCommandCriar(data, pessoa, lista, null, tipo, destino, horario, true, 0, autor)));
+        verify(comandos, never()).salvar(any(Agendamento.class));
+
+        handler.handler(new AgendamentoCommandCriar(
+                data, pessoa, lista, null, tipo, destino, horario, true, 0, null, autor, false, true));
+        verify(comandos).salvar(any(Agendamento.class));
+    }
+
+    @Test
+    void confirmacaoNaoIgnoraOutrasValidacoes() {
+        preparar(4, prioridade);
+        when(consultas.existeAgendamento(data, pessoa)).thenReturn(true);
+        assertThrows(DadosInvalidosException.class, () -> new AgendamentoCommandCriarHandler(comandos, consultas)
+                .handler(new AgendamentoCommandCriar(
+                        data, pessoa, lista, null, tipo, destino, horario, true, 3, null, autor, false, true)));
+        verify(comandos, never()).salvar(any(Agendamento.class));
+    }
 
     @Test
     void permiteMenosAcompanhantesQueOMaximoERejeitaQuantidadeAcima() {

@@ -29,6 +29,9 @@ public class AgendamentoJpa {
     @Column(name = "id", updatable = false, nullable = false)
     private UUID id;
 
+    @Column(name = "ordem_cadastro", insertable = false, updatable = false, nullable = false)
+    private Long ordemCadastro;
+
     @Column(name = "data", nullable = false)
     private LocalDate data;
 

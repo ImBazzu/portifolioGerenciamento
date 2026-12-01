@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 
@@ -16,7 +17,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import br.com.imbazzu.secretariaTransporte.agendamento.core.model.AgendamentoCanceladoDados;
+import br.com.imbazzu.secretariaTransporte.agendamento.core.domain.Agendamento;
 import br.com.imbazzu.secretariaTransporte.agendamento.core.porta.out.AgendamentoQueryPorta;
+import br.com.imbazzu.secretariaTransporte.veiculo.core.domain.VeiculoAberto;
 
 @ExtendWith(MockitoExtension.class)
 class AgendamentoQueryBuscarDiaHandlerTest {
@@ -42,5 +45,28 @@ class AgendamentoQueryBuscarDiaHandlerTest {
         var agenda = handler.handler(new AgendamentoQueryBuscarDia(data));
 
         assertEquals(List.of(cancelado), agenda.passageirosCancelados());
+    }
+
+    @Test
+    void carroSelecionadoPodeMudarDePosicaoQuandoRecebeHorarioMasMantemPassageiro() {
+        var data = LocalDate.of(2026, 12, 1);
+        var tipo = UUID.randomUUID();
+        var primeiro = new VeiculoAberto(UUID.randomUUID(), data, tipo, "Carro", 4, null, null, true);
+        var segundo = new VeiculoAberto(UUID.randomUUID(), data, tipo, "Carro", 4, null, null, true);
+        var passageiro = Agendamento.criar(data, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
+                tipo, UUID.randomUUID(), Duration.ZERO, Duration.ZERO, LocalTime.of(9, 0), false, 0);
+        passageiro.atribuirVeiculo(segundo.id());
+        when(consultas.diaAberto(data)).thenReturn(true);
+        when(consultas.listarVeiculos(data)).thenReturn(List.of(primeiro, segundo));
+        when(consultas.listarAgendamentos(data)).thenReturn(List.of(passageiro));
+        when(consultas.listarIdsPorOrdemCadastro(data)).thenReturn(List.of(passageiro.getId()));
+
+        var agenda = handler.handler(new AgendamentoQueryBuscarDia(data));
+        assertEquals(List.of(passageiro.getId()), agenda.ordemCadastro());
+        var veiculos = agenda.veiculos();
+        assertEquals(segundo.id(), veiculos.get(0).id());
+        assertEquals(passageiro.getId(), veiculos.get(0).passageiros().get(0).id());
+        assertEquals(primeiro.id(), veiculos.get(1).id());
+        assertEquals(List.of(), veiculos.get(1).passageiros());
     }
 }

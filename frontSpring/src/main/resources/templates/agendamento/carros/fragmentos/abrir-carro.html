@@ -14,6 +14,14 @@
                             <input th:if="${carroQuatroLugares != null}" type="hidden" name="idTipoVeiculo"
                                    th:value="${carroQuatroLugares.id()}">
                             <input type="hidden" name="idListaAbertura">
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold" for="capacidadePassageirosCarro">Assentos de passageiros com cinto</label>
+                                <select class="form-select" id="capacidadePassageirosCarro" name="capacidadePassageiros">
+                                    <option value="4">4 passageiros</option>
+                                    <option value="6">6 passageiros</option>
+                                </select>
+                                <div class="form-text">Não conte o motorista. A separação automática utiliza no máximo 4 lugares.</div>
+                            </div>
                             <span th:each="lista : ${listas}" th:if="${lista.finalidadeEspecial() != null}"
                                   th:attr="data-lista-finalidade=${lista.finalidadeEspecial()},data-lista-id=${lista.id()}" hidden></span>
                             <div class="mb-3">

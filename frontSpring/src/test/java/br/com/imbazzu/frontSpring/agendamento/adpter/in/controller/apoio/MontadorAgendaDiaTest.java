@@ -19,6 +19,29 @@ import br.com.imbazzu.frontSpring.veiculo.core.FinalidadeAberturaVeiculo;
 
 class MontadorAgendaDiaTest {
     @Test
+    void ordenaPassageirosPorCadastroMesmoAposTrocasDeVeiculo() {
+        var data = LocalDate.of(2026, 12, 1);
+        var primeiro = passageiro(data, UUID.randomUUID());
+        var segundo = passageiro(data, UUID.randomUUID());
+        var terceiro = passageiro(data, UUID.randomUUID());
+        var carro = new VeiculoAbertoResponseDto(UUID.randomUUID(), data, UUID.randomUUID(),
+                "Carro", 4, null, null, 2, List.of(terceiro, primeiro));
+        var agenda = new AgendaDiaResponseDto(data, List.of(carro), List.of(segundo), List.of(),
+                List.of(primeiro.id(), segundo.id(), terceiro.id()));
+        var model = new ExtendedModelMap();
+
+        new MontadorAgendaDia().consolidarPassageiros(model, agenda);
+        assertEquals(List.of(primeiro, segundo, terceiro), model.get("passageirosCadastrados"));
+
+        var carroAposTroca = new VeiculoAbertoResponseDto(carro.id(), data, carro.idTipoVeiculo(),
+                "Carro", 4, null, null, 1, List.of(segundo));
+        var atualizada = new AgendaDiaResponseDto(data, List.of(carroAposTroca),
+                List.of(terceiro, primeiro), List.of(), agenda.ordemCadastro());
+        new MontadorAgendaDia().consolidarPassageiros(model, atualizada);
+        assertEquals(List.of(primeiro, segundo, terceiro), model.get("passageirosCadastrados"));
+    }
+
+    @Test
     void apresentaPendentesDeQualquerListaParaCarrosEspeciais() {
         var data = LocalDate.of(2026, 12, 1);
         var lista = UUID.randomUUID();

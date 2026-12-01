@@ -23,6 +23,58 @@ import br.com.imbazzu.secretariaTransporte.veiculo.core.domain.VeiculoAberto;
 
 class AgendamentoCommandAtribuirVeiculoHandlerTest {
     @Test
+    void atribuicaoManualUsaVeiculoSelecionadoMesmoComDoisCarrosVazios() {
+        var consultas = mock(AgendamentoQueryPorta.class);
+        var comandos = mock(AgendamentoCommandPorta.class);
+        var data = LocalDate.of(2026, 12, 1);
+        var tipo = UUID.randomUUID();
+        var primeiro = new VeiculoAberto(UUID.randomUUID(), data, tipo, "Carro", 4, null, null, true);
+        var segundo = new VeiculoAberto(UUID.randomUUID(), data, tipo, "Carro", 4, null, null, true);
+        var handler = new AgendamentoCommandAtribuirVeiculoHandler(comandos, consultas);
+        for (var escolhido : List.of(primeiro, segundo)) {
+            var passageiro = Agendamento.criar(data, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
+                    tipo, UUID.randomUUID(), Duration.ZERO, Duration.ZERO, LocalTime.NOON, false, 0);
+            when(consultas.buscarAgendamento(passageiro.getId())).thenReturn(Optional.of(passageiro));
+            when(consultas.buscarVeiculo(escolhido.id())).thenReturn(Optional.of(escolhido));
+            when(consultas.listarAgendamentos(data)).thenReturn(List.of(passageiro));
+            handler.handler(new AgendamentoCommandAtribuirVeiculo(passageiro.getId(), escolhido.id()));
+            assertEquals(escolhido.id(), passageiro.getIdVeiculoAberto());
+        }
+    }
+
+    @Test
+    void insercaoManualRespeitaCapacidadeRealIncluindoAcompanhantes() {
+        var consultas = mock(AgendamentoQueryPorta.class);
+        var comandos = mock(AgendamentoCommandPorta.class);
+        var data = LocalDate.of(2026, 12, 1);
+        var tipo = UUID.randomUUID();
+        var passageiro = Agendamento.criar(data, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
+                tipo, UUID.randomUUID(), Duration.ZERO, Duration.ZERO, LocalTime.NOON, false, 1);
+        var ocupante = Agendamento.criar(data, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
+                tipo, UUID.randomUUID(), Duration.ZERO, Duration.ZERO, LocalTime.NOON, false, 3);
+        var id = UUID.randomUUID();
+        ocupante.atribuirVeiculo(id);
+        when(consultas.buscarAgendamento(passageiro.getId())).thenReturn(Optional.of(passageiro));
+        when(consultas.listarAgendamentos(data)).thenReturn(List.of(ocupante, passageiro));
+        var handler = new AgendamentoCommandAtribuirVeiculoHandler(comandos, consultas);
+        when(consultas.buscarVeiculo(id)).thenReturn(Optional.of(
+                new VeiculoAberto(id, data, tipo, "Carro", 4, null, null, true)));
+        assertThrows(OperacaoNaoPermitidaException.class,
+                () -> handler.handler(new AgendamentoCommandAtribuirVeiculo(passageiro.getId(), id)));
+        when(consultas.buscarVeiculo(id)).thenReturn(Optional.of(
+                new VeiculoAberto(id, data, tipo, "Carro", 6, null, null, true)));
+        handler.handler(new AgendamentoCommandAtribuirVeiculo(passageiro.getId(), id));
+        assertEquals(id, passageiro.getIdVeiculoAberto());
+
+        var extra = Agendamento.criar(data, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
+                tipo, UUID.randomUUID(), Duration.ZERO, Duration.ZERO, LocalTime.NOON, false, 0);
+        when(consultas.buscarAgendamento(extra.getId())).thenReturn(Optional.of(extra));
+        when(consultas.listarAgendamentos(data)).thenReturn(List.of(ocupante, passageiro, extra));
+        assertThrows(OperacaoNaoPermitidaException.class,
+                () -> handler.handler(new AgendamentoCommandAtribuirVeiculo(extra.getId(), id)));
+    }
+
+    @Test
     void veiculoEspecialAceitaPassageiroDeOutraLista() {
         var consultas = mock(AgendamentoQueryPorta.class);
         var comandos = mock(AgendamentoCommandPorta.class);

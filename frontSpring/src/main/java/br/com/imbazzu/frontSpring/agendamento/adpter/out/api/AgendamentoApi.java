@@ -101,13 +101,19 @@ public class AgendamentoApi {
                 .body(VerificacaoVeiculosResponseDto.class));
     }
 
-    public void criar(LocalDate data, AgendamentoRequestDto request) {
-        executar(() -> api.post()
+    public UUID criar(LocalDate data, AgendamentoRequestDto request) {
+        var resposta = executar(() -> api.post()
                 .uri(PATH + "/dias/{data}/passageiros", data)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(request)
                 .retrieve()
                 .toBodilessEntity());
+        var localizacao = resposta.getHeaders().getLocation();
+        if (localizacao == null || localizacao.getPath() == null) {
+            throw new IllegalStateException("A API não informou o identificador do agendamento criado.");
+        }
+        var caminho = localizacao.getPath();
+        return UUID.fromString(caminho.substring(caminho.lastIndexOf('/') + 1));
     }
 
     public void atualizar(UUID id, AgendamentoAtualizarRequestDto request) {

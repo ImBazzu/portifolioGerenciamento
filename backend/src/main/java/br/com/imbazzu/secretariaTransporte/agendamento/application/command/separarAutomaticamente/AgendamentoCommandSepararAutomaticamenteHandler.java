@@ -25,6 +25,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class AgendamentoCommandSepararAutomaticamenteHandler {
 
+    private static final int LIMITE_AUTOMATICO_CARRO = 4;
     private final AgendamentoCommandPorta comandos;
     private final AgendamentoQueryPorta consultas;
 
@@ -70,6 +71,9 @@ public class AgendamentoCommandSepararAutomaticamenteHandler {
                     .filter(veiculo -> veiculo.idListaAbertura() == null
                             || veiculo.idListaAbertura().equals(slot.agendamento().getIdLista()))
                     .filter(veiculo -> tolerancias.containsKey(veiculo.idTipoVeiculo()))
+                    .filter(veiculo -> ocupantesPorVeiculo.getOrDefault(veiculo.id(), List.of()).stream()
+                            .mapToLong(Agendamento::quantidadePessoas).sum()
+                            + slot.agendamento().quantidadePessoas() <= LIMITE_AUTOMATICO_CARRO)
                     .filter(v -> CompatibilidadeVeiculoAgendamento.compativelCidade(
                             destinosPorCidadeId,
                             cidadesCompativeis,
@@ -93,7 +97,8 @@ public class AgendamentoCommandSepararAutomaticamenteHandler {
                         .toList();
                 var tipoCarro = tiposCarroPermitidos.stream()
                         .filter(TipoVeiculoAgendaDados::ativo)
-                        .filter(tipo -> tipo.capacidade() >= slot.agendamento().quantidadePessoas())
+                        .filter(tipo -> Math.min(tipo.capacidade(), LIMITE_AUTOMATICO_CARRO)
+                                >= slot.agendamento().quantidadePessoas())
                         .min(Comparator.comparingInt(
                                 tipo -> tipo.capacidade() - slot.agendamento().quantidadePessoas()))
                         .orElse(null);
@@ -160,7 +165,7 @@ public class AgendamentoCommandSepararAutomaticamenteHandler {
             return "A regra de cadastro não permite tipos de veículo Carro";
         }
         if (tiposCarroPermitidos.stream().noneMatch(tipo ->
-                tipo.ativo() && tipo.capacidade() >= agendamento.quantidadePessoas())) {
+                tipo.ativo() && Math.min(tipo.capacidade(), LIMITE_AUTOMATICO_CARRO) >= agendamento.quantidadePessoas())) {
             return "Não há tipo Carro ativo permitido pela regra com capacidade suficiente";
         }
         return "Não foi possível abrir um Carro compatível com as regras de separação";

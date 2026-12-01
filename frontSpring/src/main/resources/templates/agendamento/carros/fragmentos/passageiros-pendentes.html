@@ -25,17 +25,17 @@
                                 th:data-residencia="${passageiro.buscarNaResidencia()}">
                                 <td>
                                     <strong class="fw-semibold text-dark"
-                                            th:text="${detalhesPassageiros.get(passageiro.idPessoa()).nome()}"></strong>
+                                            th:text="${detalhesPassageiros.get(passageiro.id()).nome()}"></strong>
                                     <div th:if="${passageiro.buscarNaResidencia()}" class="endereco-busca small text-warning-emphasis fw-semibold">
                                         <i class="bi bi-house-door-fill me-1"></i>Local de busca:
-                                        <span th:text="${#strings.isEmpty(detalhesPassageiros.get(passageiro.idPessoa()).endereco())
-                                                ? 'Endereço não informado' : detalhesPassageiros.get(passageiro.idPessoa()).endereco()}"></span>
+                                        <span th:text="${#strings.isEmpty(detalhesPassageiros.get(passageiro.id()).endereco())
+                                                ? 'Endereço não informado' : detalhesPassageiros.get(passageiro.id()).endereco()}"></span>
                                     </div>
                                 </td>
-                                <td class="text-muted" th:text="${detalhesPassageiros.get(passageiro.idPessoa()).telefone()}"></td>
+                                <td class="text-muted" th:text="${detalhesPassageiros.get(passageiro.id()).telefone()}"></td>
                                 <td>
-                                    <span th:text="${detalhesPassageiros.get(passageiro.idPessoa()).cidade()}"></span>
-                                    <div class="small text-muted" th:text="${detalhesPassageiros.get(passageiro.idPessoa()).destino()}"></div>
+                                    <span th:text="${detalhesPassageiros.get(passageiro.id()).cidade()}"></span>
+                                    <div class="small text-muted" th:text="${detalhesPassageiros.get(passageiro.id()).destino()}"></div>
                                 </td>
                                 <td th:text="${passageiro.horarioChegada()}"></td>
                                 <td>

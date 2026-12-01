@@ -20,17 +20,20 @@
                         </div>
                         <div class="col-12 col-md-6" th:fragment="carro" th:id="'carro-' + ${veiculo.id()}">
                             <article class="card border shadow h-100 rounded-4"
-                                     th:classappend="${(motoristasPorVeiculo == null ? 'border-secondary' : (motoristasPorVeiculo.containsKey(veiculo.id()) ? 'border-success border-2' : 'border-warning border-2')) + (veiculo.saidaConfirmadaEm() != null ? ' bg-success-subtle' : '')}">
+                                     th:classappend="${(veiculo.capacidade() > 4 and veiculo.assentosOcupados() > 4 ? 'border-info border-3' : (motoristasPorVeiculo == null ? 'border-secondary' : (motoristasPorVeiculo.containsKey(veiculo.id()) ? 'border-success border-2' : 'border-warning border-2'))) + (veiculo.saidaConfirmadaEm() != null ? ' bg-success-subtle' : '')}">
                                 <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-start py-3 border-bottom border-primary"
                                      th:classappend="${veiculo.saidaConfirmadaEm() != null ? 'bg-success-subtle' : 'bg-primary-subtle'}">
                                     <div>
                                         <h3 class="h6 mb-1 fw-bold text-primary" th:text="${veiculo.nomeTipoVeiculo()}"></h3>
+                                        <div class="small text-muted" th:text="${'Código: ' + veiculo.id()}"></div>
                                         <div class="small text-muted">
                                             <th:block th:if="${veiculo.identificacao() != null and !#strings.isEmpty(veiculo.identificacao())}">
                                                 <span class="fw-semibold text-dark" th:text="${veiculo.identificacao()}"></span>
                                                 <span> · </span>
                                             </th:block>
                                             <span th:text="${veiculo.assentosOcupados() + ' / ' + veiculo.capacidade() + ' lugares'}"></span>
+                                            <span th:if="${veiculo.capacidade() > 4 and veiculo.assentosOcupados() > 4}"
+                                                  class="badge text-bg-info ms-1">Acima de 4 passageiros</span>
                                             <span> · </span>
                                             <span th:text="${veiculo.horarioSaida() == null ? 'Saída a definir' : 'Saída ' + veiculo.horarioSaida()}"></span>
                                             <span th:if="${veiculo.faixaHorarioSaida() == 'ANTES_0530'}"
@@ -112,13 +115,13 @@
                                          th:classappend="${passageiro.buscarNaResidencia() ? 'bg-warning-subtle rounded px-2' : ''}"
                                          th:data-residencia="${passageiro.buscarNaResidencia()}">
                                         <div class="small" style="min-width: 0;">
-                                            <strong class="text-dark" th:text="${detalhesPassageiros.get(passageiro.idPessoa()).nome()}"></strong>
-                                            <div class="text-muted" th:text="${detalhesPassageiros.get(passageiro.idPessoa()).telefone()}"></div>
-                                            <div class="text-muted" th:text="${detalhesPassageiros.get(passageiro.idPessoa()).cidade() + ' · ' + detalhesPassageiros.get(passageiro.idPessoa()).destino()}"></div>
+                                            <strong class="text-dark" th:text="${detalhesPassageiros.get(passageiro.id()).nome()}"></strong>
+                                            <div class="text-muted" th:text="${detalhesPassageiros.get(passageiro.id()).telefone()}"></div>
+                                            <div class="text-muted" th:text="${detalhesPassageiros.get(passageiro.id()).cidade() + ' · ' + detalhesPassageiros.get(passageiro.id()).destino()}"></div>
                                             <div th:if="${passageiro.buscarNaResidencia()}" class="endereco-busca small text-warning-emphasis fw-semibold">
                                                 <i class="bi bi-house-door-fill me-1"></i>Local de busca:
-                                                <span th:text="${#strings.isEmpty(detalhesPassageiros.get(passageiro.idPessoa()).endereco())
-                                                        ? 'Endereço não informado' : detalhesPassageiros.get(passageiro.idPessoa()).endereco()}"></span>
+                                                <span th:text="${#strings.isEmpty(detalhesPassageiros.get(passageiro.id()).endereco())
+                                                        ? 'Endereço não informado' : detalhesPassageiros.get(passageiro.id()).endereco()}"></span>
                                             </div>
                                             <div class="text-muted mt-1">
                                                 <span th:text="${'Chegada ' + passageiro.horarioChegada()}"></span>

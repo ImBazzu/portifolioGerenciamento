@@ -96,6 +96,34 @@ class AgendamentoPdfServiceTest {
     }
 
     @Test
+    void relatorioAproveitaEspacoAposQuebraComNomesLongos() throws Exception {
+        var detalhes = new java.util.HashMap<UUID, PassageiroDetalheView>();
+        var veiculos = java.util.stream.IntStream.range(0, 10).mapToObj(i -> {
+            var passageiro = new AgendamentoResponseDto(UUID.randomUUID(), DATA, UUID.randomUUID(),
+                    UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
+                    LocalTime.of(8, 0), LocalTime.of(7, 0), false, 0, null, List.of());
+            detalhes.put(passageiro.id(), new PassageiroDetalheView(
+                    "Passageiro " + i + " de Nome Bastante Comprido para Quebrar a Linha",
+                    "", "", "", "", "Cidade", "Hospital", 0, "", false));
+            return veiculo("Carro", "Identificacao " + i, LocalTime.of(6, 0), 4, 1, List.of(passageiro));
+        }).toList();
+        var reader = new PdfReader(AgendamentoPdfService.gerar(DATA, "Carros", veiculos,
+                List.of(), detalhes, Map.of()));
+        try {
+            assertEquals(2, reader.getNumberOfPages());
+            var extrator = new PdfTextExtractor(reader);
+            String texto = extrator.getTextFromPage(1) + extrator.getTextFromPage(2);
+            assertEquals(10, texto.split("QUEBRAR A", -1).length - 1, texto);
+            for (int i = 0; i < 10; i++) {
+                assertTrue(texto.contains("Identificacao " + i), texto);
+                assertTrue(texto.contains("PASSAGEIRO " + i), texto);
+            }
+        } finally {
+            reader.close();
+        }
+    }
+
+    @Test
     void comprovanteMantemDadosDaViagem() throws Exception {
         var pessoa = UUID.randomUUID();
         var agendamento = new AgendamentoResponseDto(UUID.randomUUID(), DATA, pessoa, UUID.randomUUID(),
@@ -146,6 +174,30 @@ class AgendamentoPdfServiceTest {
             assertEquals(8, texto.split("Rua das Flores", -1).length - 1);
             assertEquals(8, texto.split("Hospital Central", -1).length - 1);
             assertTrue(texto.contains("Residência"), texto);
+        } finally {
+            reader.close();
+        }
+    }
+
+    @Test
+    void carroDeSeisLugaresMantemDuasViasCompactas() throws Exception {
+        var passageiros = java.util.stream.IntStream.range(0, 6).mapToObj(i ->
+                new AgendamentoResponseDto(UUID.randomUUID(), DATA, UUID.randomUUID(), UUID.randomUUID(),
+                        UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), LocalTime.of(8, i),
+                        LocalTime.of(7, 0), false, 0, null, List.of())).toList();
+        var detalhes = new java.util.HashMap<UUID, PassageiroDetalheView>();
+        for (int i = 0; i < passageiros.size(); i++) {
+            detalhes.put(passageiros.get(i).id(), new PassageiroDetalheView("Pessoa " + i,
+                    "", "123", "", "", "Cidade", "Hospital", 0, "", false));
+        }
+        var reader = new PdfReader(AgendamentoPdfService.gerarIndividual(DATA,
+                veiculo("Carro", "01", LocalTime.of(6, 0), 6, 6, passageiros), detalhes, null));
+        try {
+            assertEquals(1, reader.getNumberOfPages());
+            String texto = new PdfTextExtractor(reader).getTextFromPage(1);
+            for (int i = 0; i < 6; i++) {
+                assertEquals(2, texto.split("Pessoa " + i, -1).length - 1, texto);
+            }
         } finally {
             reader.close();
         }

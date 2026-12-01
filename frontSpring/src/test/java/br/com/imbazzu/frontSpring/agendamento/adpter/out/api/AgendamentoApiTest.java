@@ -5,7 +5,9 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withCreatedEntity;
 
+import java.net.URI;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -22,6 +24,7 @@ import org.springframework.web.client.RestClient;
 import br.com.imbazzu.frontSpring.agendamento.core.dto.VerificarVeiculosRequestDto;
 import br.com.imbazzu.frontSpring.agendamento.core.dto.AbrirVeiculoRequestDto;
 import br.com.imbazzu.frontSpring.agendamento.core.dto.AgendamentoAtualizarRequestDto;
+import br.com.imbazzu.frontSpring.agendamento.core.dto.AgendamentoRequestDto;
 import br.com.imbazzu.frontSpring.autenticacao.core.porta.out.RetryComRefreshPorta;
 import br.com.imbazzu.frontSpring.autenticacao.infraestrutura.httpConfig.RestClientProtegido;
 
@@ -44,6 +47,21 @@ class AgendamentoApiTest {
                 return chamadaApi.get();
             }
         };
+    }
+
+    @Test
+    void criacaoRetornaIdParaComprovanteDoAgendamentoCorreto() {
+        var id = UUID.randomUUID();
+        var data = LocalDate.of(2026, 11, 2);
+        var request = new AgendamentoRequestDto(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
+                UUID.randomUUID(), LocalTime.NOON, false, 0, null, false, true);
+        server.expect(requestTo("http://localhost:8080/api/agendamentos/dias/2026-11-02/passageiros"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(content().json("{\"confirmarMesmoDia\":true}"))
+                .andRespond(withCreatedEntity(URI.create("/api/agendamentos/" + id)));
+
+        assertEquals(id, api.criar(data, request));
+        server.verify();
     }
 
     @Test

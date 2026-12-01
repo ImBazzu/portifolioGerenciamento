@@ -449,10 +449,29 @@ class PessoaFormularioWebTest {
                 .andExpect(content().string(containsString("1 acompanhante(s) selecionado(s), máximo de 2")))
                 .andExpect(content().string(containsString("name=\"acompanhantes\" value=\"1\"")))
                 .andExpect(content().string(containsString("hx-trigger=\"change, submit\"")))
+                .andExpect(content().string(not(containsString("name=\"confirmarMesmoDia\""))))
                 .andExpect(content().string(not(containsString("Tipo inicial do agendamento"))))
                 .andExpect(content().string(not(containsString("veiculoFisico"))));
         verify(agendamentos).verificarVeiculos(data, new VerificarVeiculosRequestDto(
                 PESSOA_ID, listaId, destinoId, LocalTime.of(9, 0), 1));
+
+        var anterior = new AgendamentoResponseDto(UUID.randomUUID(), data, PESSOA_ID, listaId,
+                UUID.randomUUID(), idTipo, destinoId, LocalTime.of(8, 0), LocalTime.of(7, 0),
+                true, 0, null, List.of());
+        when(agendamentos.buscarDia(data))
+                .thenReturn(new AgendaDiaResponseDto(data, List.of(veiculo), List.of(anterior)));
+        mvc.perform(post("/agendamentos/verificar-veiculos").header("HX-Request", "true")
+                        .param("data", data.toString())
+                        .param("idPessoa", PESSOA_ID.toString())
+                        .param("idLista", listaId.toString())
+                        .param("idDestino", destinoId.toString())
+                        .param("veiculoOrigem", idVeiculo.toString())
+                        .param("horarioChegada", "09:00")
+                        .param("acompanhantes", "1"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Este passageiro já está agendado nesta data.")))
+                .andExpect(content().string(containsString("name=\"confirmarMesmoDia\"")))
+                .andExpect(content().string(containsString("Sim, desejo cadastrar novamente.")));
 
         mvc.perform(post("/agendamentos/passageiros")
                         .param("data", data.toString())
@@ -463,10 +482,11 @@ class PessoaFormularioWebTest {
                         .param("horarioChegada", "09:00")
                         .param("buscarNaResidencia", "true")
                         .param("acompanhantes", "1")
-                        .param("idVeiculo", idVeiculo.toString()))
+                        .param("idVeiculo", idVeiculo.toString())
+                        .param("confirmarMesmoDia", "true"))
                 .andExpect(status().is3xxRedirection());
         verify(agendamentos).criar(data, new AgendamentoRequestDto(PESSOA_ID, listaId, idTipo,
-                destinoId, LocalTime.of(9, 0), true, 1, idVeiculo));
+                destinoId, LocalTime.of(9, 0), true, 1, idVeiculo, false, true));
     }
 
     @Test

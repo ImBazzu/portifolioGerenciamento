@@ -118,7 +118,8 @@ public class AgendamentoController {
                 request.acompanhantes(),
                 request.idVeiculo(),
                 autorId,
-                request.informarHorarioSaida()));
+                request.informarHorarioSaida(),
+                request.confirmarMesmoDia()));
         return ResponseEntity.created(URI.create("/api/agendamentos/%s".formatted(id))).build();
     }
 
@@ -248,7 +249,8 @@ public class AgendamentoController {
                         passageiro.autorNome(),
                         passageiro.canceladoEm(),
                         passageiro.motivoCancelamento()))
-                        .toList());
+                        .toList(),
+                agenda.ordemCadastro());
     }
 
     private VeiculoAbertoResponseDto toResponse(VeiculoAgenda veiculo) {
