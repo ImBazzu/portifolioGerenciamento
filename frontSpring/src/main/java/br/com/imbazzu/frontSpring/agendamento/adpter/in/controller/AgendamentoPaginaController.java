@@ -145,6 +145,22 @@ public class AgendamentoPaginaController {
         return "agendamento/carros";
     }
 
+    @GetMapping("/agendamentos/veiculos/{id}/motorista-resumo")
+    public String motoristaResumo(@PathVariable UUID id, @RequestParam LocalDate data, Model model) {
+        try {
+            if (agendamentoApi.buscarDia(data).veiculos().stream().noneMatch(veiculo -> veiculo.id().equals(id))) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Veículo não encontrado nesta data.");
+            }
+            model.addAttribute("id", id);
+            model.addAttribute("motoristasPorVeiculo", motoristas.atribuicoes(data).stream()
+                    .filter(atribuicao -> id.equals(atribuicao.veiculoId()))
+                    .collect(Collectors.toMap(MotoristaApi.Atribuicao::veiculoId, MotoristaApi.Atribuicao::nome)));
+            return "agendamento/fragmentos/resumo-veiculos :: motoristaResumo(id=${id}, motoristasPorVeiculo=${motoristasPorVeiculo})";
+        } catch (RestClientResponseException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, mensagemErro.de(e), e);
+        }
+    }
+
     @GetMapping("/agendamentos/carros/veiculos/{id}/modal-agendamento")
     public String modalAgendamentoCarro(@PathVariable UUID id, @RequestParam LocalDate data, Model model) {
         var veiculo = agendamentoApi.buscarDia(data).veiculos().stream()

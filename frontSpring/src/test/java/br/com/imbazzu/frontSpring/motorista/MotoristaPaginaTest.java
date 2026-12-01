@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -48,6 +49,48 @@ class MotoristaPaginaTest {
                 .param("carros", "true").param("motoristaId", motorista.toString()))
                 .andExpect(redirectedUrl("/agendamentos/carros?data=2030-01-01"));
         verify(api).atribuir(veiculo, motorista);
+    }
+
+    @Test
+    void selecaoEmModalFuncionaNosDoisContextosComBuscaEPaginacao() throws Exception {
+        var categoria = UUID.randomUUID();
+        var veiculo = UUID.randomUUID();
+        var motorista = UUID.randomUUID();
+        when(api.categorias()).thenReturn(List.of(new MotoristaApi.Categoria(categoria, "Noturno")));
+        when(api.buscar("Ana", categoria, 0)).thenReturn(new MotoristaApi.Pagina(
+                List.of(new MotoristaApi.Motorista(motorista, "Ana", "11987654321", categoria, "Noturno")), 2, 0));
+        when(api.buscar("An", categoria, 1)).thenReturn(new MotoristaApi.Pagina(
+                List.of(new MotoristaApi.Motorista(motorista, "Ana", "11987654321", categoria, "Noturno")), 2, 1));
+        for (boolean carros : List.of(false, true)) {
+            mvc.perform(get("/motoristas/selecionar/{id}", veiculo)
+                            .header("HX-Request", "true").param("data", "2030-01-01")
+                            .param("carros", Boolean.toString(carros))
+                            .param("nome", "Ana").param("categoria", categoria.toString()))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("id=\"selecionarMotoristaModal\"")))
+                    .andExpect(content().string(containsString("input changed delay:350ms from:#nomeBusca")))
+                    .andExpect(content().string(containsString("carros=" + carros + "&amp;nome=Ana&amp;categoria=" + categoria + "&amp;pagina=1")))
+                    .andExpect(content().string(containsString("hx-post=\"/motoristas/selecionar/" + veiculo + "\"")));
+            mvc.perform(get("/motoristas/selecionar/{id}", veiculo)
+                            .header("HX-Request", "true").param("data", "2030-01-01")
+                            .param("carros", Boolean.toString(carros)).param("modalConteudo", "true")
+                            .param("nome", "An").param("categoria", categoria.toString()).param("pagina", "1"))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("id=\"motorista-selecao\"")))
+                    .andExpect(content().string(not(containsString("id=\"selecionarMotoristaModal\""))))
+                    .andExpect(content().string(containsString("value=\"An\"")));
+            mvc.perform(post("/motoristas/selecionar/{id}", veiculo)
+                            .header("HX-Request", "true").param("data", "2030-01-01")
+                            .param("carros", Boolean.toString(carros)).param("motoristaId", motorista.toString()))
+                    .andExpect(status().isNoContent())
+                    .andExpect(header().string("HX-Trigger", containsString(veiculo.toString())));
+        }
+        mvc.perform(get("/motoristas/selecionar/{id}", veiculo).header("HX-Request", "true")
+                        .param("data", "2030-01-01").param("paginaSelecao", "true")
+                        .param("modalConteudo", "true").param("nome", "Ana").param("categoria", categoria.toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("name=\"paginaSelecao\" value=\"true\"")))
+                .andExpect(content().string(not(containsString("id=\"selecionarMotoristaModal\""))));
     }
 
     @Test

@@ -12,6 +12,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -582,6 +583,40 @@ class PessoaFormularioWebTest {
         mvc.perform(get("/pessoas/{id}/detalhes", PESSOA_ID).header("HX-Request", "true"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Autor desconhecido")));
+    }
+
+    @Test
+    void exclusaoDePessoaMostraBotaoComCsrfEExibeErroDeViagem() throws Exception {
+        var pessoa = new PessoaResponseDto(PESSOA_ID, "Ana Souza", "",
+                ESPECIFICACAO_ID, "Padrão", "Alta", PRIORIDADE_ID, 2, false, 0, false, null,
+                "", null, "11987654321");
+        when(pessoas.buscar(PESSOA_ID)).thenReturn(pessoa);
+        when(pessoas.buscarArquivado(PESSOA_ID)).thenReturn(pessoa);
+        var csrf = new org.springframework.security.web.csrf.DefaultCsrfToken("X-CSRF-TOKEN", "_csrf", "token-teste");
+        mvc.perform(get("/pessoas/{id}/detalhes", PESSOA_ID).header("HX-Request", "true")
+                        .requestAttr("_csrf", csrf))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("hx-delete=\"/pessoas/" + PESSOA_ID))));
+        mvc.perform(get("/pessoas/{id}/detalhes/arquivado", PESSOA_ID).header("HX-Request", "true")
+                        .requestAttr("_csrf", csrf))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("hx-delete=\"/pessoas/" + PESSOA_ID)))
+                .andExpect(content().string(containsString("X-CSRF-TOKEN")))
+                .andExpect(content().string(containsString("token-teste")));
+
+        doThrow(HttpClientErrorException.create(HttpStatus.CONFLICT, "Conflict", HttpHeaders.EMPTY,
+                "{\"mensagem\":\"Pessoa possui viagens\"}".getBytes(StandardCharsets.UTF_8), StandardCharsets.UTF_8))
+                .when(pessoas).deletar(PESSOA_ID);
+        mvc.perform(delete("/pessoas/{id}", PESSOA_ID).header("HX-Request", "true")
+                        .param("arquivado", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Pessoa possui viagens")));
+        when(pessoas.buscarArquivado(PESSOA_ID)).thenReturn(new PessoaResponseDto(PESSOA_ID, "Ana Souza", "",
+                ESPECIFICACAO_ID, "Padrão", "Alta", PRIORIDADE_ID, 2, false, 0, true, LocalDate.now(),
+                "", null, "11987654321"));
+        mvc.perform(get("/pessoas/{id}/detalhes/arquivado", PESSOA_ID).header("HX-Request", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("hx-delete=\"/pessoas/" + PESSOA_ID))));
     }
 
     @Test
@@ -1203,6 +1238,7 @@ class PessoaFormularioWebTest {
         var viagem = new HistoricoViagemResponseDto(UUID.randomUUID(), LocalDate.of(2026, 11, 2),
                 LocalTime.of(9, 0), LocalTime.of(8, 0), "Hospital", "Consulta", "Van", true, 1);
         when(pessoas.buscar(PESSOA_ID)).thenReturn(pessoa);
+        when(pessoas.buscarArquivado(PESSOA_ID)).thenReturn(pessoa);
         when(historico.buscarHistoricoViagens(PESSOA_ID, 0))
                 .thenReturn(new ResultadoPaginado<>(List.of(viagem), 0, 10, 11, 2));
         when(historico.buscarHistoricoViagensComFiltro(PESSOA_ID, "Hospital", 1))
@@ -1211,6 +1247,10 @@ class PessoaFormularioWebTest {
         mvc.perform(get("/pessoas/{id}/detalhes", PESSOA_ID).header("HX-Request", "true"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("hx-get=\"/pessoas/" + PESSOA_ID + "/historico-viagens\"")));
+        mvc.perform(get("/pessoas/{id}/detalhes/arquivado", PESSOA_ID).header("HX-Request", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("hx-get=\"/pessoas/" + PESSOA_ID + "/historico-viagens\"")))
+                .andExpect(content().string(containsString("id=\"historico-viagens-container\"")));
         mvc.perform(get("/pessoas/{id}/historico-viagens", PESSOA_ID).header("HX-Request", "true"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("02/11/2026")))

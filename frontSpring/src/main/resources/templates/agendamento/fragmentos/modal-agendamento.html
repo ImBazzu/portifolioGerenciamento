@@ -67,15 +67,18 @@
                                    name="termo"
                                    class="form-control"
                                    placeholder="Digite o nome ou CPF da pessoa"
+                                   th:value="${pessoaSelecionada != null ? pessoaSelecionada.nome() : ''}"
                                    autocomplete="off"
                                    aria-controls="pessoaResultados"
                                    aria-autocomplete="list"
+                                   aria-describedby="pessoaAgendamentoStatus"
                                    hx:get="@{/agendamentos/buscar-pessoas}"
                                    hx-trigger="input changed delay:300ms, search"
                                    hx-target="#pessoaResultados"
                                    hx-swap="innerHTML"
                                    hx-sync="this:replace"
                                    hx-indicator="#pessoaBuscaLoading">
+                            <span id="pessoaAgendamentoStatus" class="visually-hidden"></span>
 
                             <!-- Preenchido pelo servidor (htmx). Fica logo abaixo do input: sem top-100, que o
                                  empurrava para o fim da coluna (depois do botão "Cadastrar pessoa").
@@ -148,6 +151,7 @@
                                     id="listaAgendamento"
                                     th:attr="name=${listaFixaInsercao == true ? null : 'idLista'}"
                                     th:disabled="${listaFixaInsercao == true}"
+                                    aria-describedby="listaAgendamentoStatus"
                                     required>
 
                                 <option value="">
@@ -163,6 +167,7 @@
                                 </option>
 
                             </select>
+                            <span id="listaAgendamentoStatus" class="visually-hidden"></span>
                             <input th:if="${listaFixaInsercao == true}"
                                    type="hidden" name="idLista" th:value="${idListaSelecionada}">
                             <div th:if="${listaFixaInsercao == true}"
@@ -191,7 +196,9 @@
                                    hx-swap="innerHTML"
                                    hx-sync="this:replace"
                                    aria-controls="cidadeResultados"
-                                   aria-autocomplete="list">
+                                   aria-autocomplete="list"
+                                   aria-describedby="cidadeAgendamentoStatus">
+                            <span id="cidadeAgendamentoStatus" class="visually-hidden"></span>
 
                             <!-- name="idCidade": usado pelo hx-include da busca de destino -->
                             <input type="hidden"
@@ -235,7 +242,9 @@
                                    hx-swap="innerHTML"
                                    hx-sync="this:replace"
                                    aria-controls="destinoResultados"
-                                   aria-autocomplete="list">
+                                   aria-autocomplete="list"
+                                   aria-describedby="destinoAgendamentoStatus">
+                            <span id="destinoAgendamentoStatus" class="visually-hidden"></span>
 
                             <input type="hidden"
                                    id="idDestinoAgendamento"
@@ -281,7 +290,9 @@
                                    id="chegadaAgendamento"
                                    name="horarioChegada"
                                    th:value="${horarioChegadaSelecionado}"
+                                   aria-describedby="horarioAgendamentoStatus"
                                    required>
+                            <span id="horarioAgendamentoStatus" class="visually-hidden"></span>
 
                         </div>
 
@@ -306,6 +317,7 @@
                         </div>
 
                         <div class="col-12 form-text">
+                            Campos com fundo verde indicam seleção ou preenchimento confirmado.
                             A busca na residência é definida no cadastro da pessoa. A quantidade selecionada pode ser menor que o máximo da prioridade.
                         </div>
 

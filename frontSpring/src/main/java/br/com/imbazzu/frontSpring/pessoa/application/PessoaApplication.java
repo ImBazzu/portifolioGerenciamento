@@ -53,6 +53,11 @@ public class PessoaApplication implements PessoaApplicationPorta {
     }
 
     @Override
+    public void deletar(UUID id) {
+        api.deletar(id);
+    }
+
+    @Override
     public void arquivar(UUID id) {
         api.arquivar(id);
     }

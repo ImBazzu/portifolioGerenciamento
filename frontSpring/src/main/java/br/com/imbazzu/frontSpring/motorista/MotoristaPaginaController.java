@@ -46,14 +46,16 @@ public class MotoristaPaginaController {
             @RequestParam(required = false) UUID categoria,
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "false") boolean modalConteudo,
+            @RequestParam(defaultValue = "false") boolean paginaSelecao,
             @RequestHeader(value = "HX-Request", required = false) String hxRequest, Model model) {
         preencher(model, nome, categoria, pagina, false);
         model.addAttribute("veiculo", veiculo);
         model.addAttribute("data", data);
         model.addAttribute("carros", carros);
-        if (carros && "true".equalsIgnoreCase(hxRequest)) {
-            model.addAttribute("modalMotorista", true);
-            return modalConteudo ? "motorista/selecionar :: selecao" : "motorista/modal-selecionar :: modal";
+        if ("true".equalsIgnoreCase(hxRequest)) {
+            model.addAttribute("modalMotorista", !paginaSelecao);
+            return modalConteudo || paginaSelecao
+                    ? "motorista/selecionar :: selecao" : "motorista/modal-selecionar :: modal";
         }
         return "motorista/selecionar";
     }
@@ -122,14 +124,14 @@ public class MotoristaPaginaController {
             HttpServletResponse response, RedirectAttributes redirect) {
         try {
             api.atribuir(veiculo, motoristaId);
-            if (carros && "true".equalsIgnoreCase(hxRequest)) {
+            if ("true".equalsIgnoreCase(hxRequest)) {
                 response.setHeader("HX-Trigger", "{\"motorista-atualizado\":{\"veiculo\":\"" + veiculo + "\",\"data\":\"" + data + "\"}}");
                 response.setStatus(HttpServletResponse.SC_NO_CONTENT);
                 return null;
             }
             redirect.addFlashAttribute("sucesso", motoristaId == null ? "Motorista retirado." : "Motorista selecionado.");
         } catch (RestClientResponseException e) {
-            if (carros && "true".equalsIgnoreCase(hxRequest)) {
+            if ("true".equalsIgnoreCase(hxRequest)) {
                 throw new ResponseStatusException(e.getStatusCode(), erro.de(e), e);
             }
             redirect.addFlashAttribute("erro", erro.de(e));

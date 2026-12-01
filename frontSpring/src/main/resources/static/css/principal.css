@@ -117,6 +117,11 @@ html, body {
     display: none !important;
 }
 
+#verificarAgendamentoForm .campo-confirmado {
+    background-color: var(--app-primary-light);
+    border-color: #9bd6aa;
+}
+
 /* =========================================================
    SIDEBAR (DESKTOP E DRAWER MOBILE)
    ========================================================= */

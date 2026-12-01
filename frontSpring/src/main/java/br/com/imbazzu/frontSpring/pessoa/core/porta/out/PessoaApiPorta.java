@@ -17,6 +17,8 @@ public interface PessoaApiPorta {
 
     void editar(UUID id, PessoaRequestDto pessoa);
 
+    void deletar(UUID id);
+
     void arquivar(UUID id);
 
     void desarquivar(UUID id);

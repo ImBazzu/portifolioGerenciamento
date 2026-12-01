@@ -13,6 +13,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -224,6 +225,30 @@ public class PessoaController {
         
         return "paginas/pessoa/formPessoa :: formPessoa";
     }
+    @HxRequest
+    @DeleteMapping("/{id}")
+    public String deletar(@PathVariable UUID id,
+            @RequestParam(defaultValue = "false") boolean arquivado,
+            @RequestParam(defaultValue = "") String nome,
+            @RequestParam(required = false) UUID especificacaoId,
+            @RequestParam(required = false) Boolean validada,
+            @RequestParam(defaultValue = "0") int pagina, Model model, HttpServletResponse response) {
+        try {
+            application.deletar(id);
+            response.setHeader("HX-Trigger-After-Settle", "atualizar-pessoas");
+            return "layout/vazio :: vazio";
+        } catch (RestClientResponseException e) {
+            model.addAttribute("erroGlobal", new MensagemErroApi(objectMapper).de(e));
+            model.addAttribute("arquivado", arquivado);
+            model.addAttribute("nome", nome);
+            model.addAttribute("especificacaoId", especificacaoId);
+            model.addAttribute("validada", validada);
+            model.addAttribute("paginaAtual", pagina);
+            model.addAttribute("pessoa", arquivado ? application.buscarArquivado(id) : application.buscar(id));
+            return "paginas/pessoa/detalhesPessoa :: detalhesPessoa";
+        }
+    }
+
     @HxRequest
     @PatchMapping("/{id}/arquivar")
     @HxTriggerAfterSettle("atualizar-pessoas")

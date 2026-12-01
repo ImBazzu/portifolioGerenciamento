@@ -1,5 +1,5 @@
 <th:block xmlns:th="http://www.thymeleaf.org" th:fragment="passageirosPendentes">
-                <!-- SEÇÃO DE PASSAGEIROS PENDENTES (COM TROCA DIRETA DE TIPO DE VEÍCULO) -->
+                <!-- SEÇÃO DE PASSAGEIROS PENDENTES -->
                 <section class="card border-0 shadow-sm mb-4 rounded-4 overflow-hidden">
                     <div class="card-header bg-white py-3 border-0">
                         <h2 class="h5 mb-0 fw-bold text-dark">Passageiros pendentes de carro</h2>
@@ -16,7 +16,6 @@
                                 <th class="py-3">Cidade / Destino</th>
                                 <th class="py-3">Chegada</th>
                                 <th class="py-3">Acomp.</th>
-                                <th class="py-3">Tipo de Veículo (Troca Rápida)</th>
                                 <th class="py-3 text-end">Ações</th>
                             </tr>
                             </thead>
@@ -40,28 +39,6 @@
                                 <td th:text="${passageiro.horarioChegada()}"></td>
                                 <td>
                                     <span class="badge bg-light text-dark border px-2 py-1" th:text="${passageiro.acompanhantes() + ' acomp.'}"></span>
-                                </td>
-
-                                <!-- TROCA DIRETA DO TIPO DE VEÍCULO NA TABELA -->
-                                <td>
-                                    <form method="post" th:action="@{/agendamentos/{id}/editar(id=${passageiro.id()})}" class="m-0">
-                                        <input type="hidden" name="data" th:value="${data}">
-                                        <input type="hidden" name="paginaCarros" value="true">
-                                        <input type="hidden" name="idDestino" th:value="${passageiro.idDestino()}">
-                                        <input type="hidden" name="horarioChegada" th:value="${passageiro.horarioChegada()}">
-                                        <input type="hidden" name="acompanhantes" th:value="${passageiro.acompanhantes()}">
-                                        <input th:if="${passageiro.buscarNaResidencia()}" type="hidden" name="buscarNaResidencia" value="true">
-                                        
-                                        <select class="form-select form-select-sm border-primary-subtle shadow-none js-troca-rapida-tipo"
-                                                name="idTipoVeiculo"
-                                                aria-label="Tipo de veículo do passageiro">
-                                            <option th:each="tipo : ${tiposVeiculo}"
-                                                    th:value="${tipo.id()}"
-                                                    th:text="${tipo.nome()}"
-                                                    th:selected="${tipo.id() == passageiro.idTipoVeiculo()}">
-                                            </option>
-                                        </select>
-                                    </form>
                                 </td>
 
                                 <td class="text-end">

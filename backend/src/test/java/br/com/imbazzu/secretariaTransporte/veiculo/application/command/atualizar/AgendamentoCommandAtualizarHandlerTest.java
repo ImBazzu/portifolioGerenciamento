@@ -40,6 +40,7 @@ import br.com.imbazzu.secretariaTransporte.compartilhados.excecoes.gerais.Operac
 import br.com.imbazzu.secretariaTransporte.compartilhados.excecoes.handler.GlobalExceptionHandler;
 import br.com.imbazzu.secretariaTransporte.veiculo.adpter.in.VeiculoController;
 import br.com.imbazzu.secretariaTransporte.veiculo.core.domain.VeiculoAberto;
+import br.com.imbazzu.secretariaTransporte.veiculo.core.domain.FinalidadeAberturaVeiculo;
 
 class AgendamentoCommandAtualizarHandlerTest {
     private final AgendamentoCommandPorta comandos = mock(AgendamentoCommandPorta.class);
@@ -254,6 +255,28 @@ class AgendamentoCommandAtualizarHandlerTest {
         var captor = ArgumentCaptor.forClass(Agendamento.class);
         verify(comandos).salvar(captor.capture());
         assertEquals(1, captor.getValue().getAcompanhantes());
+    }
+
+    @Test
+    void permiteAlterarDestinoDeEmergenciaMesmoQuandoSaidaSeriaTardia() {
+        prepararConsultas(4);
+        var veiculo = new VeiculoAberto(UUID.randomUUID(), atual.getData(), tipoId, "Carro", 4,
+                "Emergência", LocalTime.of(9, 30), false, null, FinalidadeAberturaVeiculo.EMERGENCIA,
+                atual.getIdLista());
+        atual.atribuirVeiculo(veiculo.id());
+        var novoDestino = UUID.randomUUID();
+        when(consultas.buscarDestino(novoDestino))
+                .thenReturn(new DestinoAgendaDados(UUID.randomUUID(), Duration.ofHours(2), true));
+        when(consultas.listarVeiculos(atual.getData())).thenReturn(List.of(veiculo));
+        when(consultas.listarAgendamentos(atual.getData())).thenReturn(List.of(atual));
+
+        handler.handler(new AgendamentoCommandAtualizar(atual.getId(), tipoId, novoDestino,
+                LocalTime.of(10, 0), true, 2, veiculo.id()));
+
+        var captor = ArgumentCaptor.forClass(Agendamento.class);
+        verify(comandos).salvar(captor.capture());
+        assertEquals(novoDestino, captor.getValue().getIdDestino());
+        assertEquals(veiculo.id(), captor.getValue().getIdVeiculoAberto());
     }
 
     @Test

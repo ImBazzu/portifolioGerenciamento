@@ -13,6 +13,7 @@ public interface PessoaCommandPorta {
 
     boolean existeCpf(String cpf, UUID ignorarId);
 
+    boolean possuiAgendamentos(UUID id);
 
     void deletar(UUID id);
 

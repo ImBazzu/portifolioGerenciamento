@@ -36,6 +36,9 @@ import br.com.imbazzu.secretariaTransporte.compartilhados.excecoes.gerais.Entida
 import br.com.imbazzu.secretariaTransporte.tipoVeiculo.adpter.out.repositorio.TipoVeiculoQueryRepository;
 import br.com.imbazzu.secretariaTransporte.veiculo.adpter.out.repositorio.VeiculoQueryRepository;
 import br.com.imbazzu.secretariaTransporte.pessoa.adpter.out.repositorio.PessoaRepository;
+import br.com.imbazzu.secretariaTransporte.pessoa.application.comand.deletar.PessoaCommandDeletar;
+import br.com.imbazzu.secretariaTransporte.pessoa.application.comand.deletar.PessoaCommandDeletarHandler;
+import br.com.imbazzu.secretariaTransporte.compartilhados.excecoes.gerais.OperacaoNaoPermitidaException;
 
 @Testcontainers(disabledWithoutDocker = true)
 @SpringBootTest(properties = {
@@ -62,6 +65,19 @@ class HistoricoAgendamentoJpaIntegrationTest {
     @Autowired private AgendamentoQueryPorta consultas;
     @Autowired private PessoaRepository pessoas;
     @Autowired private AgendamentoCommandCriarHandler criar;
+    @Autowired private PessoaCommandDeletarHandler deletarPessoa;
+
+    @Test
+    @Transactional
+    void excluiPessoaSemViagens() {
+        jdbc.update("INSERT INTO pessoas (id,nome,telefone,especificacao_id) VALUES "
+                + "(UNHEX('000000000000000000000000000000f1'),'Pessoa sem viagem','11987654321',"
+                + "UNHEX('00000000000000000000000000000001'))");
+        var id = UUID.fromString("00000000-0000-0000-0000-0000000000f1");
+        deletarPessoa.handler(new PessoaCommandDeletar(id));
+        pessoas.flush();
+        assertFalse(pessoas.existsById(id));
+    }
 
     @Test
     void criaNovoAgendamentoSomenteComConfirmacaoEProtegeCriacaoConcorrente() throws Exception {
@@ -160,6 +176,14 @@ class HistoricoAgendamentoJpaIntegrationTest {
                 + "(UNHEX('00000000000000000000000000000041'),'2030-01-01',UNHEX('00000000000000000000000000000021'),UNHEX('00000000000000000000000000000013'),UNHEX('00000000000000000000000000000013'),UNHEX('00000000000000000000000000000014'),UNHEX('00000000000000000000000000000012'),0,0,0,0,'10:00',0,2,UNHEX('00000000000000000000000000000031')),"
                 + "(UNHEX('00000000000000000000000000000042'),'2030-01-01',UNHEX('00000000000000000000000000000022'),UNHEX('00000000000000000000000000000013'),UNHEX('00000000000000000000000000000013'),UNHEX('00000000000000000000000000000014'),UNHEX('00000000000000000000000000000012'),0,0,0,0,'10:00',0,0,UNHEX('00000000000000000000000000000031')),"
                 + "(UNHEX('00000000000000000000000000000043'),'2030-01-02',UNHEX('00000000000000000000000000000023'),UNHEX('00000000000000000000000000000013'),UNHEX('00000000000000000000000000000013'),UNHEX('00000000000000000000000000000015'),UNHEX('00000000000000000000000000000012'),0,0,0,0,'10:00',0,0,NULL)");
+
+        var pessoaComViagem = UUID.fromString("00000000-0000-0000-0000-000000000021");
+        assertThrows(OperacaoNaoPermitidaException.class,
+                () -> deletarPessoa.handler(new PessoaCommandDeletar(pessoaComViagem)));
+        jdbc.update("UPDATE agendamentos SET cancelado_em=NOW() WHERE id=UNHEX('00000000000000000000000000000041')");
+        assertThrows(OperacaoNaoPermitidaException.class,
+                () -> deletarPessoa.handler(new PessoaCommandDeletar(pessoaComViagem)));
+        jdbc.update("UPDATE agendamentos SET cancelado_em=NULL WHERE id=UNHEX('00000000000000000000000000000041')");
 
         var destino = UUID.fromString("00000000-0000-0000-0000-000000000012");
         var cidade = UUID.fromString("00000000-0000-0000-0000-000000000011");

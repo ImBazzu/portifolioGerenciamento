@@ -14,6 +14,7 @@ import br.com.imbazzu.secretariaTransporte.pessoa.core.porta.out.PessoaCommandPo
 import lombok.RequiredArgsConstructor;
 import jakarta.persistence.EntityManager;
 import br.com.imbazzu.secretariaTransporte.seguranca.usuario.adapter.out.persistencia.UsuarioJpaEntity;
+import br.com.imbazzu.secretariaTransporte.agendamento.adpter.out.repositorio.AgendamentoRepository;
 
 @Repository
 @RequiredArgsConstructor
@@ -21,6 +22,13 @@ public class PessoaJpaAdapterCommand implements PessoaCommandPorta {
 
     private final PessoaRepository repository;
     private final EntityManager entityManager;
+    private final AgendamentoRepository agendamentoRepository;
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean possuiAgendamentos(UUID id) {
+        return agendamentoRepository.existsByIdPessoa(id);
+    }
 
     @Override
     @Transactional

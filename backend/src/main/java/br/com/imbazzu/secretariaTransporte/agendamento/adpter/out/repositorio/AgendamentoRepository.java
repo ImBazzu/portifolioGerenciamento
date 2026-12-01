@@ -15,6 +15,8 @@ public interface AgendamentoRepository extends JpaRepository<AgendamentoJpa, UUI
 
     boolean existsByDataAndIdPessoa(LocalDate data, UUID idPessoa);
 
+    boolean existsByIdPessoa(UUID idPessoa);
+
     boolean existsByDataAndIdPessoaAndCanceladoEmIsNull(LocalDate data, UUID idPessoa);
 
     List<AgendamentoJpa> findByDataOrderByHorarioChegadaAsc(LocalDate data);

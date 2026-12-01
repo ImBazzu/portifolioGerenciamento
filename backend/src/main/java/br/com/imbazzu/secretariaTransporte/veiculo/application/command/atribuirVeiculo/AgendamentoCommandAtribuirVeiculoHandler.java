@@ -12,7 +12,6 @@ import br.com.imbazzu.secretariaTransporte.agendamento.core.service.Compatibilid
 import br.com.imbazzu.secretariaTransporte.compartilhados.excecoes.gerais.DadosInvalidosException;
 import br.com.imbazzu.secretariaTransporte.compartilhados.excecoes.gerais.EntidadeNaoEncontradoException;
 import br.com.imbazzu.secretariaTransporte.compartilhados.excecoes.gerais.OperacaoNaoPermitidaException;
-import br.com.imbazzu.secretariaTransporte.veiculo.core.domain.FinalidadeAberturaVeiculo;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -41,12 +40,6 @@ public class AgendamentoCommandAtribuirVeiculoHandler {
         if (!CompatibilidadeVeiculoAgendamento.capacidadeDisponivel(veiculo, ocupantes, agendamento)) {
             throw new OperacaoNaoPermitidaException(
                     "O veículo não possui assentos suficientes para este passageiro e seus acompanhantes");
-        }
-        if (veiculo.finalidadeAbertura() != FinalidadeAberturaVeiculo.AJUSTE
-                && veiculo.horarioSaida().isAfter(
-                        CompatibilidadeVeiculoAgendamento.horarioSaidaNecessario(agendamento))) {
-            throw new OperacaoNaoPermitidaException(
-                    "O horário de saída do veículo não atende ao horário de chegada do passageiro");
         }
         var tolerancia = veiculo.calculaHorarioSaida()
                 ? consultas.buscarToleranciaSeparacao(agendamento.getIdLista(), veiculo.idTipoVeiculo())

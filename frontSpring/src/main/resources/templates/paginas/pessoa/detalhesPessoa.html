@@ -46,6 +46,7 @@
             <p th:if="${pessoa.validada()}" class="alert alert-info">
                 Para alterar, arquivar, restaurar ou excluir esta pessoa, a gestão deve retirar a validação.
             </p>
+            <div th:if="${erroGlobal != null}" class="alert alert-danger" role="alert" th:text="${erroGlobal}"></div>
             <dl class="row g-3 mb-0">
                 <div class="col-12">
                     <dt class="small text-secondary">Cadastrado por</dt>
@@ -93,13 +94,13 @@
                             hx-target="#modal" hx-swap="innerHTML">
                         <i class="bi bi-archive me-1"></i>Arquivar
                     </button>
-                    <button class="btn btn-sm btn-outline-primary"
-                            hx:get="@{/pessoas/{id}/historico-viagens(id=${pessoa.id()})}"
-                            hx-target="#historico-viagens-container"
-                            hx-swap="innerHTML">
-                        <i class="bi bi-clock-history me-1"></i>Histórico de Viagens
-                    </button>
                 </th:block>
+                <button class="btn btn-sm btn-outline-primary"
+                        hx:get="@{/pessoas/{id}/historico-viagens(id=${pessoa.id()})}"
+                        hx-target="#historico-viagens-container"
+                        hx-swap="innerHTML">
+                    <i class="bi bi-clock-history me-1"></i>Histórico de Viagens
+                </button>
 
                 <!-- Se ESTIVER arquivado, pode mostrar opção de desarquivar ou excluir definitivo (igual veículo) -->
                 <th:block th:if="${arquivado}">
@@ -115,6 +116,12 @@
                         hx-confirm="Retirar a validação para permitir alterações nos dados?"
                         hx-target="#modal" hx-swap="innerHTML">
                     <i class="bi bi-patch-minus me-1"></i>Retirar validação
+                </button>
+                <button th:if="${arquivado == true and !pessoa.validada()}" type="button" class="btn btn-sm btn-outline-danger"
+                        th:attr="hx-delete=@{/pessoas/{id}(id=${pessoa.id()},arquivado=${arquivado},nome=${nome},especificacaoId=${especificacaoId},validada=${validada},pagina=${paginaAtual})},hx-headers=${_csrf != null ? '{&quot;' + _csrf.headerName + '&quot;:&quot;' + _csrf.token + '&quot;}' : '{}'}"
+                        hx-confirm="Excluir definitivamente esta pessoa? A exclusão só é permitida sem viagens ou agendamentos vinculados."
+                        hx-target="#modal" hx-swap="innerHTML">
+                    <i class="bi bi-trash me-1"></i>Excluir
                 </button>
 
                 <div class="d-flex gap-2">

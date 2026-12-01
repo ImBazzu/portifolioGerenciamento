@@ -95,7 +95,7 @@ class AgendamentoCommandAtribuirVeiculoHandlerTest {
     }
 
     @Test
-    void veiculoEspecialNaoAceitaSaidaDepoisDaNecessaria() {
+    void veiculoEspecialAceitaSaidaDepoisDaNecessaria() {
         var consultas = mock(AgendamentoQueryPorta.class);
         var comandos = mock(AgendamentoCommandPorta.class);
         var data = LocalDate.of(2026, 12, 1);
@@ -110,14 +110,8 @@ class AgendamentoCommandAtribuirVeiculoHandlerTest {
         when(consultas.listarAgendamentos(data)).thenReturn(List.of(passageiro));
         var handler = new AgendamentoCommandAtribuirVeiculoHandler(comandos, consultas);
 
-        assertThrows(OperacaoNaoPermitidaException.class,
-                () -> handler.handler(new AgendamentoCommandAtribuirVeiculo(passageiro.getId(), veiculo.id())));
-        verify(comandos, never()).salvar(any(Agendamento.class));
-
-        var saidaCompativel = new VeiculoAberto(veiculo.id(), data, tipo, "Carro", 4, null,
-                LocalTime.of(9, 0), false, null, FinalidadeAberturaVeiculo.ALTA, lista);
-        when(consultas.buscarVeiculo(veiculo.id())).thenReturn(Optional.of(saidaCompativel));
         handler.handler(new AgendamentoCommandAtribuirVeiculo(passageiro.getId(), veiculo.id()));
+        assertEquals(veiculo.id(), passageiro.getIdVeiculoAberto());
         verify(comandos).salvar(passageiro);
     }
 }

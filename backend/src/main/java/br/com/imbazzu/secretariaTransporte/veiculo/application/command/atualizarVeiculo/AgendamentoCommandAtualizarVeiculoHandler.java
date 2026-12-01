@@ -8,7 +8,6 @@ import br.com.imbazzu.secretariaTransporte.agendamento.core.porta.out.Agendament
 import br.com.imbazzu.secretariaTransporte.agendamento.core.service.AgendamentoValidacao;
 import br.com.imbazzu.secretariaTransporte.compartilhados.excecoes.gerais.DadosInvalidosException;
 import br.com.imbazzu.secretariaTransporte.compartilhados.excecoes.gerais.EntidadeNaoEncontradoException;
-import br.com.imbazzu.secretariaTransporte.compartilhados.excecoes.gerais.OperacaoNaoPermitidaException;
 import br.com.imbazzu.secretariaTransporte.veiculo.core.domain.FinalidadeAberturaVeiculo;
 import br.com.imbazzu.secretariaTransporte.veiculo.core.domain.VeiculoAberto;
 import lombok.RequiredArgsConstructor;
@@ -56,19 +55,6 @@ public class AgendamentoCommandAtualizarVeiculoHandler {
                 atual.saidaConfirmadaEm(),
                 atual.finalidadeAbertura(),
                 atual.idListaAbertura());
-        if (!horarioCalculado) {
-            var passageiros = consultas.listarAgendamentos(atual.data()).stream()
-                    .filter(agendamento -> atual.id().equals(agendamento.getIdVeiculoAberto()))
-                    .toList();
-            boolean todosCompativeis = passageiros.stream().allMatch(passageiro ->
-                    !command.horarioSaida().isAfter(
-                            br.com.imbazzu.secretariaTransporte.agendamento.core.service
-                                    .CompatibilidadeVeiculoAgendamento.horarioSaidaNecessario(passageiro)));
-            if (!todosCompativeis) {
-                throw new OperacaoNaoPermitidaException(
-                        "O horário de saída não atende aos horários de chegada dos passageiros atribuídos");
-            }
-        }
         return comandos.salvar(atualizado);
     }
 }

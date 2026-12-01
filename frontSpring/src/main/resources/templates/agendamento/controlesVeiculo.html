@@ -64,7 +64,6 @@
                             <input class="form-control" type="time" name="horarioSaida"
                                    th:id="'saida-' + ${veiculo.id()}"
                                    th:value="${veiculo.horarioSaida()}" required>
-                            <div class="form-text">O horário precisa atender aos passageiros atribuídos ao veículo.</div>
                         </div>
                         <div th:if="${paginaCarros}" class="form-text">
                             O horário de saída do carro continua sendo calculado pelos passageiros atribuídos.

@@ -119,6 +119,11 @@ public class PessoaApi implements PessoaApiPorta {
     }
 
     @Override
+    public void deletar(UUID id) {
+        executarComRefresh(() -> api.delete().uri(PATH_API + "/{id}", id).retrieve().toBodilessEntity());
+    }
+
+    @Override
     public void arquivar(UUID id) {
         alterarArquivamento(id, "arquivar");
     }

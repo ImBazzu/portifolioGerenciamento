@@ -263,8 +263,6 @@
 
                                     </div>
 
-                                    <div th:replace="~{agendamento/modalEditar :: modal(${passageiro}, ${data}, ${tiposVeiculo}, ${agenda.veiculos()}, false)}"></div>
-
                                 </td>
 
                             </tr>
@@ -286,5 +284,8 @@
                     </div>
 
                 </section>
+                <th:block th:each="passageiro : ${passageirosCadastrados}">
+                    <div th:replace="~{agendamento/modalEditar :: modal(${passageiro}, ${data}, ${tiposVeiculo}, ${agenda.veiculos()}, false)}"></div>
+                </th:block>
 
 </th:block> 

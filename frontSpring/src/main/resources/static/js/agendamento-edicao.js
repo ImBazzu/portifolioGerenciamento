@@ -3,9 +3,9 @@
  *
  * Responsabilidades:
  *  - Seleção inicial de data e atalhos rápidos (Hoje, Amanhã, +2 dias).
- *  - Troca rápida do tipo de veículo diretamente na tabela.
  *  - Filtros da tabela de passageiros cadastrados.
  *  - Filtro interno nos modais de atribuição direta.
+ *  - Filtros dos passageiros de cada veículo.
  *  - Preenchimento do modal de edição de passageiro.
  *  - Seleção de pessoa nos resultados renderizados pelo Thymeleaf/HTMX.
  *  - Busca e atualização dinâmica de cidade e destino.
@@ -15,7 +15,7 @@
  * IMPORTANTE:
  * A busca de pessoas, cidades e destinos é responsabilidade do HTMX:
  * o servidor devolve os <button> dos resultados a cada requisição.
- * Este arquivo não usa fetch() para buscar nem filtra listas no cliente;
+ * Este arquivo não usa fetch() para buscar essas opções;
  * apenas trata o clique (delegação no document) e a limpeza dos campos.
  */
 
@@ -54,6 +54,22 @@
 
     /** Esvazia uma lista de resultados renderizada pelo servidor (htmx). */
     const limpar = (id) => $(id)?.replaceChildren();
+
+    function atualizarIndicacaoCamposAgendamento() {
+        [
+            ["pessoaBusca", "idPessoaAgendamento", "pessoaAgendamentoStatus", "Pessoa"],
+            ["listaAgendamento", "listaAgendamento", "listaAgendamentoStatus", "Lista"],
+            ["cidadeAgendamento", "idCidadeAgendamento", "cidadeAgendamentoStatus", "Cidade"],
+            ["destinoAgendamento", "idDestinoAgendamento", "destinoAgendamentoStatus", "Destino"],
+            ["chegadaAgendamento", "chegadaAgendamento", "horarioAgendamentoStatus", "Horário"]
+        ].forEach(([campoId, valorId, statusId, nome]) => {
+            const campo = $(campoId);
+            if (!campo) return;
+            const confirmado = Boolean($(valorId)?.value.trim());
+            campo.classList.toggle("campo-confirmado", confirmado);
+            mensagem(statusId, `${nome}: ${confirmado ? "confirmado" : "não confirmado"}.`);
+        });
+    }
 
     /* ------------------------------------------------------------------ */
     /* 0. Seleção Inicial de Data (UX Data-First)                         */
@@ -144,6 +160,29 @@
 
         ordenarPassageiros();
         aplicarFiltrosTabela();
+    }
+
+    function filtrarPassageirosVeiculo(modal) {
+        const valor = (campo) => normalizar(
+            modal.querySelector(`[data-filtro='${campo}']`)?.value).trim();
+        const pessoa = valor("pessoa");
+        const cidade = valor("cidade");
+        const destino = valor("destino");
+        const digitos = /^[\d\s().+-]+$/.test(pessoa) ? pessoa.replace(/\D/g, "") : "";
+        let visiveis = 0;
+
+        modal.querySelectorAll(".js-passageiro-veiculo").forEach((linha) => {
+            const batePessoa = !pessoa || ["nome", "telefone", "cpf"].some((campo) => {
+                const texto = normalizar(linha.dataset[campo]);
+                return texto.includes(pessoa) ||
+                    (digitos && campo !== "nome" && texto.replace(/\D/g, "").includes(digitos));
+            });
+            const mostrar = batePessoa && normalizar(linha.dataset.cidade).includes(cidade)
+                && normalizar(linha.dataset.destino).includes(destino);
+            linha.classList.toggle("d-none", !mostrar);
+            if (mostrar) visiveis++;
+        });
+        modal.querySelector(".js-sem-passageiros-veiculo")?.classList.toggle("d-none", visiveis > 0);
     }
 
     /* ------------------------------------------------------------------ */
@@ -300,6 +339,7 @@
         mensagem("pessoaBuscaMensagem", "Pessoa selecionada.");
 
         $("pessoaResultados")?.replaceChildren();
+        atualizarIndicacaoCamposAgendamento();
     }
 
     function aoDigitarPessoa() {
@@ -389,6 +429,7 @@
 
             destino.focus();
         }
+        atualizarIndicacaoCamposAgendamento();
     }
 
     function aoDigitarDestino(input) {
@@ -413,6 +454,7 @@
         limpar("destinoResultados");
 
         mensagem("destinoBuscaMensagem", "Destino selecionado.");
+        atualizarIndicacaoCamposAgendamento();
     }
 
     function adicionarDestinoDinamico({ id, nome, idCidade }) {
@@ -429,6 +471,7 @@
 
         limpar("destinoResultados");
         mensagem("destinoBuscaMensagem", "Destino selecionado.");
+        atualizarIndicacaoCamposAgendamento();
     }
 
     function abrirCadastroDestino(botao) {
@@ -618,6 +661,11 @@
                 e.target.closest(".modal"),
                 e.target.value
             );
+        } else if (ehElemento(e, ".js-filtro-passageiro-veiculo")) {
+            filtrarPassageirosVeiculo(e.target.closest(".modal"));
+        }
+        if (e.target instanceof Element && e.target.closest("#verificarAgendamentoForm")) {
+            atualizarIndicacaoCamposAgendamento();
         }
     });
 
@@ -631,12 +679,13 @@
     }, true);
 
     document.addEventListener("change", (e) => {
+        if (e.target instanceof Element && e.target.closest("#verificarAgendamentoForm")) {
+            atualizarIndicacaoCamposAgendamento();
+        }
         if (ehElemento(e, "#filtroStatus, #filtroTipoVeiculo, #filtroResidencia")) {
             aplicarFiltrosTabela();
         } else if (ehElemento(e, "#ordenacaoPassageiros, #direcaoOrdenacao")) {
             ordenarPassageiros();
-        } else if (ehElemento(e, ".js-troca-rapida-tipo")) {
-            e.target.closest("form")?.submit();
         } else if (
             ehElemento(e, "#dataTopo") &&
             e.target.value
@@ -900,7 +949,24 @@
             atualizar();
         }
     }
-    document.addEventListener("motorista-atualizado", (e) => atualizarCartaoCarro(e, "selecionarMotoristaModal"));
+    document.addEventListener("motorista-atualizado", (e) => {
+        if (paginaCarros) {
+            atualizarCartaoCarro(e, "selecionarMotoristaModal");
+            return;
+        }
+        const modal = $("selecionarMotoristaModal");
+        const id = e.detail.veiculo;
+        const data = e.detail.data;
+        const atualizar = () => window.htmx.ajax("GET",
+            `/agendamentos/veiculos/${encodeURIComponent(id)}/motorista-resumo?data=${encodeURIComponent(data)}`,
+            { target: `#motorista-resumo-${id}`, swap: "outerHTML" });
+        if (modal?.classList.contains("show")) {
+            modal.addEventListener("hidden.bs.modal", atualizar, { once: true });
+            window.bootstrap.Modal.getOrCreateInstance(modal).hide();
+        } else {
+            atualizar();
+        }
+    });
     document.addEventListener("passageiro-agendado-carro", (e) => atualizarCartaoCarro(e, "agendamentoModal"));
     document.addEventListener("carro-atualizado", (e) => atualizarCartaoCarro(e));
 
@@ -914,8 +980,10 @@
             const erroAgendamento = $("erro-agendamento-carro");
             erroAgendamento.hidden = false;
             erroAgendamento.textContent = "Não foi possível concluir o agendamento. Verifique os dados e tente novamente.";
+        } else if (e.detail?.target?.id === "modal-motorista-carro"
+                || e.detail?.target?.id?.startsWith("motorista-resumo-")) {
+            window.alert("Não foi possível atualizar o motorista. Tente novamente.");
         } else if (paginaCarros && (e.detail?.target?.id === "modal-agendamento-carro"
-                || e.detail?.target?.id === "modal-motorista-carro"
                 || e.detail?.target?.id?.startsWith("carro-")
                 || elemento?.closest?.("[id^='carro-']"))) {
             window.alert("Não foi possível atualizar o carro. Tente novamente.");
@@ -1005,6 +1073,7 @@
             destinoInput.placeholder = "Digite o nome do destino";
         }
 
+        atualizarIndicacaoCamposAgendamento();
         sincronizarVerificacao();
         $("listaAgendamento")?.dispatchEvent(new Event("change", { bubbles: true }));
 
