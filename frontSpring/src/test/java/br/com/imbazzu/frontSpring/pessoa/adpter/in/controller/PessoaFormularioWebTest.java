@@ -248,6 +248,16 @@ class PessoaFormularioWebTest {
         var leitorGeral = new PdfReader(pdfGeral);
         assertTrue(new PdfTextExtractor(leitorGeral).getTextFromPage(1).contains("Motorista Ana"));
         leitorGeral.close();
+        byte[] pdfBuscas = mvc.perform(get("/agendamentos/pdf/buscas-residencia").param("data", data.toString()))
+                .andExpect(status().isOk()).andExpect(content().contentType("application/pdf"))
+                .andExpect(header().string("Content-Disposition",
+                        "inline; filename=\"buscas-residencia-" + data + ".pdf\""))
+                .andReturn().getResponse().getContentAsByteArray();
+        var leitorBuscas = new PdfReader(pdfBuscas);
+        String textoBuscas = new PdfTextExtractor(leitorBuscas).getTextFromPage(1);
+        leitorBuscas.close();
+        assertTrue(textoBuscas.contains("Rua Principal 12"));
+        assertFalse(textoBuscas.contains("Rua que nao deve aparecer"));
         mvc.perform(get("/agendamentos/pdf/comprovante/{id}", cancelado.id()).param("data", data.toString()))
                 .andExpect(status().isNotFound());
 
@@ -837,9 +847,10 @@ class PessoaFormularioWebTest {
                 .andExpect(content().string(not(containsString("id=\"identificacaoCarro\""))))
                 .andExpect(content().string(containsString("id=\"abrirCarroModal\"")))
                 .andExpect(content().string(containsString("data-bs-target=\"#abrirCarroModal\"")))
+                .andExpect(content().string(containsString("acoes-abrir-carro")))
                 .andExpect(content().string(containsString("action=\"/agendamentos/carros/veiculos\"")))
-                .andExpect(content().string(containsString("Emergência do postão")))
-                .andExpect(content().string(containsString("Alta hospitalar")))
+                .andExpect(content().string(containsString("data-finalidade-carro=\"EMERGENCIA\"")))
+                .andExpect(content().string(containsString("data-finalidade-carro=\"ALTA\"")))
                 .andExpect(content().string(containsString("name=\"idTipoVeiculo\"")))
                 .andExpect(content().string(containsString("value=\"" + idTipo + "\"")))
                 .andExpect(content().string(containsString("/motoristas/selecionar/" + idVeiculo)))
@@ -937,12 +948,20 @@ class PessoaFormularioWebTest {
                 List.of(new TipoVeiculoResponseDto(tipo, "Carro", 4)), 0, 10, 1, 1));
         when(localidades.listarCidades("", 0)).thenReturn(new ResultadoPaginado<>(List.of(), 0, 10, 0, 0));
 
-        mvc.perform(get("/agendamentos/carros").param("data", data.toString())
+        var paginaCarros = mvc.perform(get("/agendamentos/carros").param("data", data.toString())
                         .flashAttr("veiculoParaInsercao", id))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("id=\"abrirAgendamentoCarroAposCriacao\"")))
                 .andExpect(content().string(containsString("id=\"atribuirPassageiroCarroModal-" + id + "\"")))
-                .andExpect(content().string(containsString("data-bs-target=\"#atribuirPassageiroCarroModal-" + id + "\"")));
+                .andExpect(content().string(containsString("data-bs-target=\"#atribuirPassageiroCarroModal-" + id + "\"")))
+                .andReturn().getResponse().getContentAsString();
+        String modalAlta = paginaCarros.substring(paginaCarros.indexOf("id=\"abrirAltaModal\""),
+                paginaCarros.indexOf("id=\"abrirAltaModal\"") + paginaCarros.substring(
+                        paginaCarros.indexOf("id=\"abrirAltaModal\"")).indexOf("</form>"));
+        assertTrue(modalAlta.contains("name=\"finalidadeAbertura\" value=\"ALTA\""));
+        assertTrue(modalAlta.contains("name=\"idListaAbertura\" value=\"" + lista + "\""));
+        assertTrue(modalAlta.contains("name=\"horarioSaida\" required"));
+        assertFalse(modalAlta.contains("disabled=\"disabled\""));
         mvc.perform(get("/agendamentos/carros/veiculos/{id}/modal-agendamento", id)
                         .param("data", data.toString()).header("HX-Request", "true"))
                 .andExpect(status().isOk())

@@ -110,6 +110,9 @@ class MotoristaPaginaTest {
                 .andExpect(content().string(containsString("data-bs-target=\"#novoMotoristaModal\"")))
                 .andExpect(content().string(containsString("data-bs-target=\"#detalhesMotorista-" + motorista + "\"")))
                 .andExpect(content().string(containsString("data-bs-target=\"#editarMotorista-" + motorista + "\"")))
+                .andExpect(content().string(containsString("input changed delay:350ms from:#filtroNome, change from:#filtroCategoria")))
+                .andExpect(content().string(containsString("hx-select=\"#resultadoMotoristas\"")))
+                .andExpect(content().string(not(containsString(">Buscar</button>"))))
                 .andExpect(content().string(not(containsString("<details"))))
                 .andReturn().getResponse().getContentAsString();
         assertTrue(html.indexOf("id=\"categoriasModal\"") < html.indexOf("id=\"categoriaNova\""));
@@ -128,6 +131,21 @@ class MotoristaPaginaTest {
         assertTrue(html.contains("value=\"Ana\""));
         assertTrue(html.contains("value=\"123\""));
         assertTrue(html.contains("value=\"" + categoria + "\" selected=\"selected\""));
+    }
+
+    @Test
+    void buscaAutomaticaMantemFiltrosEExibeResultadoAtualizado() throws Exception {
+        var categoria = UUID.randomUUID();
+        when(api.categorias()).thenReturn(List.of(new MotoristaApi.Categoria(categoria, "Noturno")));
+        when(api.buscar("Ana", categoria, true, 0)).thenReturn(new MotoristaApi.Pagina(
+                List.of(new MotoristaApi.Motorista(UUID.randomUUID(), "Ana", "123", categoria, "Noturno")), 1, 0));
+        mvc.perform(get("/motoristas").header("HX-Request", "true")
+                        .param("nome", "Ana").param("categoria", categoria.toString()).param("arquivados", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"resultadoMotoristas\"")))
+                .andExpect(content().string(containsString("Ana")))
+                .andExpect(content().string(containsString("Motoristas arquivados")));
+        verify(api).buscar("Ana", categoria, true, 0);
     }
 
     @Test

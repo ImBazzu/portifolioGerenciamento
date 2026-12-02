@@ -407,24 +407,12 @@ public final class AgendamentoPdfService {
                 }
                 documento.add(gridVeiculos);
 
-                // A folha de endereços vem imediatamente depois de todos os carros desta faixa.
-                PdfPTable tabelaBuscas = construirTabelaBuscasResidencia(
-                        veiculosDaFaixa, detalhes, estilos, numerosVeiculos);
-                if (tabelaBuscas != null) {
-                    documento.newPage();
-
-                    Paragraph tituloBuscas = new Paragraph(
-                            "BUSCAR NA RESIDÊNCIA — " + faixa.getRotulo(),
-                            estilos.getSecao());
-                    tituloBuscas.setSpacingAfter(8f);
-                    documento.add(tituloBuscas);
-                    documento.add(tabelaBuscas);
-                }
             }
             if (passageirosSemVeiculo != null && !passageirosSemVeiculo.isEmpty()) {
                 if (paginaAtual > 0) {
                     documento.newPage();
                 }
+
                 adicionarCabecalho(documento, titulo, "SECRETARIA MUNICIPAL  |  TRANSPORTE DE PASSAGEIROS", estilos);
                 adicionarLinhaDataOrigem(documento, data, estilos);
                 documento.add(construirTabelaSemVeiculo(passageirosSemVeiculo, detalhes, estilos));
@@ -441,6 +429,59 @@ public final class AgendamentoPdfService {
             throw e;
         }
     }
+    public static byte[] gerarBuscasResidencia(LocalDate data, List<VeiculoAbertoResponseDto> veiculos,
+            List<AgendamentoResponseDto> passageirosSemVeiculo, Map<UUID, PassageiroDetalheView> detalhes) {
+        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+        Document documento = new Document(PageSize.A4, 22, 22, 22, 34);
+        try {
+            EstilosPdf estilos = new EstilosPdf();
+            PdfWriter writer = PdfWriter.getInstance(documento, buffer);
+            writer.setPageEvent(new RodapePaginas(estilos.getBaseFont(), "Busca na residência"));
+            documento.open();
+            adicionarCabecalho(documento, "Busca na residência",
+                    "SECRETARIA MUNICIPAL  |  TRANSPORTE DE PASSAGEIROS", estilos);
+            adicionarLinhaDataOrigem(documento, data, estilos);
+            Map<UUID, Integer> numerosVeiculos = new HashMap<>();
+            for (int i = 0; i < veiculos.size(); i++) {
+                numerosVeiculos.put(veiculos.get(i).id(), i + 1);
+            }
+            boolean encontrou = false;
+            for (FaixaHorario faixa : FaixaHorario.values()) {
+                var veiculosDaFaixa = veiculos.stream().filter(v -> FaixaHorario.de(v) == faixa).toList();
+                PdfPTable tabela = construirTabelaBuscasResidencia(
+                        veiculosDaFaixa, List.of(), detalhes, estilos, numerosVeiculos);
+                if (tabela != null) {
+                    Paragraph titulo = new Paragraph("BUSCAR NA RESIDÊNCIA — " + faixa.getRotulo(), estilos.getSecao());
+                    titulo.setSpacingAfter(8f);
+                    documento.add(titulo);
+                    documento.add(tabela);
+                    encontrou = true;
+                }
+            }
+            PdfPTable pendentes = construirTabelaBuscasResidencia(
+                    List.of(), passageirosSemVeiculo, detalhes, estilos, numerosVeiculos);
+            if (pendentes != null) {
+                Paragraph titulo = new Paragraph("AGUARDANDO ATRIBUIÇÃO", estilos.getSecao());
+                titulo.setSpacingBefore(10f);
+                titulo.setSpacingAfter(8f);
+                documento.add(titulo);
+                documento.add(pendentes);
+                encontrou = true;
+            }
+            if (!encontrou) {
+                documento.add(new Paragraph("Nenhuma busca na residência nesta agenda.", estilos.getTextoNormal()));
+            }
+            documento.close();
+            return buffer.toByteArray();
+        } catch (DocumentException | IOException e) {
+            fecharDocumentoSeguro(documento);
+            throw new IllegalStateException("Não foi possível gerar o PDF de buscas na residência.", e);
+        } catch (RuntimeException e) {
+            fecharDocumentoSeguro(documento);
+            throw e;
+        }
+    }
+
     private static int calcularLinhasNecessarias(VeiculoAbertoResponseDto veiculo) {
         int qtdePassageiros = (veiculo.passageiros() != null) ? veiculo.passageiros().size() : 0;
         if (qtdePassageiros == 0) {
@@ -857,6 +898,7 @@ public final class AgendamentoPdfService {
      */
     private static PdfPTable construirTabelaBuscasResidencia(
             List<VeiculoAbertoResponseDto> veiculos,
+            List<AgendamentoResponseDto> passageirosSemVeiculo,
             Map<UUID, PassageiroDetalheView> detalhes,
             EstilosPdf estilos,
             Map<UUID, Integer> numerosVeiculos) throws DocumentException {
@@ -900,6 +942,20 @@ public final class AgendamentoPdfService {
             }
         }
 
+        for (AgendamentoResponseDto passageiro : passageirosSemVeiculo) {
+            if (!passageiro.buscarNaResidencia()) {
+                continue;
+            }
+            PassageiroDetalheView detalhe = detalheRelatorio(detalhes, passageiro);
+            String endereco = detalhe.endereco() == null || detalhe.endereco().isBlank()
+                    ? "ENDEREÇO NÃO INFORMADO" : detalhe.endereco();
+            adicionarCelulaFormatada(tabela, detalhe.nome() == null ? "" : detalhe.nome().toUpperCase(),
+                    estilos.getPassageiroNomeDestaque(), false, 8f);
+            adicionarCelulaFormatada(tabela, endereco, estilos.getTextoNormal(), false, 8f);
+            adicionarCelulaFormatada(tabela, "—", estilos.getTextoNormal(), false, 8f);
+            adicionarCelulaFormatada(tabela, "Aguardando atribuição", estilos.getTextoNormal(), false, 8f);
+            quantidade++;
+        }
         return quantidade == 0 ? null : tabela;
     }
 

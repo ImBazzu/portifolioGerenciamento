@@ -227,6 +227,25 @@ public class AgendamentoPdfController {
         }
     }
 
+    @GetMapping("/buscas-residencia")
+    public ResponseEntity<byte[]> pdfBuscasResidencia(@RequestParam LocalDate data) {
+        try {
+            var agenda = agendamentoApi.buscarDia(data);
+            var passageiros = Stream.concat(
+                    agenda.veiculos().stream().flatMap(v -> v.passageiros().stream()),
+                    agenda.passageirosPendentes().stream())
+                    .filter(AgendamentoResponseDto::buscarNaResidencia)
+                    .toList();
+            var opcoes = carregadorOpcoes.incluirDestinosHistoricos(carregadorOpcoes.carregar(), passageiros);
+            var detalhes = montadorDetalhes.montarPorAgendamento(passageiros, opcoes);
+            var pdf = AgendamentoPdfService.gerarBuscasResidencia(
+                    data, agenda.veiculos(), agenda.passageirosPendentes(), detalhes);
+            return pdfInline(pdf, "buscas-residencia-" + data + ".pdf");
+        } catch (RestClientResponseException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, mensagemErro.de(e), e);
+        }
+    }
+
     @GetMapping("/veiculos/{idVeiculo}")
     public ResponseEntity<byte[]> pdfVeiculo(@PathVariable UUID idVeiculo, @RequestParam LocalDate data) {
         try {

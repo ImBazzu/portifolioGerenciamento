@@ -38,17 +38,24 @@
                         <a class="btn btn-sm btn-outline-secondary" th:href="@{/motoristas(arquivados=${!arquivados})}"
                            th:text="${arquivados ? 'Ver ativos' : 'Ver arquivados'}"></a>
                     </div>
-                    <form method="get" th:action="@{/motoristas}" class="row g-2 mb-3">
+                    <div id="erroBuscaMotoristas" class="alert alert-danger" role="alert" hidden>Não foi possível buscar motoristas. Tente novamente.</div>
+                    <form method="get" th:action="@{/motoristas}" class="row g-2 mb-3"
+                          th:attr="hx-get=@{/motoristas}" hx-target="#resultadoMotoristas" hx-select="#resultadoMotoristas"
+                          hx-swap="outerHTML" hx-sync="this:replace"
+                          hx-trigger="submit, input changed delay:350ms from:#filtroNome, change from:#filtroCategoria"
+                          hx-on::before-request="document.getElementById('erroBuscaMotoristas').hidden = true"
+                          hx-on::response-error="document.getElementById('erroBuscaMotoristas').hidden = false"
+                          hx-on::send-error="document.getElementById('erroBuscaMotoristas').hidden = false">
                         <input type="hidden" name="arquivados" th:value="${arquivados}">
-                        <div class="col-md-5"><label for="filtroNome" class="form-label">Nome</label>
+                        <div class="col-md-6"><label for="filtroNome" class="form-label">Nome</label>
                             <input id="filtroNome" name="nome" th:value="${nome}" class="form-control"></div>
-                        <div class="col-md-5"><label for="filtroCategoria" class="form-label">Categoria</label>
+                        <div class="col-md-6"><label for="filtroCategoria" class="form-label">Categoria</label>
                             <select id="filtroCategoria" name="categoria" class="form-select">
                                 <option value="">Todas</option>
                                 <option th:each="c : ${categorias}" th:value="${c.id()}" th:text="${c.nome()}" th:selected="${c.id() == categoriaSelecionada}"></option>
                             </select></div>
-                        <div class="col-md-2 d-flex align-items-end"><button class="btn btn-outline-primary w-100">Buscar</button></div>
                     </form>
+                    <div id="resultadoMotoristas">
                     <div class="table-responsive">
                         <table class="table table-hover align-middle">
                             <thead class="table-light">
@@ -127,6 +134,7 @@
                         </div>
                     </div>
                     <th:block th:replace="~{fragmentos/paginacao-links :: paginacao(${resultado}, @{/motoristas(nome=${nome},categoria=${categoriaSelecionada},arquivados=${arquivados},pagina='')}, 'Páginas de motoristas')}"></th:block>
+                    </div>
                 </div>
             </section>
 

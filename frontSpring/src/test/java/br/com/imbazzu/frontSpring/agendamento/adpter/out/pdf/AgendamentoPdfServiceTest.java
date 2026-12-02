@@ -46,7 +46,7 @@ class AgendamentoPdfServiceTest {
     }
 
     @Test
-    void relatorioAgrupaNoturnoIncluiOnibusEEnderecoDeBusca() throws Exception {
+    void relatoriosSeparamVeiculosEBuscasInclusivePendentes() throws Exception {
         var pessoa = UUID.randomUUID();
         var passageiro = new AgendamentoResponseDto(UUID.randomUUID(), DATA, pessoa, UUID.randomUUID(),
                 UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), LocalTime.of(8, 0),
@@ -54,11 +54,16 @@ class AgendamentoPdfServiceTest {
         var semBusca = new AgendamentoResponseDto(UUID.randomUUID(), DATA, UUID.randomUUID(), UUID.randomUUID(),
                 UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), LocalTime.of(8, 0),
                 LocalTime.of(7, 0), false, 1, null, List.of());
+        var pendente = new AgendamentoResponseDto(UUID.randomUUID(), DATA, UUID.randomUUID(), UUID.randomUUID(),
+                UUID.randomUUID(), UUID.randomUUID(), null, LocalTime.of(8, 0),
+                LocalTime.of(7, 0), true, 0, null, List.of());
         var detalhes = Map.of(
                 passageiro.id(), new PassageiroDetalheView("Maria", "cpf", "123",
                         "Rua das Flores", "", "Salvador", "Hospital", 1, "", true),
                 semBusca.id(), new PassageiroDetalheView("João", "cpf", "123",
-                        "Rua Central", "", "Alagoinhas", "Hospital", 1, "", true));
+                        "Rua Central", "", "Alagoinhas", "Hospital", 1, "", true),
+                pendente.id(), new PassageiroDetalheView("Pedro", "cpf", "123",
+                        "Rua Pendente", "", "Cidade", "Hospital", 0, "", true));
         var onibus = veiculo("Ônibus", "Salvador", LocalTime.of(23, 0), 40, 4, List.of(passageiro, semBusca));
         var madrugada = veiculo("Carro", "Madrugada", LocalTime.of(5, 29), 4, 0, List.of());
         var manha = veiculo("Carro", "Manhã", LocalTime.of(5, 30), 4, 0, List.of());
@@ -68,8 +73,7 @@ class AgendamentoPdfServiceTest {
         try {
             var extrator = new PdfTextExtractor(reader);
             String primeira = extrator.getTextFromPage(1);
-            String busca = extrator.getTextFromPage(2);
-            String depois = extrator.getTextFromPage(3);
+            String depois = extrator.getTextFromPage(2);
             assertTrue(primeira.contains("ANTES DAS 05:30"), primeira);
             assertTrue(primeira.contains("SALVADOR"), primeira);
             assertTrue(primeira.contains("23:00"), primeira);
@@ -82,14 +86,32 @@ class AgendamentoPdfServiceTest {
             assertTrue(!primeira.contains("Passageiros: 1"), primeira);
             assertTrue(primeira.contains("Salvador"), primeira);
             assertTrue(primeira.contains("Alagoinhas"), primeira);
-            assertTrue(busca.contains("Maria") || busca.contains("MARIA"), busca);
-            assertTrue(busca.contains("Rua das Flores"), busca);
-            assertTrue(busca.contains("23:00"), busca);
-            assertTrue(busca.contains("Ônibus"), busca);
-            assertTrue(busca.contains("Ônibus 1"), busca);
-            assertTrue(!busca.contains("Rua Central"), busca);
+            assertTrue(!primeira.contains("ENDEREÇO PARA BUSCAR"), primeira);
             assertTrue(depois.contains("A PARTIR DAS 05:30"), depois);
             assertTrue(depois.contains("05:30"), depois);
+        } finally {
+            reader.close();
+        }
+        var leitorBuscas = new PdfReader(AgendamentoPdfService.gerarBuscasResidencia(DATA,
+                List.of(onibus, madrugada, manha), List.of(pendente, semBusca), detalhes));
+        try {
+            String busca = new PdfTextExtractor(leitorBuscas).getTextFromPage(1);
+            for (String esperado : List.of("MARIA", "Rua das Flores", "23:00", "Ônibus 1",
+                    "PEDRO", "Rua Pendente", "AGUARDANDO ATRIBUIÇÃO")) {
+                assertTrue(busca.contains(esperado), busca);
+            }
+            assertTrue(!busca.contains("Rua Central"), busca);
+        } finally {
+            leitorBuscas.close();
+        }
+    }
+
+    @Test
+    void relatorioDeBuscasVazioInformaAusenciaDePassageiros() throws Exception {
+        var reader = new PdfReader(AgendamentoPdfService.gerarBuscasResidencia(DATA, List.of(), List.of(), Map.of()));
+        try {
+            assertTrue(new PdfTextExtractor(reader).getTextFromPage(1)
+                    .contains("Nenhuma busca na residência nesta agenda."));
         } finally {
             reader.close();
         }

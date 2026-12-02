@@ -133,6 +133,12 @@ public class AgendamentoPaginaController {
         model.addAttribute("paginaCarros", true);
         model.addAttribute("data", dia);
         carregadorOpcoes.adicionarAoModel(model, opcoes);
+        model.addAttribute("listaEmergencia", opcoes.listas().stream()
+                .filter(lista -> "EMERGENCIA".equals(lista.finalidadeEspecial()))
+                .findFirst().orElse(null));
+        model.addAttribute("listaAlta", opcoes.listas().stream()
+                .filter(lista -> "ALTA".equals(lista.finalidadeEspecial()))
+                .findFirst().orElse(null));
 
         try {
             var agenda = agendamentoApi.buscarDia(dia);

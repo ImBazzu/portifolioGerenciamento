@@ -166,11 +166,6 @@ document.addEventListener('change', function (event) {
         return;
     }
 
-    if (input instanceof HTMLSelectElement && input.matches('[data-finalidade-abertura]')) {
-        atualizarCamposAberturaCarro(input);
-        return;
-    }
-
     if (input instanceof HTMLSelectElement && input.id === 'listaAgendamento') {
         atualizarOpcaoHorarioSaida();
         return;
@@ -212,43 +207,19 @@ function atualizarOpcaoHorarioSaida() {
         : 'Chegada desejada';
 }
 
-function atualizarCamposAberturaCarro(finalidade) {
-    const form = finalidade.form;
-    const horarioContainer = form?.querySelector('[data-finalidade-horario]');
-    const lista = form?.querySelector('[name="idListaAbertura"]');
-    const horario = form?.querySelector('[name="horarioSaida"]');
-    const status = form?.querySelector('[data-finalidade-lista-status]');
-    const botao = form?.querySelector('[data-abrir-carro]');
-    if (!form || !horarioContainer || !lista || !horario || !status || !botao) return;
-
-    const especial = finalidade.value === 'EMERGENCIA' || finalidade.value === 'ALTA';
-    horarioContainer.hidden = !especial;
-    horario.required = especial;
-    const correspondente = Array.from(form.querySelectorAll('[data-lista-finalidade]'))
-        .find(opcao => opcao.dataset.listaFinalidade === finalidade.value);
-    lista.value = especial && correspondente ? correspondente.dataset.listaId : '';
-    if (!especial) {
-        horario.value = '';
-    } else if (!horario.value) {
-        const agora = new Date();
-        horario.value = `${String(agora.getHours()).padStart(2, '0')}:${String(agora.getMinutes()).padStart(2, '0')}`;
-    }
-    const indisponivel = especial && !correspondente;
-    botao.disabled = form.dataset.carroDisponivel !== 'true' || indisponivel;
-    status.hidden = !indisponivel;
-    status.textContent = indisponivel
-        ? 'Lista do atendimento indisponível. Solicite a liberação ou reativação da lista correspondente.'
-        : '';
-}
+document.addEventListener('show.bs.modal', function (event) {
+    const horario = event.target.querySelector('[data-horario-abertura]');
+    if (!horario || horario.value) return;
+    const agora = new Date();
+    horario.value = `${String(agora.getHours()).padStart(2, '0')}:${String(agora.getMinutes()).padStart(2, '0')}`;
+});
 
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
         atualizarOpcaoHorarioSaida();
-        document.querySelectorAll('[data-finalidade-abertura]').forEach(atualizarCamposAberturaCarro);
     });
 } else {
     atualizarOpcaoHorarioSaida();
-    document.querySelectorAll('[data-finalidade-abertura]').forEach(atualizarCamposAberturaCarro);
 }
 
 document.addEventListener('input', function (event) {

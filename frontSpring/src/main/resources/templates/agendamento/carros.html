@@ -8,14 +8,16 @@
     <aside th:replace="~{layout/sidebar :: sidebar}"></aside>
 
     <main th:replace="~{layout/principal :: principal(~{::conteudo})}">
-        <div th:fragment="conteudo" class="app-page">
+        <div th:fragment="conteudo" class="app-page pagina-carros">
 
             <th:block th:replace="~{agendamento/carros/fragmentos/cabecalho :: cabecalho}"></th:block>
             <th:block th:replace="~{agendamento/carros/fragmentos/alertas :: alertas}"></th:block>
 
             <th:block th:if="${agenda != null}">
                 <th:block th:replace="~{agendamento/carros/fragmentos/resumo-agenda :: resumoAgenda}"></th:block>
-                <th:block th:replace="~{agendamento/carros/fragmentos/abrir-carro :: abrirCarro}"></th:block>
+                <th:block th:replace="~{agendamento/carros/fragmentos/abrir-carro :: abrirCarro('abrirCarroModal', 'Abrir carro', 'AJUSTE', null)}"></th:block>
+                <th:block th:replace="~{agendamento/carros/fragmentos/abrir-carro :: abrirCarro('abrirEmergenciaModal', 'Emergência', 'EMERGENCIA', ${listaEmergencia})}"></th:block>
+                <th:block th:replace="~{agendamento/carros/fragmentos/abrir-carro :: abrirCarro('abrirAltaModal', 'Alta', 'ALTA', ${listaAlta})}"></th:block>
                 <th:block th:replace="~{agendamento/carros/fragmentos/passageiros-pendentes :: passageirosPendentes}"></th:block>
                 <th:block th:replace="~{agendamento/fragmentos/passageiros-cancelados :: passageirosCancelados}"></th:block>
                 <th:block th:replace="~{agendamento/carros/fragmentos/modais-exclusao :: modaisExclusao}"></th:block>
@@ -29,6 +31,35 @@
                 </th:block>
                 <div id="modal-agendamento-carro"></div>
                 <div id="modal-motorista-carro"></div>
+                <div class="acoes-abrir-carro dropup">
+                    <button class="btn btn-primary shadow botao-acoes-carro" type="button"
+                            id="menuAberturaCarro" data-bs-toggle="dropdown" aria-expanded="false"
+                            aria-label="Opções para abrir carro"
+                            th:disabled="${carroQuatroLugares == null}">
+                        <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end menu-acoes-carro shadow" aria-labelledby="menuAberturaCarro">
+                        <span class="menu-acoes-titulo">Abrir atendimento</span>
+                        <button class="dropdown-item acao-carro" type="button" data-bs-toggle="modal"
+                                data-bs-target="#abrirCarroModal" data-finalidade-carro="AJUSTE"
+                                th:disabled="${carroQuatroLugares == null}">
+                            <span class="acao-carro-icone acao-carro-normal"><i class="bi bi-car-front" aria-hidden="true"></i></span>
+                            <span>Abrir carro</span>
+                        </button>
+                        <button class="dropdown-item acao-carro" type="button" data-bs-toggle="modal"
+                                data-bs-target="#abrirEmergenciaModal" data-finalidade-carro="EMERGENCIA"
+                                th:disabled="${carroQuatroLugares == null}">
+                            <span class="acao-carro-icone acao-carro-emergencia"><i class="bi bi-heart-pulse" aria-hidden="true"></i></span>
+                            <span>Emergência</span>
+                        </button>
+                        <button class="dropdown-item acao-carro" type="button" data-bs-toggle="modal"
+                                data-bs-target="#abrirAltaModal" data-finalidade-carro="ALTA"
+                                th:disabled="${carroQuatroLugares == null}">
+                            <span class="acao-carro-icone acao-carro-alta"><i class="bi bi-hospital" aria-hidden="true"></i></span>
+                            <span>Alta</span>
+                        </button>
+                    </div>
+                </div>
             </th:block>
 
         </div>

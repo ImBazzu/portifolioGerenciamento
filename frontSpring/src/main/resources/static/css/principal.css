@@ -75,6 +75,59 @@ html, body {
     overflow-x: hidden;
 }
 
+.acoes-abrir-carro {
+    position: fixed;
+    right: 1rem;
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    z-index: 1030;
+}
+
+.botao-acoes-carro {
+    display: grid;
+    place-items: center;
+    width: 3.75rem;
+    height: 3.75rem;
+    border-radius: 50%;
+    font-size: 1.5rem;
+}
+
+.menu-acoes-carro {
+    min-width: 14rem;
+    padding: 0.6rem;
+    border: 1px solid var(--app-border);
+    border-radius: 1rem;
+}
+
+.menu-acoes-titulo {
+    display: block;
+    padding: 0.4rem 0.6rem 0.5rem;
+    color: var(--app-text-muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.acao-carro {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0.6rem;
+    border-radius: 0.65rem;
+    font-weight: 600;
+}
+
+.acao-carro-icone {
+    display: grid;
+    place-items: center;
+    width: 2.3rem;
+    height: 2.3rem;
+    border-radius: 0.65rem;
+    font-size: 1.1rem;
+}
+
+.acao-carro-normal { background: #eafaf0; color: #087d2b; }
+.acao-carro-emergencia { background: #fdecec; color: #b42318; }
+.acao-carro-alta { background: #fff3d4; color: #855b00; }
+
 
 /* =========================================================
    HEADER MOBILE (Apenas visível em telas menores)
@@ -273,6 +326,10 @@ html, body {
     width: min(100%, 1600px);
     margin: 0 auto;
     padding: 0.25rem 0 1.5rem;
+}
+
+.app-page.pagina-carros {
+    padding-bottom: 9rem;
 }
 
 .app-page-header,

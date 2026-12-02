@@ -1,48 +1,40 @@
-<th:block xmlns:th="http://www.thymeleaf.org" th:fragment="abrirCarro">
-                <div class="modal fade" id="abrirCarroModal" tabindex="-1" aria-labelledby="abrirCarroTitulo" aria-hidden="true">
+<th:block xmlns:th="http://www.thymeleaf.org" th:fragment="abrirCarro(modalId, titulo, finalidade, listaEspecial)">
+                <div class="modal fade" th:id="${modalId}" tabindex="-1" th:attr="aria-labelledby=${modalId + '-titulo'}" aria-hidden="true">
                     <div class="modal-dialog">
                         <div class="modal-content border-0 shadow">
-                        <form method="post" th:action="@{/agendamentos/carros/veiculos}"
-                              th:attr="data-carro-disponivel=${carroQuatroLugares != null}">
+                        <form method="post" th:action="@{/agendamentos/carros/veiculos}">
                             <div class="modal-header">
-                                <h2 class="modal-title fs-5" id="abrirCarroTitulo">Abrir carro</h2>
+                                <h2 class="modal-title fs-5" th:id="${modalId + '-titulo'}" th:text="${titulo}"></h2>
                                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
                             </div>
                             <div class="modal-body">
-                            <p class="text-muted">Escolha o motivo. Para emergência e alta, informe a saída do veículo.</p>
+                            <p class="text-muted" th:if="${finalidade != 'AJUSTE'}">Informe a saída do veículo.</p>
                             <input type="hidden" name="data" th:value="${data}">
                             <input th:if="${carroQuatroLugares != null}" type="hidden" name="idTipoVeiculo"
                                    th:value="${carroQuatroLugares.id()}">
-                            <input type="hidden" name="idListaAbertura">
+                            <input th:if="${listaEspecial != null}" type="hidden" name="idListaAbertura" th:value="${listaEspecial.id()}">
+                            <input type="hidden" name="finalidadeAbertura" th:value="${finalidade}">
                             <div class="mb-3">
-                                <label class="form-label fw-semibold" for="capacidadePassageirosCarro">Assentos de passageiros com cinto</label>
-                                <select class="form-select" id="capacidadePassageirosCarro" name="capacidadePassageiros">
+                                <label class="form-label fw-semibold" th:for="${modalId + '-capacidade'}">Assentos de passageiros com cinto</label>
+                                <select class="form-select" th:id="${modalId + '-capacidade'}" name="capacidadePassageiros">
                                     <option value="4">4 passageiros</option>
                                     <option value="6">6 passageiros</option>
                                 </select>
                                 <div class="form-text">Não conte o motorista. A separação automática utiliza no máximo 4 lugares.</div>
                             </div>
-                            <span th:each="lista : ${listas}" th:if="${lista.finalidadeEspecial() != null}"
-                                  th:attr="data-lista-finalidade=${lista.finalidadeEspecial()},data-lista-id=${lista.id()}" hidden></span>
-                            <div class="mb-3">
-                                <label class="form-label fw-semibold" for="finalidadeAberturaCarro">Motivo da abertura</label>
-                                <select class="form-select" id="finalidadeAberturaCarro" name="finalidadeAbertura"
-                                        data-finalidade-abertura>
-                                    <option value="AJUSTE">Ajuste ou separação de passageiros</option>
-                                    <option value="EMERGENCIA">Emergência do postão</option>
-                                    <option value="ALTA">Alta hospitalar</option>
-                                </select>
+                            <div class="mb-3" th:if="${finalidade != 'AJUSTE'}">
+                                <label class="form-label fw-semibold" th:for="${modalId + '-horario'}">Saída do veículo</label>
+                                <input class="form-control" type="time" th:id="${modalId + '-horario'}"
+                                       name="horarioSaida" required data-horario-abertura>
                             </div>
-                            <div class="mb-3" data-finalidade-horario hidden>
-                                <label class="form-label fw-semibold" for="horarioSaidaCarro">Saída do veículo</label>
-                                <input class="form-control" type="time" id="horarioSaidaCarro" name="horarioSaida">
+                            <div class="text-danger" role="alert" th:if="${finalidade != 'AJUSTE' and listaEspecial == null}">
+                                Lista do atendimento indisponível. Solicite a liberação ou reativação da lista correspondente.
                             </div>
-                            <div class="text-danger" data-finalidade-lista-status role="alert" hidden></div>
                             </div>
                             <div class="modal-footer">
                                 <button class="btn btn-secondary" type="button" data-bs-dismiss="modal">Cancelar</button>
-                                <button class="btn btn-primary" type="submit" data-abrir-carro
-                                        th:disabled="${carroQuatroLugares == null}">
+                                <button class="btn btn-primary" type="submit"
+                                        th:disabled="${carroQuatroLugares == null or (finalidade != 'AJUSTE' and listaEspecial == null)}">
                                     <i class="bi bi-plus-lg me-1"></i>Abrir carro
                                 </button>
                             </div>
