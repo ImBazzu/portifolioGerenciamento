@@ -111,10 +111,10 @@ class RelatorioJpaIntegrationTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.resumo.veiculos").value(1))
                 .andExpect(jsonPath("$.resumo.cidades").value(2))
                 .andExpect(jsonPath("$.porMotorista.content[0].cidades").value(2))
-                .andExpect(jsonPath("$.cidades.content[0].nome").value("Cidade A"))
+                .andExpect(jsonPath("$.cidades.content.length()").value(1))
+                .andExpect(jsonPath("$.cidades.content[0].tipo").value("Van operacional"))
+                .andExpect(jsonPath("$.cidades.content[0].cidades").value("Cidade A-SP / Cidade B-SP"))
                 .andExpect(jsonPath("$.cidades.content[0].veiculos").value(1))
-                .andExpect(jsonPath("$.cidades.content[1].nome").value("Cidade B"))
-                .andExpect(jsonPath("$.cidades.content[1].veiculos").value(1))
                 .andExpect(jsonPath("$.resumo.passageiros").value(2))
                 .andExpect(jsonPath("$.veiculos.content[0].saida").value("07:00:00"))
                 .andExpect(jsonPath("$.veiculos.content[0].passageiros.length()").value(2));
@@ -132,8 +132,9 @@ class RelatorioJpaIntegrationTest {
                 + "FROM agendamentos WHERE id=UNHEX('00000000000000000000000000000041')");
         mvc.perform(get(base + "/motoristas").contextPath("/api").param("motorista", motorista))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.resumo.cidades").value(2))
-                .andExpect(jsonPath("$.cidades.content[0].veiculos").value(1))
-                .andExpect(jsonPath("$.cidades.content[1].veiculos").value(1));
+                .andExpect(jsonPath("$.cidades.content.length()").value(1))
+                .andExpect(jsonPath("$.cidades.content[0].cidades").value("Cidade A-SP / Cidade B-SP"))
+                .andExpect(jsonPath("$.cidades.content[0].veiculos").value(1));
     }
 
     @Test

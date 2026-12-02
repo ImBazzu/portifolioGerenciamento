@@ -29,7 +29,7 @@
                         <option value="">Todas</option>
                         <option th:each="c : ${categorias}" th:value="${c.id()}" th:text="${c.nome()}" th:selected="${c.id() == categoriaSelecionada}"></option>
                     </select></div>
-                <div class="col-md-2 d-flex align-items-end"><button class="btn btn-primary w-100">Buscar</button></div>
+                <div th:unless="${modalMotorista == true}" class="col-md-2 d-flex align-items-end"><button class="btn btn-primary w-100">Buscar</button></div>
             </form>
             <p th:if="${#lists.isEmpty(resultado.content())}" class="alert alert-info">Nenhum motorista encontrado.</p>
             <div th:each="m : ${resultado.content()}" class="card mb-2">

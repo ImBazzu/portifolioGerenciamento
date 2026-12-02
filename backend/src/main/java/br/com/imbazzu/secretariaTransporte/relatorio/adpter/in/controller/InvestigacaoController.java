@@ -50,7 +50,7 @@ public class InvestigacaoController {
     public record PessoaDetalhe(Pessoa pessoa, Pagina<Agendamento> agendamentos) {}
     public record Motorista(UUID id, String nome, String categoria, long veiculos, long passageiros, long cidades) {}
     public record Resumo(long motoristas, long veiculos, long passageiros, long cidades) {}
-    public record Cidade(UUID id, String nome, String estado, long veiculos) {}
+    public record Cidade(String tipo, String cidades, long veiculos) {}
     public record Passageiro(String nome, String cidade, String destino, LocalTime chegada, int acompanhantes) {}
     public record Veiculo(UUID id, LocalDate data, String motorista, String categoria, String tipo,
             String identificacao, LocalTime saida, boolean saidaCalculada, List<Passageiro> passageiros) {}
@@ -98,8 +98,8 @@ public class InvestigacaoController {
         var motoristas = repositorio.resumoMotoristas(nome, motorista, categoria, inicio, fim, cidade, destino, pagina(resumoPagina));
         var veiculos = repositorio.veiculos(nome, motorista, categoria, inicio, fim, cidade, destino, pagina(pagina));
         var cidades = motorista == null ? null : Pagina.de(
-                repositorio.cidadesMotorista(nome, motorista, categoria, inicio, fim, cidade, destino, pagina(cidadePagina)),
-                c -> new Cidade(c.getId(), c.getNome(), c.getEstado().name(), c.getVeiculos()));
+                repositorio.rotasCidadesMotorista(nome, motorista, categoria, inicio, fim, cidade, destino, pagina(cidadePagina)),
+                c -> new Cidade(c.getTipo(), c.getCidades(), c.getVeiculos()));
         var ids = veiculos.getContent().stream().map(InvestigacaoRepository.Veiculo::getId).toList();
         Map<UUID, List<InvestigacaoRepository.Passageiro>> passageiros = ids.isEmpty() ? Map.of()
                 : repositorio.passageiros(ids).stream().collect(Collectors.groupingBy(InvestigacaoRepository.Passageiro::getVeiculoId));

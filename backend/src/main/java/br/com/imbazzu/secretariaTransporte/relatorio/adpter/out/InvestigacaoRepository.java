@@ -12,7 +12,6 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import br.com.imbazzu.secretariaTransporte.agendamento.adpter.out.entidadeJpa.AgendamentoJpa;
-import br.com.imbazzu.secretariaTransporte.localidades.core.domain.CidadeEstadoEnum;
 
 public interface InvestigacaoRepository extends JpaRepository<AgendamentoJpa, UUID> {
     interface Pessoa {
@@ -56,10 +55,9 @@ public interface InvestigacaoRepository extends JpaRepository<AgendamentoJpa, UU
         long getCidades();
     }
 
-    interface CidadeResumo {
-        UUID getId();
-        String getNome();
-        CidadeEstadoEnum getEstado();
+    interface RotaCidadeResumo {
+        String getTipo();
+        String getCidades();
         long getVeiculos();
     }
 
@@ -196,21 +194,51 @@ public interface InvestigacaoRepository extends JpaRepository<AgendamentoJpa, UU
             @Param("inicio") LocalDate inicio, @Param("fim") LocalDate fim,
             @Param("cidade") String cidade, @Param("destino") String destino, Pageable pageable);
 
+    String ROTAS_CIDADES_SUBQUERY = """
+            SELECT v.id AS veiculo_id, v.nome_tipo_veiculo AS tipo,
+                   GROUP_CONCAT(DISTINCT CONCAT(c.nome, '-', c.estado)
+                                ORDER BY c.nome, c.estado SEPARATOR ' / ') AS cidades
+            FROM veiculos_agendamento v
+            JOIN motoristas m ON m.id = v.motorista_id
+            JOIN categorias_motorista cat ON cat.id = m.categoria_id
+            JOIN agendamentos a ON a.veiculo_agendamento_id = v.id
+            JOIN destinos d ON d.id = a.destino_id
+            JOIN cidades c ON c.id = d.cidade_id
+            WHERE LOWER(m.nome) LIKE LOWER(CONCAT('%', :nome, '%'))
+              AND (:motorista IS NULL OR m.id = :motorista)
+              AND LOWER(cat.nome) LIKE LOWER(CONCAT('%', :categoria, '%'))
+              AND (:inicio IS NULL OR v.data >= :inicio)
+              AND (:fim IS NULL OR v.data <= :fim)
+              AND ((:cidade = '' AND :destino = '') OR EXISTS (
+                  SELECT ag.id FROM agendamentos ag
+                  JOIN destinos fd ON fd.id = ag.destino_id
+                  JOIN cidades fc ON fc.id = fd.cidade_id
+                  WHERE ag.veiculo_agendamento_id = v.id
+                    AND LOWER(fc.nome) LIKE LOWER(CONCAT('%', :cidade, '%'))
+                    AND LOWER(fd.nome) LIKE LOWER(CONCAT('%', :destino, '%'))
+              ))
+            GROUP BY v.id, v.nome_tipo_veiculo
+            """;
+
     @Query(value = """
-            SELECT cidade.id AS id, cidade.nome AS nome, cidade.estado AS estado, COUNT(DISTINCT v.id) AS veiculos
-            FROM VeiculoAgendaJpa v JOIN MotoristaJpa m ON m.id = v.idMotorista
-            JOIN m.categoria cat JOIN AgendamentoJpa a ON a.idVeiculoAberto = v.id
-            JOIN DestinoJpa destino ON destino.id = a.idDestino
-            JOIN CidadeJpa cidade ON cidade.id = destino.cidadeId
-            """ + MOTORISTA_WHERE + " GROUP BY cidade.id, cidade.nome, cidade.estado ORDER BY cidade.nome, cidade.id",
+            SELECT rotas.tipo AS tipo, rotas.cidades AS cidades, COUNT(*) AS veiculos
+            FROM (
+            """ + ROTAS_CIDADES_SUBQUERY + """
+            ) rotas
+            GROUP BY rotas.tipo, rotas.cidades
+            ORDER BY rotas.tipo, rotas.cidades
+            """,
             countQuery = """
-            SELECT COUNT(DISTINCT cidade.id)
-            FROM VeiculoAgendaJpa v JOIN MotoristaJpa m ON m.id = v.idMotorista
-            JOIN m.categoria cat JOIN AgendamentoJpa a ON a.idVeiculoAberto = v.id
-            JOIN DestinoJpa destino ON destino.id = a.idDestino
-            JOIN CidadeJpa cidade ON cidade.id = destino.cidadeId
-            """ + MOTORISTA_WHERE)
-    Page<CidadeResumo> cidadesMotorista(@Param("nome") String nome, @Param("motorista") UUID motorista,
+            SELECT COUNT(*) FROM (
+                SELECT rotas.tipo, rotas.cidades
+                FROM (
+            """ + ROTAS_CIDADES_SUBQUERY + """
+                ) rotas
+                GROUP BY rotas.tipo, rotas.cidades
+            ) grupos
+            """,
+            nativeQuery = true)
+    Page<RotaCidadeResumo> rotasCidadesMotorista(@Param("nome") String nome, @Param("motorista") UUID motorista,
             @Param("categoria") String categoria, @Param("inicio") LocalDate inicio, @Param("fim") LocalDate fim,
             @Param("cidade") String cidade, @Param("destino") String destino, Pageable pageable);
 

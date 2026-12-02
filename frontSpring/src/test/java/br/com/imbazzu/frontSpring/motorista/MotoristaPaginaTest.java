@@ -69,6 +69,7 @@ class MotoristaPaginaTest {
                     .andExpect(status().isOk())
                     .andExpect(content().string(containsString("id=\"selecionarMotoristaModal\"")))
                     .andExpect(content().string(containsString("input changed delay:350ms from:#nomeBusca")))
+                    .andExpect(content().string(not(containsString(">Buscar</button>"))))
                     .andExpect(content().string(containsString("carros=" + carros + "&amp;nome=Ana&amp;categoria=" + categoria + "&amp;pagina=1")))
                     .andExpect(content().string(containsString("hx-post=\"/motoristas/selecionar/" + veiculo + "\"")));
             mvc.perform(get("/motoristas/selecionar/{id}", veiculo)

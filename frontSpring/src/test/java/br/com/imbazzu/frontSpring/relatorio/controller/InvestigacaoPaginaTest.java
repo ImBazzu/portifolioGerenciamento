@@ -81,8 +81,8 @@ class InvestigacaoPaginaTest {
         var id = UUID.randomUUID();
         var filtro = new InvestigacaoApi.Filtros(null, null, "", "");
         var cidades = new InvestigacaoApi.Pagina<>(List.of(
-                new InvestigacaoApi.Cidade(UUID.randomUUID(), "Aracaju", "SE", 1),
-                new InvestigacaoApi.Cidade(UUID.randomUUID(), "Itabaiana", "SE", 1)), 2, 1, 0);
+                new InvestigacaoApi.Cidade("Carro", "Aracaju-SE", 2),
+                new InvestigacaoApi.Cidade("Ônibus", "Aracaju-SE / Itabaiana-SE", 1)), 2, 1, 0);
         var resultado = new InvestigacaoApi.Motoristas(new InvestigacaoApi.Resumo(1, 1, 3, 2),
                 new InvestigacaoApi.Pagina<>(List.of(), 0, 0, 0),
                 new InvestigacaoApi.Pagina<>(List.of(), 0, 0, 0), cidades);
@@ -90,8 +90,9 @@ class InvestigacaoPaginaTest {
         mvc.perform(get("/relatorios/investigacao/motoristas").param("motorista", id.toString()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("<strong>2</strong> cidades distintas")))
-                .andExpect(content().string(containsString("Aracaju / SE")))
-                .andExpect(content().string(containsString("Itabaiana / SE")));
+                .andExpect(content().string(containsString("<th>Veículo</th><th>Cidade</th><th>Qtd</th>")))
+                .andExpect(content().string(containsString("Aracaju-SE / Itabaiana-SE")))
+                .andExpect(content().string(containsString("Ônibus")));
     }
 
     @Test

@@ -62,11 +62,11 @@
                 </div></section>
                 <section th:if="${resultado.cidades() != null}" class="card shadow-sm mb-3"><div class="card-body">
                     <h2 class="h5">Cidades do motorista</h2>
-                    <p class="text-muted small">Cada veículo é contado uma vez em cada cidade com passageiro atribuído, mesmo que haja vários passageiros para a mesma cidade.</p>
+                    <p class="text-muted small">Cada veículo é contado uma vez por combinação de tipo de veículo e cidades com passageiros atribuídos.</p>
                     <p th:if="${#lists.isEmpty(resultado.cidades().content())}">Nenhuma cidade encontrada para os filtros.</p>
                     <div class="table-responsive" th:unless="${#lists.isEmpty(resultado.cidades().content())}"><table class="table table-striped">
-                        <thead><tr><th>Cidade</th><th>Veículos atribuídos</th></tr></thead>
-                        <tbody><tr th:each="c : ${resultado.cidades().content()}"><td th:text="${c.nome() + ' / ' + c.estado()}"></td><td th:text="${c.veiculos()}"></td></tr></tbody>
+                        <thead><tr><th>Veículo</th><th>Cidade</th><th>Qtd</th></tr></thead>
+                        <tbody><tr th:each="c : ${resultado.cidades().content()}"><td th:text="${c.tipo()}"></td><td th:text="${c.cidades()}"></td><td th:text="${c.veiculos()}"></td></tr></tbody>
                     </table></div>
                     <th:block th:replace="~{fragmentos/paginacao-links :: paginacao(${resultado.cidades()}, @{/relatorios/investigacao/motoristas(nome=${nome},motorista=${motoristaId},categoria=${categoria},inicio=${inicio},fim=${fim},cidade=${cidade},destino=${destino},pagina=${resultado.veiculos().number()},resumoPagina=${resultado.porMotorista().number()},cidadePagina='')}, 'Páginas de cidades')}"></th:block>
                 </div></section>
