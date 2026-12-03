@@ -167,7 +167,8 @@ public class PessoaController {
         }
         
         try {
-            UUID id = application.salvar(pessoa);
+            var pessoaNormalizada = pessoa.comDocumentosNormalizados();
+            UUID id = application.salvar(pessoaNormalizada);
             var eventos = contextoAgendamento
                     ? Map.of(
                             "atualizar-pessoas", Map.of(),
@@ -175,8 +176,8 @@ public class PessoaController {
                                     "id", id,
                                     "nome", pessoa.nome(),
                                     "especificacaoId", pessoa.especificacaoId(),
-                                    "cpf", pessoa.cpf() == null ? "" : pessoa.cpf(),
-                                    "telefone", pessoa.telefone(),
+                                    "cpf", pessoaNormalizada.cpf(),
+                                    "telefone", pessoaNormalizada.telefone(),
                                     "especificacao", termoEspecificacao,
                                     "residencia", pessoa.buscarNaResidencia()))
                     : Map.of("atualizar-pessoas", Map.of());
@@ -211,7 +212,7 @@ public class PessoaController {
         }
         
         try {
-            application.editar(id, pessoa);
+            application.editar(id, pessoa.comDocumentosNormalizados());
             response.setHeader(contextoAgendamento ? "HX-Refresh" : "HX-Trigger-After-Settle",
                     contextoAgendamento ? "true" : "atualizar-pessoas");
             return "layout/vazio :: vazio";

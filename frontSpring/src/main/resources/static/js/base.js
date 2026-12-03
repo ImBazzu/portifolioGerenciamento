@@ -59,6 +59,59 @@ if (document.readyState === 'loading') {
     initSidebarMenu();
 }
 
+function formatarDocumentoPessoa(input, cursor = input.selectionStart) {
+    const digitosAntesCursor = input.value.slice(0, cursor).replace(/\D/g, '').length;
+    const digitos = input.value.replace(/\D/g, '').slice(0, 11);
+    if (input.dataset.mascaraPessoa === 'cpf') {
+        input.value = digitos.slice(0, 3)
+            + (digitos.length > 3 ? '.' + digitos.slice(3, 6) : '')
+            + (digitos.length > 6 ? '.' + digitos.slice(6, 9) : '')
+            + (digitos.length > 9 ? '-' + digitos.slice(9) : '');
+    } else {
+        input.value = digitos ? '(' + digitos.slice(0, 2)
+            + (digitos.length > 2 ? ') ' + digitos.slice(2, 3) : '')
+            + (digitos.length > 3 ? ' ' + digitos.slice(3, 7) : '')
+            + (digitos.length > 7 ? '-' + digitos.slice(7) : '') : '';
+    }
+
+    let posicao = 0;
+    let contagem = 0;
+    while (posicao < input.value.length && contagem < digitosAntesCursor) {
+        if (/\d/.test(input.value[posicao])) contagem++;
+        posicao++;
+    }
+    input.setSelectionRange(posicao, posicao);
+}
+
+document.addEventListener('input', function (event) {
+    const input = event.target;
+    if (input instanceof HTMLInputElement && input.matches('[data-mascara-pessoa]')) {
+        formatarDocumentoPessoa(input);
+    }
+});
+
+document.addEventListener('beforeinput', function (event) {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || !input.matches('[data-mascara-pessoa]')
+            || input.selectionStart !== input.selectionEnd) return;
+
+    const cursor = input.selectionStart;
+    const retroceder = event.inputType === 'deleteContentBackward';
+    const avancar = event.inputType === 'deleteContentForward';
+    const vizinho = retroceder ? cursor - 1 : cursor;
+    if ((!retroceder && !avancar) || vizinho < 0 || vizinho >= input.value.length
+            || /\d/.test(input.value[vizinho])) return;
+
+    let indice = vizinho;
+    while (indice >= 0 && indice < input.value.length && !/\d/.test(input.value[indice])) {
+        indice += retroceder ? -1 : 1;
+    }
+    if (indice < 0 || indice >= input.value.length) return;
+    event.preventDefault();
+    input.value = input.value.slice(0, indice) + input.value.slice(indice + 1);
+    formatarDocumentoPessoa(input, retroceder ? indice : cursor);
+});
+
 // Fechamento automático de modais em requisições HTMX
 document.body.addEventListener('htmx:afterSwap', function (evt) {
     if (evt.detail.target.id === 'especificacaoResultados') {
@@ -76,6 +129,9 @@ document.body.addEventListener('htmx:afterSwap', function (evt) {
     }
 
     if (evt.detail.target.id === 'modal') {
+        evt.detail.target.querySelectorAll('[data-mascara-pessoa]').forEach(input => {
+            formatarDocumentoPessoa(input, input.value.length);
+        });
         document.querySelectorAll('[data-lista-regras]').forEach(container => {
             atualizarTitulosRegras(container, container.dataset.listaRegras);
         });

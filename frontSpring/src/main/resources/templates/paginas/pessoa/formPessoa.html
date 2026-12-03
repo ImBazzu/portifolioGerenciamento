@@ -21,7 +21,8 @@
                         <label for="cpf" class="form-label fw-bold">CPF</label>
                         <input id="cpf" type="text" th:field="*{cpf}" class="form-control"
                                th:classappend="${#fields.hasErrors('cpf')} ? 'is-invalid'"
-                               inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" required>
+                               data-mascara-pessoa="cpf" inputmode="numeric" autocomplete="off"
+                               placeholder="000.000.000-00" required>
                         <div class="invalid-feedback" th:if="${#fields.hasErrors('cpf')}"
                              th:errors="*{cpf}"></div>
                     </div>
@@ -29,7 +30,8 @@
                         <label for="telefone" class="form-label fw-bold">Telefone</label>
                         <input id="telefone" type="tel" th:field="*{telefone}" class="form-control"
                                th:classappend="${#fields.hasErrors('telefone')} ? 'is-invalid'"
-                               autocomplete="tel" placeholder="(00) 00000-0000" required>
+                               data-mascara-pessoa="telefone" inputmode="numeric"
+                               autocomplete="tel" placeholder="(00) 0 0000-0000" required>
                         <div class="invalid-feedback" th:if="${#fields.hasErrors('telefone')}"
                              th:errors="*{telefone}"></div>
                     </div>

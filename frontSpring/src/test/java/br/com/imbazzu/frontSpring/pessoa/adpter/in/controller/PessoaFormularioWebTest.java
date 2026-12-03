@@ -65,6 +65,7 @@ import br.com.imbazzu.frontSpring.especificacao.core.porta.in.EspecificacaoAppli
 import static org.hamcrest.Matchers.not;
 import br.com.imbazzu.frontSpring.pessoa.core.dto.PessoaRequestDto;
 import br.com.imbazzu.frontSpring.pessoa.core.dto.PessoaResponseDto;
+import br.com.imbazzu.frontSpring.pessoa.core.excecoes.PessoaDuplicadaException;
 import br.com.imbazzu.frontSpring.pessoa.core.porta.in.PessoaApplicationPorta;
 import br.com.imbazzu.frontSpring.lista.core.porta.in.ListaApplicationPorta;
 import br.com.imbazzu.frontSpring.lista.core.dto.ListaResponseDto;
@@ -694,6 +695,53 @@ class PessoaFormularioWebTest {
                 .andExpect(header().string("HX-Trigger-After-Settle", containsString("\"telefone\":\"11987654321\"")))
                 .andExpect(header().string("HX-Trigger-After-Settle", containsString("\"especificacao\":\"Padrão (Alta)\"")))
                 .andExpect(header().string("HX-Trigger-After-Settle", containsString("\"residencia\":true")));
+    }
+
+    @Test
+    void mostraErrosNosCamposAoCadastrarEEditar() throws Exception {
+        for (var requisicao : List.of(post("/pessoas"), put("/pessoas/{id}", PESSOA_ID))) {
+            mvc.perform(requisicao.header("HX-Request", "true")
+                            .param("nome", "Ana Souza").param("especificacaoId", ESPECIFICACAO_ID.toString())
+                            .param("termoEspecificacao", "Padrão (Alta)")
+                            .param("_buscarNaResidencia", "on")
+                            .param("cpf", "529.982.247-24").param("telefone", "123")
+                            .param("endereco", "curto").param("observacao", "abc"))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(matchesPattern("(?s).*id=\"cpf\"[^>]*is-invalid[^>]*>\\s*<div class=\"invalid-feedback\"[^>]*>CPF inválido</div>.*")))
+                    .andExpect(content().string(containsString("Formato de telefone inválido")))
+                    .andExpect(content().string(containsString("Endereço deve possuir pelo menos 10 caracteres")))
+                    .andExpect(content().string(containsString("Observação deve possuir pelo menos 5 caracteres")))
+                    .andExpect(content().string(containsString("Padrão (Alta)")));
+        }
+        verify(pessoas, never()).salvar(any());
+        verify(pessoas, never()).editar(any(), any());
+    }
+
+    @Test
+    void enviaDocumentosSemMascaraNoCadastroEEdicao() throws Exception {
+        var dto = new PessoaRequestDto("Ana Souza", "", ESPECIFICACAO_ID, "", "52998224725", "11987654321", false);
+        when(pessoas.salvar(dto)).thenReturn(PESSOA_ID);
+        for (var requisicao : List.of(post("/pessoas"), put("/pessoas/{id}", PESSOA_ID))) {
+            mvc.perform(requisicao.header("HX-Request", "true")
+                            .param("contextoAgendamento", "true").param("nome", dto.nome())
+                            .param("especificacaoId", ESPECIFICACAO_ID.toString())
+                            .param("observacao", "").param("endereco", "").param("_buscarNaResidencia", "on")
+                            .param("cpf", "529.982.247-25").param("telefone", "(11) 9 8765-4321"))
+                    .andExpect(status().isOk());
+        }
+        verify(pessoas).salvar(dto);
+        verify(pessoas).editar(PESSOA_ID, dto);
+    }
+
+    @Test
+    void cpfDuplicadoContinuaAparecendoNoCampo() throws Exception {
+        when(pessoas.salvar(any())).thenThrow(new PessoaDuplicadaException());
+        mvc.perform(post("/pessoas").header("HX-Request", "true")
+                        .param("nome", "Ana Souza").param("especificacaoId", ESPECIFICACAO_ID.toString())
+                        .param("cpf", "529.982.247-25").param("telefone", "(11) 9 8765-4321")
+                        .param("_buscarNaResidencia", "on"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(matchesPattern("(?s).*id=\"cpf\"[^>]*is-invalid[^>]*>\\s*<div class=\"invalid-feedback\"[^>]*>Já existe uma pessoa cadastrada com este CPF\\.</div>.*")));
     }
 
     @Test
