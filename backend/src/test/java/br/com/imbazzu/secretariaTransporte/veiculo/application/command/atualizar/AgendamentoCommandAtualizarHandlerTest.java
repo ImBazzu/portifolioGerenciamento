@@ -323,6 +323,69 @@ class AgendamentoCommandAtualizarHandlerTest {
     }
 
     @Test
+    void reduzAcompanhantesDeEncaixeComHorarioDiferenteDosDemaisOcupantes() {
+        prepararConsultas(4);
+        var veiculo = new VeiculoAberto(UUID.randomUUID(), atual.getData(), tipoId, "Carro", 4,
+                "Carro 1", null, true);
+        atual.atribuirVeiculo(veiculo.id());
+        var outro = Agendamento.criar(atual.getData(), UUID.randomUUID(), UUID.randomUUID(),
+                UUID.randomUUID(), tipoId, destinoId, Duration.ZERO, Duration.ZERO,
+                LocalTime.of(9, 0), false, 0);
+        outro.atribuirVeiculo(veiculo.id());
+        when(consultas.listarVeiculos(atual.getData())).thenReturn(List.of(veiculo));
+        when(consultas.listarAgendamentos(atual.getData())).thenReturn(List.of(atual, outro));
+        when(consultas.buscarDestino(destinoId))
+                .thenReturn(new DestinoAgendaDados(UUID.randomUUID(), Duration.ofMinutes(30), true));
+
+        handler.handler(new AgendamentoCommandAtualizar(atual.getId(), tipoId, destinoId,
+                atual.getHorarioChegada(), true, 1, veiculo.id()));
+
+        var captor = ArgumentCaptor.forClass(Agendamento.class);
+        verify(comandos).salvar(captor.capture());
+        assertEquals(1, captor.getValue().getAcompanhantes());
+        assertEquals(veiculo.id(), captor.getValue().getIdVeiculoAberto());
+        assertEquals(atual.getTempoViagem(), captor.getValue().getTempoViagem());
+    }
+
+    @Test
+    void continuaValidandoHorariosQuandoHorarioDoPassageiroMuda() {
+        prepararConsultas(4);
+        var veiculo = new VeiculoAberto(UUID.randomUUID(), atual.getData(), tipoId, "Carro", 4,
+                "Carro 1", null, true);
+        atual.atribuirVeiculo(veiculo.id());
+        var outro = Agendamento.criar(atual.getData(), UUID.randomUUID(), atual.getIdLista(),
+                UUID.randomUUID(), tipoId, destinoId, Duration.ZERO, Duration.ZERO,
+                LocalTime.of(9, 0), false, 0);
+        outro.atribuirVeiculo(veiculo.id());
+        when(consultas.listarVeiculos(atual.getData())).thenReturn(List.of(veiculo));
+        when(consultas.listarAgendamentos(atual.getData())).thenReturn(List.of(atual, outro));
+
+        assertThrows(OperacaoNaoPermitidaException.class, () -> handler.handler(
+                new AgendamentoCommandAtualizar(atual.getId(), tipoId, destinoId,
+                        LocalTime.of(11, 0), true, 1, veiculo.id())));
+        verify(comandos, never()).salvar(any(Agendamento.class));
+    }
+
+    @Test
+    void continuaValidandoHorariosAoTrocarDeVeiculo() {
+        prepararConsultas(4);
+        atual.atribuirVeiculo(UUID.randomUUID());
+        var destino = new VeiculoAberto(UUID.randomUUID(), atual.getData(), tipoId, "Carro", 4,
+                "Carro 2", null, true);
+        var outro = Agendamento.criar(atual.getData(), UUID.randomUUID(), atual.getIdLista(),
+                UUID.randomUUID(), tipoId, destinoId, Duration.ZERO, Duration.ZERO,
+                LocalTime.of(9, 0), false, 0);
+        outro.atribuirVeiculo(destino.id());
+        when(consultas.listarVeiculos(atual.getData())).thenReturn(List.of(destino));
+        when(consultas.listarAgendamentos(atual.getData())).thenReturn(List.of(atual, outro));
+
+        assertThrows(OperacaoNaoPermitidaException.class, () -> handler.handler(
+                new AgendamentoCommandAtualizar(atual.getId(), tipoId, destinoId,
+                        atual.getHorarioChegada(), true, 1, destino.id())));
+        verify(comandos, never()).salvar(any(Agendamento.class));
+    }
+
+    @Test
     void mantemQuantidadeAnteriorMesmoSePrioridadeFoiReduzida() {
         prepararConsultas(3);
         when(consultas.buscarPessoa(atual.getIdPessoa()))

@@ -1,6 +1,7 @@
 package br.com.imbazzu.secretariaTransporte.veiculo.application.command.atualizar;
 
 import java.util.HashMap;
+import java.util.Objects;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -53,6 +54,11 @@ public class AgendamentoCommandAtualizarHandler {
         }
 
         boolean tipoCarro = VeiculoAberto.tipoCalculaHorarioSaida(tipo.nome());
+        boolean manterHorarioDoVeiculo = atual.getIdVeiculoAberto() != null
+                && Objects.equals(atual.getIdVeiculoAberto(), command.idVeiculo())
+                && atual.getIdTipoVeiculo().equals(command.idTipoVeiculo())
+                && atual.getIdDestino().equals(command.idDestino())
+                && atual.getHorarioChegada().equals(command.horarioChegada());
         var idRegra = atual.getIdRegraCadastro();
         var tolerancia = atual.getToleranciaSeparacao();
         if (!command.idTipoVeiculo().equals(atual.getIdTipoVeiculo())) {
@@ -80,7 +86,7 @@ public class AgendamentoCommandAtualizarHandler {
                 idRegra,
                 tipo.id(),
                 command.idDestino(),
-                destino.tempoViagem(),
+                manterHorarioDoVeiculo ? atual.getTempoViagem() : destino.tempoViagem(),
                 tolerancia,
                 command.horarioChegada(),
                 command.buscarNaResidencia(),
@@ -97,7 +103,7 @@ public class AgendamentoCommandAtualizarHandler {
                         || !veiculo.idTipoVeiculo().equals(tipo.id())) {
                     throw new DadosInvalidosException("Selecione um carro compatível com o tipo escolhido");
                 }
-                validarCompatibilidade(atual, atualizado, veiculo, tolerancia);
+                validarCompatibilidade(atual, atualizado, veiculo, tolerancia, manterHorarioDoVeiculo);
                 atualizado.atribuirVeiculo(veiculo.id(), veiculo.idTipoVeiculo(), tolerancia);
             }
         } else {
@@ -113,7 +119,7 @@ public class AgendamentoCommandAtualizarHandler {
                         || !veiculo.idTipoVeiculo().equals(tipo.id())) {
                     throw new DadosInvalidosException("O veículo físico selecionado não corresponde ao tipo aprovado");
                 }
-                validarCompatibilidade(atual, atualizado, veiculo, tolerancia);
+                validarCompatibilidade(atual, atualizado, veiculo, tolerancia, manterHorarioDoVeiculo);
                 atualizado.atribuirVeiculo(veiculo.id(), veiculo.idTipoVeiculo(), tolerancia);
             }
         }
@@ -130,7 +136,7 @@ public class AgendamentoCommandAtualizarHandler {
 
     private void validarCompatibilidade(
             Agendamento atual, Agendamento atualizado, VeiculoAberto veiculo,
-            java.time.Duration tolerancia) {
+            java.time.Duration tolerancia, boolean manterHorarioDoVeiculo) {
         var agendamentosDoDia = consultas.listarAgendamentos(atual.getData());
         var ocupantes = agendamentosDoDia.stream()
                 .filter(item -> veiculo.id().equals(item.getIdVeiculoAberto()))
@@ -143,8 +149,10 @@ public class AgendamentoCommandAtualizarHandler {
                         item.getId(), CompatibilidadeVeiculoAgendamento.criarSlot(item)));
         var novoSlot = CompatibilidadeVeiculoAgendamento.criarSlot(atualizado, tolerancia);
         slots.put(atualizado.getId(), novoSlot);
-        if (!CompatibilidadeVeiculoAgendamento.compativel(
-                veiculo, ocupantes, novoSlot, slots)) {
+        boolean compativel = manterHorarioDoVeiculo
+                ? CompatibilidadeVeiculoAgendamento.capacidadeDisponivel(veiculo, ocupantes, atualizado)
+                : CompatibilidadeVeiculoAgendamento.compativel(veiculo, ocupantes, novoSlot, slots);
+        if (!compativel) {
             throw new OperacaoNaoPermitidaException(
                     "O veículo selecionado não atende à capacidade ou aos horários deste passageiro");
         }

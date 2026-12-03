@@ -27,6 +27,7 @@
             </header>
 
             <div class="modal-body lista-detail-body">
+                <div th:if="${erroGlobal != null}" class="alert alert-danger" role="alert" th:text="${erroGlobal}"></div>
                 <div class="lista-detail-stats">
                     <article>
                         <span class="lista-stat-icon"><i class="bi bi-diagram-3"></i></span>

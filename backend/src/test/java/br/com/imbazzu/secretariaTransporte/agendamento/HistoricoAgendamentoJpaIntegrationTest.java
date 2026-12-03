@@ -39,6 +39,7 @@ import br.com.imbazzu.secretariaTransporte.pessoa.adpter.out.repositorio.PessoaR
 import br.com.imbazzu.secretariaTransporte.pessoa.application.comand.deletar.PessoaCommandDeletar;
 import br.com.imbazzu.secretariaTransporte.pessoa.application.comand.deletar.PessoaCommandDeletarHandler;
 import br.com.imbazzu.secretariaTransporte.compartilhados.excecoes.gerais.OperacaoNaoPermitidaException;
+import br.com.imbazzu.secretariaTransporte.lista.adpter.out.repositorio.TipoListaRepository;
 
 @Testcontainers(disabledWithoutDocker = true)
 @SpringBootTest(properties = {
@@ -66,6 +67,7 @@ class HistoricoAgendamentoJpaIntegrationTest {
     @Autowired private PessoaRepository pessoas;
     @Autowired private AgendamentoCommandCriarHandler criar;
     @Autowired private PessoaCommandDeletarHandler deletarPessoa;
+    @Autowired private TipoListaRepository listas;
 
     @Test
     @Transactional
@@ -176,6 +178,18 @@ class HistoricoAgendamentoJpaIntegrationTest {
                 + "(UNHEX('00000000000000000000000000000041'),'2030-01-01',UNHEX('00000000000000000000000000000021'),UNHEX('00000000000000000000000000000013'),UNHEX('00000000000000000000000000000013'),UNHEX('00000000000000000000000000000014'),UNHEX('00000000000000000000000000000012'),0,0,0,0,'10:00',0,2,UNHEX('00000000000000000000000000000031')),"
                 + "(UNHEX('00000000000000000000000000000042'),'2030-01-01',UNHEX('00000000000000000000000000000022'),UNHEX('00000000000000000000000000000013'),UNHEX('00000000000000000000000000000013'),UNHEX('00000000000000000000000000000014'),UNHEX('00000000000000000000000000000012'),0,0,0,0,'10:00',0,0,UNHEX('00000000000000000000000000000031')),"
                 + "(UNHEX('00000000000000000000000000000043'),'2030-01-02',UNHEX('00000000000000000000000000000023'),UNHEX('00000000000000000000000000000013'),UNHEX('00000000000000000000000000000013'),UNHEX('00000000000000000000000000000015'),UNHEX('00000000000000000000000000000012'),0,0,0,0,'10:00',0,0,NULL)");
+
+        jdbc.update("INSERT INTO listas (id,nome) VALUES (UNHEX('00000000000000000000000000000017'),'Lista abertura')");
+        jdbc.update("UPDATE veiculos_agendamento SET lista_abertura_id=UNHEX('00000000000000000000000000000017') "
+                + "WHERE id=UNHEX('00000000000000000000000000000031')");
+        var listaAgendamento = UUID.fromString("00000000-0000-0000-0000-000000000013");
+        var listaAbertura = UUID.fromString("00000000-0000-0000-0000-000000000017");
+        assertTrue(listas.possuiAgendamentos(listaAgendamento));
+        assertFalse(listas.possuiVeiculosAbertos(listaAgendamento));
+        assertFalse(listas.possuiAgendamentos(listaAbertura));
+        assertTrue(listas.possuiVeiculosAbertos(listaAbertura));
+        jdbc.update("UPDATE veiculos_agendamento SET lista_abertura_id=NULL "
+                + "WHERE id=UNHEX('00000000000000000000000000000031')");
 
         var pessoaComViagem = UUID.fromString("00000000-0000-0000-0000-000000000021");
         assertThrows(OperacaoNaoPermitidaException.class,

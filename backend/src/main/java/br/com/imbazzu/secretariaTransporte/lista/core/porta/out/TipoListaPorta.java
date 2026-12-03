@@ -11,5 +11,7 @@ public interface TipoListaPorta {
 
     Optional<Lista> buscarPorId(UUID id);
 
+    boolean possuiVinculos(UUID id);
+
     void deletar(UUID id);
 }

@@ -1,6 +1,7 @@
 package br.com.imbazzu.frontSpring.lista.adpter.in.controller;
 
 import br.com.imbazzu.frontSpring.controller.dto.ResultadoPaginado;
+import br.com.imbazzu.frontSpring.agendamento.adpter.in.controller.apoio.MensagemErroApi;
 import br.com.imbazzu.frontSpring.lista.core.dto.ListaResponseDto;
 import br.com.imbazzu.frontSpring.lista.core.porta.in.ListaApplicationPorta;
 import io.github.wimdeblauwe.htmx.spring.boot.mvc.HxRequest;
@@ -14,6 +15,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.client.RestClientResponseException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.util.UUID;
 
@@ -22,9 +25,11 @@ import java.util.UUID;
 public class ListaController {
 
     private final ListaApplicationPorta application;
+    private final ObjectMapper objectMapper;
 
-    public ListaController(ListaApplicationPorta application) {
+    public ListaController(ListaApplicationPorta application, ObjectMapper objectMapper) {
         this.application = application;
+        this.objectMapper = objectMapper;
     }
 
     @GetMapping
@@ -86,8 +91,14 @@ public class ListaController {
             @RequestParam(defaultValue = "") String busca,
             @RequestParam(defaultValue = "0") int pagina,
             Model model) {
-        application.deletar(id);
-        return carregarArquivadas(busca, pagina, model);
+        try {
+            application.deletar(id);
+            return carregarArquivadas(busca, pagina, model);
+        } catch (RestClientResponseException e) {
+            model.addAttribute("erroGlobal", new MensagemErroApi(objectMapper).de(e));
+            model.addAttribute("lista", application.buscarArquivada(id));
+            return "lista/detalhesLista :: detalhesLista";
+        }
     }
 
     @HxRequest

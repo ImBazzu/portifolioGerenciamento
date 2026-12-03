@@ -5,6 +5,8 @@ import java.time.LocalTime;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -305,22 +307,25 @@ public class AgendamentoPassageiroController {
     }
 
     @PostMapping(value = "/{idAgendamento}/editar", headers = "HX-Request=true")
-    public void editarNoCarro(
+    public ResponseEntity<String> editarNoCarro(
             @PathVariable UUID idAgendamento, @RequestParam LocalDate data,
             @RequestParam UUID idTipoVeiculo, @RequestParam(required = false) UUID idDestino,
             @RequestParam LocalTime horarioChegada,
             @RequestParam(defaultValue = "false") boolean buscarNaResidencia,
             @RequestParam(defaultValue = "0") int acompanhantes,
-            @RequestParam UUID idVeiculo, HttpServletResponse response) {
+            @RequestParam UUID idVeiculo) {
         try {
             UUID destino = idDestino == null ? agendamentoApi.buscarPorId(idAgendamento).idDestino() : idDestino;
             agendamentoApi.atualizar(idAgendamento, new AgendamentoAtualizarRequestDto(
                     idTipoVeiculo, destino, horarioChegada, buscarNaResidencia, acompanhantes, idVeiculo));
-            response.setHeader("HX-Trigger", "{\"carro-atualizado\":{\"veiculo\":\""
-                    + idVeiculo + "\",\"data\":\"" + data + "\"}}");
-            response.setStatus(HttpServletResponse.SC_NO_CONTENT);
+            return ResponseEntity.noContent()
+                    .header("HX-Trigger", "{\"carro-atualizado\":{\"veiculo\":\""
+                            + idVeiculo + "\",\"data\":\"" + data + "\"}}")
+                    .build();
         } catch (RestClientResponseException e) {
-            throw new ResponseStatusException(e.getStatusCode(), mensagemErro.de(e), e);
+            return ResponseEntity.status(e.getStatusCode())
+                    .contentType(new MediaType("text", "plain", java.nio.charset.StandardCharsets.UTF_8))
+                    .body(mensagemErro.de(e));
         }
     }
 

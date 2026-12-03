@@ -914,6 +914,10 @@
     /* ------------------------------------------------------------------ */
 
     document.addEventListener("htmx:beforeRequest", (e) => {
+        if (e.detail?.elt?.matches?.(".js-editar-agendamento-form")) {
+            const erro = e.detail.elt.querySelector(".js-erro-edicao-agendamento");
+            if (erro) erro.hidden = true;
+        }
         if (e.detail?.elt?.id === "pessoaBusca" &&
             (e.detail.elt.value.trim().length < 3 || $("idPessoaAgendamento")?.value)) {
             e.preventDefault();
@@ -1023,7 +1027,16 @@
     function informarFalhaModalCarro(e) {
         const elemento = e.detail?.elt;
         const erro = $("erro-modal-motorista");
-        if (elemento?.matches?.(".js-editar-pessoa-agendamento") && retornoEdicaoPessoa) {
+        if (elemento?.matches?.(".js-editar-agendamento-form")) {
+            const aviso = elemento.querySelector(".js-erro-edicao-agendamento");
+            if (aviso) {
+                const resposta = e.detail?.xhr;
+                const texto = resposta?.getResponseHeader("Content-Type")?.startsWith("text/plain")
+                    ? resposta.responseText.trim() : "";
+                aviso.textContent = texto || "Não foi possível salvar o agendamento. Tente novamente.";
+                aviso.hidden = false;
+            }
+        } else if (elemento?.matches?.(".js-editar-pessoa-agendamento") && retornoEdicaoPessoa) {
             const retorno = $(retornoEdicaoPessoa);
             retornoEdicaoPessoa = null;
             window.alert("Não foi possível abrir a edição da pessoa. Tente novamente.");

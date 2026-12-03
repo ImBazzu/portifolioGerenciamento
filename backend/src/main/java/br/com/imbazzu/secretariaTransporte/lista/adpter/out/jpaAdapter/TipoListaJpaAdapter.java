@@ -34,6 +34,12 @@ public class TipoListaJpaAdapter implements TipoListaPorta {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public boolean possuiVinculos(UUID id) {
+        return repository.possuiAgendamentos(id) || repository.possuiVeiculosAbertos(id);
+    }
+
+    @Override
     @Transactional
     public void deletar(UUID id) {
         repository.deleteById(id);

@@ -3,6 +3,8 @@ package br.com.imbazzu.frontSpring.lista.adpter.in.controller;
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.doThrow;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -11,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.util.List;
 import java.util.UUID;
+import java.nio.charset.StandardCharsets;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,6 +22,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.client.HttpClientErrorException;
 
 import br.com.imbazzu.frontSpring.controller.dto.ResultadoPaginado;
 import br.com.imbazzu.frontSpring.lista.core.dto.ListaDetalheApiDto;
@@ -102,5 +108,31 @@ class ListaEdicaoWebTest {
                 .andExpect(header().string("HX-Trigger-After-Settle", containsString("listar-ativos")));
         verify(listas).editar(ID, new ListaRequestDto("Lista Centro", ""));
         verify(listas).atualizarRegras(ID, regras);
+    }
+
+    @Test
+    void exclusaoDeListaComVinculosMostraErroNoDetalhe() throws Exception {
+        var mensagem = "Não é possível excluir uma lista vinculada a agendamentos.";
+        doThrow(HttpClientErrorException.create(HttpStatus.CONFLICT, "Conflict", HttpHeaders.EMPTY,
+                ("{\"mensagem\":\"" + mensagem + "\"}").getBytes(StandardCharsets.UTF_8), StandardCharsets.UTF_8))
+                .when(listas).deletar(ID);
+        when(listas.buscarArquivada(ID)).thenReturn(new ListaResponseDto(
+                ID, "Lista Centro", "", 0, 0, true, List.of(), List.of(), List.of(), List.of()));
+
+        mvc.perform(delete("/listas/{id}", ID).header("HX-Request", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(mensagem)))
+                .andExpect(content().string(containsString("Lista Centro")))
+                .andExpect(content().string(containsString("role=\"alert\"")));
+    }
+
+    @Test
+    void exclusaoBemSucedidaRetornaListaDeArquivadas() throws Exception {
+        when(listas.listarArquivadas("", 0)).thenReturn(new ResultadoPaginado<>(List.of(), 0, 5, 0, 0));
+
+        mvc.perform(delete("/listas/{id}", ID).header("HX-Request", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Nenhuma lista arquivada")));
+        verify(listas).deletar(ID);
     }
 }

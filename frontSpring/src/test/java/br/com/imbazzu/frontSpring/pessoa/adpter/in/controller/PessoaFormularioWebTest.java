@@ -525,11 +525,13 @@ class PessoaFormularioWebTest {
         for (var caminho : List.of("/agendamentos", "/agendamentos/carros")) {
             mvc.perform(get(caminho).param("data", data.toString()))
                     .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("js-erro-edicao-agendamento")))
                     .andExpect(content().string(containsString("editar-acompanhantes-" + idAgendamento + "-0")))
                     .andExpect(content().string(containsString("editar-acompanhantes-" + idAgendamento + "-2")))
                     .andExpect(content().string(matchesPattern("(?s).*id=\"editar-acompanhantes-"
                             + idAgendamento + "-1\"\\s+value=\"1\"\\s+required\\s+checked=\"checked\".*")));
         }
+
         mvc.perform(get("/agendamentos").param("data", data.toString()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Responsável pelo agendamento")));
@@ -577,6 +579,36 @@ class PessoaFormularioWebTest {
                     .andExpect(status().isOk())
                     .andExpect(content().string(containsString(mensagem)));
         }
+    }
+
+    @Test
+    void edicaoNoCarroAtualizaAcompanhantesEExibeConflitoDaApi() throws Exception {
+        var data = LocalDate.of(2026, 11, 23);
+        var agendamento = UUID.randomUUID();
+        var tipo = UUID.randomUUID();
+        var destino = UUID.randomUUID();
+        var veiculo = UUID.randomUUID();
+        var request = new AgendamentoAtualizarRequestDto(tipo, destino, LocalTime.of(9, 0), false, 1, veiculo);
+
+        mvc.perform(post("/agendamentos/{id}/editar", agendamento).header("HX-Request", "true")
+                        .param("data", data.toString()).param("idTipoVeiculo", tipo.toString())
+                        .param("idDestino", destino.toString()).param("horarioChegada", "09:00")
+                        .param("acompanhantes", "1").param("idVeiculo", veiculo.toString()))
+                .andExpect(status().isNoContent())
+                .andExpect(header().string("HX-Trigger", containsString(veiculo.toString())));
+        verify(agendamentos).atualizar(agendamento, request);
+
+        var mensagem = "O veículo não possui lugares suficientes.";
+        doThrow(HttpClientErrorException.create(HttpStatus.CONFLICT, "Conflict", HttpHeaders.EMPTY,
+                ("{\"mensagem\":\"" + mensagem + "\"}").getBytes(StandardCharsets.UTF_8), StandardCharsets.UTF_8))
+                .when(agendamentos).atualizar(agendamento, request);
+        mvc.perform(post("/agendamentos/{id}/editar", agendamento).header("HX-Request", "true")
+                        .param("data", data.toString()).param("idTipoVeiculo", tipo.toString())
+                        .param("idDestino", destino.toString()).param("horarioChegada", "09:00")
+                        .param("acompanhantes", "1").param("idVeiculo", veiculo.toString()))
+                .andExpect(status().isConflict())
+                .andExpect(content().string(mensagem))
+                .andExpect(content().contentTypeCompatibleWith("text/plain"));
     }
 
     @Test
