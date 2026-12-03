@@ -21,6 +21,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import br.com.imbazzu.frontSpring.agendamento.adpter.in.controller.apoio.AgendamentoRedirect;
 import br.com.imbazzu.frontSpring.agendamento.adpter.in.controller.apoio.CarregadorOpcoesAgendamento;
 import br.com.imbazzu.frontSpring.agendamento.adpter.in.controller.apoio.MensagemErroApi;
+import br.com.imbazzu.frontSpring.agendamento.adpter.in.controller.apoio.MontadorObservacaoAgendamento;
 import br.com.imbazzu.frontSpring.agendamento.adpter.in.controller.apoio.MontadorAgendaDia;
 import br.com.imbazzu.frontSpring.agendamento.adpter.in.controller.apoio.RespostaFlash;
 import br.com.imbazzu.frontSpring.agendamento.adpter.in.controller.view.PassageiroVerificadoView;
@@ -122,6 +123,7 @@ public class AgendamentoPassageiroController {
 
             var opcoes = carregadorOpcoes.carregarParaUsuario();
             carregadorOpcoes.adicionarAoModel(model, opcoes);
+            model.addAttribute("listaEspecialSelecionada", opcoes.listaEmergenciaOuAlta(idLista));
             try {
                 var agenda = agendamentoApi.buscarDia(data);
                 model.addAttribute("agenda", agenda);
@@ -171,13 +173,17 @@ public class AgendamentoPassageiroController {
             @RequestParam(defaultValue = "false") boolean confirmarMesmoDia,
             @RequestParam(required = false) UUID veiculoOrigem,
             @RequestParam(defaultValue = "false") boolean origemCarros,
+            @RequestParam(required = false) String solicitante,
+            @RequestParam(required = false) String motivo,
+            @RequestParam(required = false) String observacao,
             RedirectAttributes redirect) {
         try {
             validarListaDoVeiculoOrigem(data, veiculoOrigem, idLista);
             var idAgendamento = agendamentoApi.criar(data, new AgendamentoRequestDto(
                     idPessoa, idLista, idTipoVeiculo, idDestino,
                     horarioChegada, buscarNaResidencia, acompanhantes, idVeiculo, informarHorarioSaida,
-                    confirmarMesmoDia));
+                    confirmarMesmoDia,
+                    MontadorObservacaoAgendamento.montar(observacao, solicitante, motivo)));
             redirect.addFlashAttribute("pessoaComprovante", idPessoa);
             if (idAgendamento != null) {
                 redirect.addFlashAttribute("agendamentoComprovante", idAgendamento);
@@ -199,6 +205,9 @@ public class AgendamentoPassageiroController {
             redirect.addFlashAttribute("erro", mensagemErro.de(e));
             manterDadosAgendamento(
                     redirect, idPessoa, idLista, idDestino, horarioChegada, acompanhantes, buscarNaResidencia);
+            redirect.addFlashAttribute("solicitanteSelecionado", solicitante);
+            redirect.addFlashAttribute("motivoSelecionado", motivo);
+            redirect.addFlashAttribute("observacaoSelecionada", observacao);
             redirect.addFlashAttribute("informarHorarioSaida", informarHorarioSaida);
             redirect.addFlashAttribute("veiculoOrigem", veiculoOrigem);
             redirect.addFlashAttribute("origemCarros", origemCarros);
@@ -231,6 +240,9 @@ public class AgendamentoPassageiroController {
             @RequestParam(defaultValue = "false") boolean confirmarMesmoDia,
             @RequestParam UUID veiculoOrigem,
             @RequestParam boolean origemCarros,
+            @RequestParam(required = false) String solicitante,
+            @RequestParam(required = false) String motivo,
+            @RequestParam(required = false) String observacao,
             HttpServletResponse response) {
         if (!origemCarros) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Origem de carro obrigatória.");
@@ -239,7 +251,8 @@ public class AgendamentoPassageiroController {
             validarListaDoVeiculoOrigem(data, veiculoOrigem, idLista);
             agendamentoApi.criar(data, new AgendamentoRequestDto(
                     idPessoa, idLista, idTipoVeiculo, idDestino, horarioChegada,
-                    buscarNaResidencia, acompanhantes, idVeiculo, informarHorarioSaida, confirmarMesmoDia));
+                    buscarNaResidencia, acompanhantes, idVeiculo, informarHorarioSaida, confirmarMesmoDia,
+                    MontadorObservacaoAgendamento.montar(observacao, solicitante, motivo)));
             response.setHeader("HX-Trigger", "{\"passageiro-agendado-carro\":{\"veiculo\":\""
                     + idVeiculo + "\",\"data\":\"" + data + "\"}}");
             response.setStatus(HttpServletResponse.SC_NO_CONTENT);
@@ -282,6 +295,7 @@ public class AgendamentoPassageiroController {
             @RequestParam(defaultValue = "false") boolean buscarNaResidencia,
             @RequestParam(defaultValue = "0") int acompanhantes,
             @RequestParam(required = false) UUID idVeiculo,
+            @RequestParam(required = false) String observacao,
             @RequestParam(defaultValue = "false") boolean paginaCarros,
             @RequestParam(required = false) UUID retornarAoVeiculo,
             RedirectAttributes redirect) {
@@ -294,7 +308,8 @@ public class AgendamentoPassageiroController {
             }
 
             agendamentoApi.atualizar(idAgendamento, new AgendamentoAtualizarRequestDto(
-                    idTipoVeiculo, destinoFinal, horarioChegada, buscarNaResidencia, acompanhantes, idVeiculo));
+                    idTipoVeiculo, destinoFinal, horarioChegada, buscarNaResidencia, acompanhantes, idVeiculo,
+                    observacao));
             
             redirect.addFlashAttribute("sucesso", "Agendamento atualizado.");
         } catch (RestClientResponseException e) {
@@ -313,11 +328,13 @@ public class AgendamentoPassageiroController {
             @RequestParam LocalTime horarioChegada,
             @RequestParam(defaultValue = "false") boolean buscarNaResidencia,
             @RequestParam(defaultValue = "0") int acompanhantes,
-            @RequestParam UUID idVeiculo) {
+            @RequestParam UUID idVeiculo,
+            @RequestParam(required = false) String observacao) {
         try {
             UUID destino = idDestino == null ? agendamentoApi.buscarPorId(idAgendamento).idDestino() : idDestino;
             agendamentoApi.atualizar(idAgendamento, new AgendamentoAtualizarRequestDto(
-                    idTipoVeiculo, destino, horarioChegada, buscarNaResidencia, acompanhantes, idVeiculo));
+                    idTipoVeiculo, destino, horarioChegada, buscarNaResidencia, acompanhantes, idVeiculo,
+                    observacao));
             return ResponseEntity.noContent()
                     .header("HX-Trigger", "{\"carro-atualizado\":{\"veiculo\":\""
                             + idVeiculo + "\",\"data\":\"" + data + "\"}}")

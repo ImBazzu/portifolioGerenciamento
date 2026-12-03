@@ -19,5 +19,15 @@ public record AgendamentoAgenda(
         int acompanhantes,
         UUID idVeiculoAberto,
         List<UUID> idsVeiculosCompativeis,
-        String autorNome) {
+        String autorNome,
+        String observacao) {
+
+    public AgendamentoAgenda(UUID id, LocalDate data, UUID idPessoa, UUID idLista, UUID idRegraCadastro,
+            UUID idTipoVeiculo, UUID idDestino, LocalTime horarioChegada, LocalTime horarioSaidaNecessario,
+            boolean buscarNaResidencia, int acompanhantes, UUID idVeiculoAberto,
+            List<UUID> idsVeiculosCompativeis, String autorNome) {
+        this(id, data, idPessoa, idLista, idRegraCadastro, idTipoVeiculo, idDestino, horarioChegada,
+                horarioSaidaNecessario, buscarNaResidencia, acompanhantes, idVeiculoAberto,
+                idsVeiculosCompativeis, autorNome, null);
+    }
 }

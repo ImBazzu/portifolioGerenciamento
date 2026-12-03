@@ -98,6 +98,8 @@ public class CarregadorOpcoesAgendamento {
                 throw erroAtiva;
             }
             return listas.buscarArquivada(id).nome();
+        } catch (IllegalArgumentException listaArquivada) {
+            return listas.buscarArquivada(id).nome();
         }
     }
 

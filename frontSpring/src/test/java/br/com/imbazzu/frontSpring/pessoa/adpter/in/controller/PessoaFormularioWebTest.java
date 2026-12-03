@@ -200,8 +200,7 @@ class PessoaFormularioWebTest {
                 .andExpect(content().string(containsString("data-tipo-nome=\"Van\"")))
                 .andExpect(content().string(containsString("data-cidade=\"Salvador\"")))
                 .andExpect(content().string(containsString("data-especificacao=\"Gestante\"")))
-                .andExpect(content().string(containsString("Mostrar buscas na residência")))
-                .andExpect(content().string(containsString("data-residencia-item=\"true\"")))
+                .andExpect(content().string(not(containsString("Mostrar buscas na residência"))))
                 .andExpect(content().string(containsString("Buscar na residência:")))
                 .andExpect(content().string(containsString("class=\"endereco-busca small text-warning-emphasis fw-semibold\"")))
                 .andExpect(content().string(containsString("Rua Principal 12")))
@@ -963,6 +962,10 @@ class PessoaFormularioWebTest {
                 .andExpect(content().string(containsString("Motorista: Motorista Ana")))
                 .andExpect(content().string(containsString("border-success border-2")));
 
+        var listaEncaixe = new ListaResponseDto(UUID.randomUUID(), "Encaixe", "", 0, 0,
+                false, List.of(), List.of(), List.of(), List.of(), "ENCAIXE");
+        when(listas.buscarAtiva(listaEncaixe.id())).thenReturn(listaEncaixe);
+        when(listas.listarAtivas("", 0)).thenReturn(new ResultadoPaginado<>(List.of(listaEncaixe), 0, 10, 1, 1));
         mvc.perform(get("/agendamentos").param("data", data.toString())
                         .param("novoPassageiro", "true").param("veiculoOrigem", idVeiculo.toString())
                         .param("origemCarros", "true"))
@@ -974,9 +977,12 @@ class PessoaFormularioWebTest {
                 .andExpect(content().string(matchesPattern("(?s).*id=\"buscarHistoricoPassageiro\"\\s+tabindex=\"-1\".*")));
 
         var idListaEmergencia = UUID.randomUUID();
+        var encaixe = new ListaResponseDto(UUID.randomUUID(), "Encaixe", "", 0, 0,
+                false, List.of(), List.of(), List.of(), List.of(), "ENCAIXE");
+        when(listas.buscarAtiva(encaixe.id())).thenReturn(encaixe);
         when(listas.listarAtivas("", 0)).thenReturn(new ResultadoPaginado<>(List.of(
                 new ListaResponseDto(idListaEmergencia, "Emergência", "", 0, 0,
-                        false, List.of(), List.of(), List.of(), List.of())), 0, 10, 1, 1));
+                        false, List.of(), List.of(), List.of(), List.of()), encaixe), 0, 10, 2, 1));
         when(listas.buscarAtiva(idListaEmergencia)).thenReturn(new ListaResponseDto(
                 idListaEmergencia, "Emergência", "", 0, 0, false, List.of(), List.of(), List.of(), List.of()));
         mvc.perform(get("/agendamentos").param("data", data.toString())
@@ -1166,8 +1172,10 @@ class PessoaFormularioWebTest {
                 .andExpect(content().string(not(containsString("data-list-name=\"Emergência\""))));
         mvc.perform(get("/agendamentos/carros").param("data", data.toString()))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("data-lista-finalidade=\"ALTA\"")))
-                .andExpect(content().string(containsString("data-lista-finalidade=\"EMERGENCIA\"")))
+                .andExpect(content().string(containsString(
+                        "name=\"idListaAbertura\" value=\"" + alta.id() + "\"")))
+                .andExpect(content().string(containsString(
+                        "name=\"idListaAbertura\" value=\"" + emergencia.id() + "\"")))
                 .andExpect(content().string(not(containsString("Lista do passageiro"))))
                 .andExpect(content().string(not(containsString("Mostrar buscas na residência"))));
     }
@@ -1280,6 +1288,15 @@ class PessoaFormularioWebTest {
         verify(agendamentos).abrirVeiculo(data, new AbrirVeiculoRequestDto(idTipo, null, null));
     }
 
+    private void stubEncaixe(UUID idLista) {
+        var encaixe = new ListaResponseDto(idLista, "Encaixe", "", 0, 0,
+                false, List.of(), List.of(), List.of(), List.of(), "ENCAIXE");
+        when(listas.listarAtivas("", 0)).thenReturn(new ResultadoPaginado<>(List.of(encaixe), 0, 10, 1, 1));
+        when(listas.buscarAtiva(idLista)).thenReturn(encaixe);
+        when(tiposVeiculo.listar("", 0)).thenReturn(new ResultadoPaginado<>(List.of(), 0, 10, 0, 0));
+        when(localidades.listarCidades("", 0)).thenReturn(new ResultadoPaginado<>(List.of(), 0, 10, 0, 0));
+    }
+
     @Test
     void cadastroDePassageiroDeCarroRetornaAInsercaoNoCarroDeOrigem() throws Exception {
         var data = LocalDate.of(2026, 11, 23);
@@ -1287,6 +1304,7 @@ class PessoaFormularioWebTest {
         var idLista = UUID.randomUUID();
         var idDestino = UUID.randomUUID();
         var idVeiculo = UUID.randomUUID();
+        stubEncaixe(idLista);
         when(agendamentos.buscarDia(data)).thenReturn(new AgendaDiaResponseDto(data, List.of(
                 new VeiculoAbertoResponseDto(idVeiculo, data, idTipo, "Carro", 4,
                         null, null, 0, List.of())), List.of()));
@@ -1312,6 +1330,7 @@ class PessoaFormularioWebTest {
         var idLista = UUID.randomUUID();
         var idDestino = UUID.randomUUID();
         var idVeiculo = UUID.randomUUID();
+        stubEncaixe(idLista);
         when(agendamentos.buscarDia(data)).thenReturn(new AgendaDiaResponseDto(data, List.of(
                 new VeiculoAbertoResponseDto(idVeiculo, data, idTipo, "Carro", 4,
                         null, null, 0, List.of())), List.of()));

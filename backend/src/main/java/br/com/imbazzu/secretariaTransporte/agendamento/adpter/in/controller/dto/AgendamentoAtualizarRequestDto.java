@@ -12,5 +12,11 @@ public record AgendamentoAtualizarRequestDto(
         @NotNull LocalTime horarioChegada,
         boolean buscarNaResidencia,
         @Min(0) int acompanhantes,
-        UUID idVeiculo) {
+        UUID idVeiculo,
+        String observacao) {
+
+    public AgendamentoAtualizarRequestDto(UUID idTipoVeiculo, UUID idDestino, LocalTime horarioChegada,
+            boolean buscarNaResidencia, int acompanhantes, UUID idVeiculo) {
+        this(idTipoVeiculo, idDestino, horarioChegada, buscarNaResidencia, acompanhantes, idVeiculo, null);
+    }
 }

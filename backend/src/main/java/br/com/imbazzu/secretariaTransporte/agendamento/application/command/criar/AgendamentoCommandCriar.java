@@ -17,7 +17,8 @@ public record AgendamentoCommandCriar(
         UUID idVeiculo,
         UUID autorId,
         boolean informarHorarioSaida,
-        boolean confirmarMesmoDia) {
+        boolean confirmarMesmoDia,
+        String observacao) {
 
     public AgendamentoCommandCriar(
             LocalDate data, UUID idPessoa, UUID idLista, UUID idRegraCadastro,
@@ -25,7 +26,16 @@ public record AgendamentoCommandCriar(
             boolean buscarNaResidencia, int acompanhantes, UUID idVeiculo, UUID autorId,
             boolean informarHorarioSaida) {
         this(data, idPessoa, idLista, idRegraCadastro, idTipoVeiculo, idDestino, horarioChegada,
-                buscarNaResidencia, acompanhantes, idVeiculo, autorId, informarHorarioSaida, false);
+                buscarNaResidencia, acompanhantes, idVeiculo, autorId, informarHorarioSaida, false, null);
+    }
+
+    public AgendamentoCommandCriar(
+            LocalDate data, UUID idPessoa, UUID idLista, UUID idRegraCadastro,
+            UUID idTipoVeiculo, UUID idDestino, LocalTime horarioChegada,
+            boolean buscarNaResidencia, int acompanhantes, UUID idVeiculo, UUID autorId,
+            boolean informarHorarioSaida, boolean confirmarMesmoDia) {
+        this(data, idPessoa, idLista, idRegraCadastro, idTipoVeiculo, idDestino, horarioChegada,
+                buscarNaResidencia, acompanhantes, idVeiculo, autorId, informarHorarioSaida, confirmarMesmoDia, null);
     }
 
     public AgendamentoCommandCriar(
@@ -39,7 +49,7 @@ public record AgendamentoCommandCriar(
             boolean buscarNaResidencia,
             int acompanhantes, UUID autorId) {
         this(data, idPessoa, idLista, idRegraCadastro, idTipoVeiculo, idDestino,
-                horarioChegada, buscarNaResidencia, acompanhantes, null, autorId);
+                horarioChegada, buscarNaResidencia, acompanhantes, null, autorId, false, false, null);
     }
 
     public AgendamentoCommandCriar(
@@ -47,6 +57,6 @@ public record AgendamentoCommandCriar(
             UUID idTipoVeiculo, UUID idDestino, LocalTime horarioChegada,
             boolean buscarNaResidencia, int acompanhantes, UUID idVeiculo, UUID autorId) {
         this(data, idPessoa, idLista, idRegraCadastro, idTipoVeiculo, idDestino, horarioChegada,
-                buscarNaResidencia, acompanhantes, idVeiculo, autorId, false);
+                buscarNaResidencia, acompanhantes, idVeiculo, autorId, false, false, null);
     }
 }

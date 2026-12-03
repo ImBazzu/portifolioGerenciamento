@@ -136,7 +136,7 @@ class AgendamentoPassageiroListaEspecialTest {
                 true, null, new ExtendedModelMap(), new RedirectAttributesModelMap()));
         assertThrows(ResponseStatusException.class, () -> controller.criar(
                 data, pessoa, listaIncorreta, UUID.randomUUID(), destino, hora, false, true,
-                0, null, false, veiculo.id(), true, new RedirectAttributesModelMap()));
+                0, null, false, veiculo.id(), true, null, null, null, new RedirectAttributesModelMap()));
         verify(api, never()).verificarVeiculos(any(), any());
         verify(api, never()).criar(any(), any());
     }

@@ -71,6 +71,9 @@ public class AgendamentoJpa {
     @Column(name = "acompanhantes", nullable = false)
     private int acompanhantes;
 
+    @Column(name = "observacao", columnDefinition = "TEXT")
+    private String observacao;
+
     @Column(name = "veiculo_agendamento_id")
     private UUID idVeiculoAberto;
 

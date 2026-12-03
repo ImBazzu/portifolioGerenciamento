@@ -165,13 +165,15 @@ public class VeiculoController {
                 request.horarioChegada(),
                 request.buscarNaResidencia(),
                 request.acompanhantes(),
-                request.idVeiculo()));
+                request.idVeiculo(),
+                request.observacao()));
         var camposAlterados = new ArrayList<String>();
         if (!atual.getIdTipoVeiculo().equals(request.idTipoVeiculo())) camposAlterados.add("tipo de veículo");
         if (!atual.getIdDestino().equals(request.idDestino())) camposAlterados.add("destino");
         if (!atual.getHorarioChegada().equals(request.horarioChegada())) camposAlterados.add("horário de chegada");
         if (atual.isBuscarNaResidencia() != request.buscarNaResidencia()) camposAlterados.add("busca na residência");
         if (atual.getAcompanhantes() != request.acompanhantes()) camposAlterados.add("acompanhantes");
+        if (!Objects.equals(atual.getObservacao(), request.observacao())) camposAlterados.add("observação");
         if (!Objects.equals(atual.getIdVeiculoAberto(), request.idVeiculo())) camposAlterados.add("veículo");
         if (!camposAlterados.isEmpty()) {
             auditoria.registrar(usuarioId, "AGENDAMENTO", id, "Agendamento atualizado",
@@ -243,6 +245,7 @@ public class VeiculoController {
                 agendamento.getAcompanhantes(),
                 agendamento.getIdVeiculoAberto(),
                 List.of(),
-                agendamento.getAutorNome());
+                agendamento.getAutorNome(),
+                agendamento.getObservacao());
     }
 }

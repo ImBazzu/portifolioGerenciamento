@@ -125,6 +125,10 @@
                 && (!residencia || linha.dataset.residencia === residencia);
 
             linha.classList.toggle("d-none", !mostrar);
+            const detalhes = linha.nextElementSibling;
+            if (detalhes?.classList.contains("linha-passageiro-detalhes")) {
+                detalhes.classList.toggle("d-none", !mostrar);
+            }
 
             if (mostrar) visiveis++;
         });
@@ -139,16 +143,24 @@
         if (!corpo) return;
         const campo = $("ordenacaoPassageiros")?.value;
         const direcao = $("direcaoOrdenacao")?.value === "desc" ? -1 : 1;
-        const linhas = Array.from(corpo.querySelectorAll(".linha-passageiro"));
+        const linhas = Array.from(corpo.querySelectorAll(".linha-passageiro")).map(linha => ({
+            linha,
+            detalhes: linha.nextElementSibling?.classList.contains("linha-passageiro-detalhes")
+                ? linha.nextElementSibling
+                : null
+        }));
         linhas.sort((a, b) => {
-            if (!campo) return Number(a.dataset.ordemOriginal) - Number(b.dataset.ordemOriginal);
-            const primeiro = a.dataset[campo] || "";
-            const segundo = b.dataset[campo] || "";
+            if (!campo) return Number(a.linha.dataset.ordemOriginal) - Number(b.linha.dataset.ordemOriginal);
+            const primeiro = a.linha.dataset[campo] || "";
+            const segundo = b.linha.dataset[campo] || "";
             if (!primeiro || !segundo) return primeiro ? -1 : segundo ? 1 : 0;
             return direcao * primeiro.localeCompare(segundo, "pt-BR", { sensitivity: "base", numeric: true });
         });
         const fim = $("semResultadosFiltro");
-        linhas.forEach(linha => corpo.insertBefore(linha, fim));
+        linhas.forEach(({ linha, detalhes }) => {
+            corpo.insertBefore(linha, fim);
+            if (detalhes) corpo.insertBefore(detalhes, fim);
+        });
     }
 
     function limparFiltrosTabela() {

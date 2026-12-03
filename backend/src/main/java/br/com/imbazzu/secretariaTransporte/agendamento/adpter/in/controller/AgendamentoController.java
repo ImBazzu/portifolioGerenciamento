@@ -127,9 +127,10 @@ public class AgendamentoController {
                 request.idVeiculo(),
                 autorId,
                 request.informarHorarioSaida(),
-                request.confirmarMesmoDia()));
+                request.confirmarMesmoDia(),
+                request.observacao()));
         auditoria.registrar(autorId, "AGENDAMENTO", id, "Agendamento criado",
-                "data, pessoa, lista, destino, horário, tipo de veículo, acompanhantes, veículo");
+                "data, pessoa, lista, destino, horário, tipo de veículo, acompanhantes, veículo, observação");
         return ResponseEntity.created(URI.create("/api/agendamentos/%s".formatted(id))).build();
     }
 
@@ -315,7 +316,8 @@ public class AgendamentoController {
                 agendamento.acompanhantes(),
                 agendamento.idVeiculoAberto(),
                 agendamento.idsVeiculosCompativeis(),
-                agendamento.autorNome());
+                agendamento.autorNome(),
+                agendamento.observacao());
     }
 
     private AgendamentoResponseDto toResponse(Agendamento agendamento) {
@@ -333,7 +335,8 @@ public class AgendamentoController {
                 agendamento.getAcompanhantes(),
                 agendamento.getIdVeiculoAberto(),
                 List.of(),
-                agendamento.getAutorNome());
+                agendamento.getAutorNome(),
+                agendamento.getObservacao());
     }
 
 

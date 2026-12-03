@@ -145,12 +145,14 @@ class PrioridadeAgendamentoTest {
         when(consultas.listarVeiculos(data)).thenReturn(List.of(veiculo));
 
         new AgendamentoCommandCriarHandler(comandos, consultas).handler(new AgendamentoCommandCriar(
-                data, pessoa, lista, null, tipo, destino, LocalTime.of(9, 0), true, 1, veiculo.id(), autor, true));
+                data, pessoa, lista, null, tipo, destino, LocalTime.of(9, 0), true, 1, veiculo.id(), autor,
+                true, false, "Solicitante: Hospital"));
 
         var captor = ArgumentCaptor.forClass(Agendamento.class);
         verify(comandos).salvar(captor.capture());
         assertEquals(veiculo.id(), captor.getValue().getIdVeiculoAberto());
         assertEquals(LocalTime.of(9, 45), captor.getValue().getHorarioChegada());
+        assertEquals("Solicitante: Hospital", captor.getValue().getObservacao());
     }
 
     @Test

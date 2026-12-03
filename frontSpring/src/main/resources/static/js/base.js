@@ -199,7 +199,8 @@ document.addEventListener('change', function (event) {
         const filtrar = input.checked;
         const itens = Array.from(document.querySelectorAll('[data-residencia-item]'));
         itens.forEach(item => {
-            item.hidden = filtrar && item.dataset.residencia !== 'true';
+            const ocultar = filtrar && item.dataset.residencia !== 'true';
+            item.hidden = ocultar;
         });
         const visiveis = itens.filter(item => !item.hidden).length;
         const status = input.closest('section')?.querySelector('[data-residencia-status]')

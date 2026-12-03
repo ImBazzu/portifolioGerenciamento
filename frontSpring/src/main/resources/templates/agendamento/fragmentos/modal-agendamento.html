@@ -522,6 +522,36 @@
                                                     <input type="hidden" name="buscarNaResidencia"
                                                            th:value="${buscarNaResidenciaSelecionado == true}">
                                                     <input type="hidden" name="acompanhantes" th:value="${acompanhantesSelecionados}">
+                                                    <div th:if="${listaEspecialSelecionada}" class="mb-3">
+                                                        <label class="form-label fw-semibold"
+                                                               th:for="'solicitanteAgendamento-' + ${veiculo.idTipoVeiculo()} + '-' + ${veiculo.idVeiculo()}">
+                                                            Solicitante <span class="text-danger">*</span>
+                                                        </label>
+                                                        <input class="form-control" type="text" name="solicitante"
+                                                               th:id="'solicitanteAgendamento-' + ${veiculo.idTipoVeiculo()} + '-' + ${veiculo.idVeiculo()}"
+                                                               required
+                                                               th:value="${solicitanteSelecionado}">
+                                                    </div>
+                                                    <div th:if="${listaEspecialSelecionada}" class="mb-3">
+                                                        <label class="form-label fw-semibold"
+                                                               th:for="'motivoAgendamento-' + ${veiculo.idTipoVeiculo()} + '-' + ${veiculo.idVeiculo()}">
+                                                            Motivo <span class="text-danger">*</span>
+                                                        </label>
+                                                        <textarea class="form-control" name="motivo"
+                                                                  th:id="'motivoAgendamento-' + ${veiculo.idTipoVeiculo()} + '-' + ${veiculo.idVeiculo()}"
+                                                                  rows="2" required
+                                                                  th:text="${motivoSelecionado}"></textarea>
+                                                    </div>
+                                                    <div class="mb-3">
+                                                        <label class="form-label fw-semibold"
+                                                               th:for="'observacaoAgendamento-' + ${veiculo.idTipoVeiculo()} + '-' + ${veiculo.idVeiculo()}">
+                                                            Observação deste agendamento
+                                                        </label>
+                                                        <textarea class="form-control" name="observacao"
+                                                                  th:id="'observacaoAgendamento-' + ${veiculo.idTipoVeiculo()} + '-' + ${veiculo.idVeiculo()}"
+                                                                  rows="2"
+                                                                  th:text="${observacaoSelecionada}"></textarea>
+                                                    </div>
                                                     <div th:if="${agenda != null and agenda.possuiAgendamento(idPessoaSelecionada)}"
                                                          class="form-check mb-3">
                                                         <input class="form-check-input" type="checkbox" name="confirmarMesmoDia"

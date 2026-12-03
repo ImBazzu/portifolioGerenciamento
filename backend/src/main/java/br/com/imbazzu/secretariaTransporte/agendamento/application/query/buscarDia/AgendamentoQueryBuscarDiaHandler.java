@@ -90,6 +90,7 @@ public class AgendamentoQueryBuscarDiaHandler {
                 agendamento.getAcompanhantes(),
                 agendamento.getIdVeiculoAberto(),
                 idsVeiculosCompativeis,
-                agendamento.getAutorNome());
+                agendamento.getAutorNome(),
+                agendamento.getObservacao());
     }
 }

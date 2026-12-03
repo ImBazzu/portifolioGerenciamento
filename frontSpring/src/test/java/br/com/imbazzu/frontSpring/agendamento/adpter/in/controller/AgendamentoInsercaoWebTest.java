@@ -6,6 +6,7 @@ import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
@@ -97,17 +98,30 @@ class AgendamentoInsercaoWebTest {
     @WithMockUser(roles = {"AGENDAMENTO", "MOTORISTA"})
     void paginaMostraMenuDeOpcoesParaOnibusEInsercao() throws Exception {
         var data = LocalDate.of(2026, 12, 1);
-        var onibus = new VeiculoAbertoResponseDto(UUID.randomUUID(), data, UUID.randomUUID(),
+        var tipoOnibusId = UUID.randomUUID();
+        var onibus = new VeiculoAbertoResponseDto(UUID.randomUUID(), data, tipoOnibusId,
                 "Ônibus", 40, "BUS-01", java.time.LocalTime.of(8, 0), 0, List.of());
         var opcoes = new OpcoesAgendamento(List.of(), List.of(), List.of(), List.of());
         var pessoa = new PessoaResponseDto(UUID.randomUUID(), "Ana Souza", "", UUID.randomUUID(),
                 "Padrão", "Alta", UUID.randomUUID(), 2, false, 0, false, null,
                 "", null, "11987654321");
+        var listaId = UUID.randomUUID();
+        var passageiroId = UUID.randomUUID();
+        var passageiro = new AgendamentoResponseDto(passageiroId, data, pessoa.id(), listaId, null,
+                tipoOnibusId, UUID.randomUUID(), LocalTime.of(9, 0), null, true, 0, null,
+                List.of(tipoOnibusId), "Usuário", "Solicitante: Hospital\nMotivo: Alta");
+        var agenda = new AgendaDiaResponseDto(data, List.of(onibus), List.of(passageiro),
+                List.of(), List.of(passageiroId));
         when(pessoas.buscar(pessoa.id())).thenReturn(pessoa);
-        when(api.buscarDia(data)).thenReturn(new AgendaDiaResponseDto(data, List.of(onibus), List.of()));
+        when(api.buscarDia(data)).thenReturn(agenda);
         when(carregador.carregarParaUsuario()).thenReturn(opcoes);
         when(carregador.incluirDestinosHistoricos(any(), any())).thenReturn(opcoes);
         when(carregador.incluirDestinosHistoricosCancelados(any(), any())).thenReturn(opcoes);
+        when(carregador.nomesListas(any(), any())).thenReturn(Map.of(listaId, "Alta"));
+        when(carregador.nomesTipos(any(), any())).thenReturn(Map.of(tipoOnibusId, "Ônibus"));
+        when(detalhes.montarPorAgendamento(anyList(), any())).thenReturn(Map.of(
+                passageiroId, new PassageiroDetalheView("Ana Souza", "", "11987654321",
+                        "Rua das Flores, 123", "", "Cidade", "Hospital", 2, "Padrão", true)));
         when(motoristas.atribuicoes(data)).thenReturn(List.of());
         doAnswer(invocacao -> {
             Model model = invocacao.getArgument(0);
@@ -138,6 +152,15 @@ class AgendamentoInsercaoWebTest {
                 .andExpect(content().string(containsString("data-bs-target=\"#passageirosVeiculoModal-" + onibus.id() + "\"")))
                 .andExpect(content().string(containsString("id=\"passageirosVeiculoModal-" + onibus.id() + "\"")))
                 .andExpect(content().string(containsString("data-modal-retorno=\"passageirosVeiculoModal-" + onibus.id() + "\"")))
+                .andExpect(content().string(containsString("class=\"py-3 text-center\">Nº</th>")))
+                .andExpect(content().string(containsString("rowspan=\"2\">1</td>")))
+                .andExpect(content().string(containsString(
+                        "class=\"linha-passageiro-detalhes busca-na-residencia\"")))
+                .andExpect(content().string(containsString("<td colspan=\"7\">")))
+                .andExpect(content().string(containsString("Endereço para busca")))
+                .andExpect(content().string(containsString("Rua das Flores, 123")))
+                .andExpect(content().string(containsString("Solicitante: Hospital")))
+                .andExpect(content().string(containsString("Motivo: Alta")))
                 .andExpect(content().string(containsString("Selecionar motorista")))
                 .andExpect(content().string(containsString("Nenhum passageiro atribuído a este veículo.")))
                 .andExpect(content().string(containsString("data-bs-target=\"#atribuirPassageiroModal-" + onibus.id() + "\"")));

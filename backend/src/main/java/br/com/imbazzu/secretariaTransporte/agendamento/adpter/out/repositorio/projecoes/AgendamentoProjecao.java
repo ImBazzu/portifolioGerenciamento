@@ -34,6 +34,8 @@ public interface AgendamentoProjecao {
 
     int getAcompanhantes();
 
+    String getObservacao();
+
     UUID getIdVeiculoAberto();
 
     UUID getAutorId();

@@ -34,6 +34,7 @@ public interface AgendamentoQueryRepository extends JpaRepository<AgendamentoJpa
                    a.horarioChegada AS horarioChegada,
                    a.buscarNaResidencia AS buscarNaResidencia,
                    a.acompanhantes AS acompanhantes,
+                   a.observacao AS observacao,
                    a.idVeiculoAberto AS idVeiculoAberto,
                    autor.id AS autorId, autor.nome AS autorNome
             FROM AgendamentoJpa a
@@ -53,6 +54,7 @@ public interface AgendamentoQueryRepository extends JpaRepository<AgendamentoJpa
                    a.horarioChegada AS horarioChegada,
                    a.buscarNaResidencia AS buscarNaResidencia,
                    a.acompanhantes AS acompanhantes,
+                   a.observacao AS observacao,
                    a.idVeiculoAberto AS idVeiculoAberto,
                    autor.id AS autorId, autor.nome AS autorNome
             FROM AgendamentoJpa a

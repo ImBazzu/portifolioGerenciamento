@@ -96,6 +96,9 @@ public class AgendamentoPaginaController {
         carregadorOpcoes.adicionarAoModel(model, opcoes);
 
         restaurarSelecaoDoFormulario(model, opcoes);
+        Object idListaSelecionada = model.getAttribute("idListaSelecionada");
+        model.addAttribute("listaEspecialSelecionada",
+                idListaSelecionada instanceof UUID id && opcoes.listaEmergenciaOuAlta(id));
         montarPassageiroVerificado(model, opcoes);
 
         try {

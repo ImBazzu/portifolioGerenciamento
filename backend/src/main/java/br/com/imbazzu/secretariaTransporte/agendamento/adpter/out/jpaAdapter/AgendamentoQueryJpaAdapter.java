@@ -224,7 +224,8 @@ public class AgendamentoQueryJpaAdapter implements AgendamentoQueryPorta {
                 projeccao.getAcompanhantes(),
                 projeccao.getIdVeiculoAberto(),
                 projeccao.getAutorId(),
-                projeccao.getAutorNome());
+                projeccao.getAutorNome(),
+                projeccao.getObservacao());
     }
 
     private static VeiculoAberto paraVeiculoDomain(VeiculoAgendaProjecao projeccao) {

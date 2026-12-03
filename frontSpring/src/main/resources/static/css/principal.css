@@ -426,10 +426,27 @@ html, body {
     overflow-wrap: anywhere;
 }
 
-#tabelaPassageiros .endereco-busca {
-    width: 0;
-    min-width: 100%;
+#tabelaPassageiros .linha-passageiro-detalhes > td {
+    width: 100%;
+    white-space: normal;
+    background-color: #f8fafc;
+}
+
+#tabelaPassageiros .numero-passageiro {
+    width: 3.5rem;
+}
+
+#tabelaPassageiros .passageiro-endereco,
+#tabelaPassageiros .passageiro-observacao {
+    width: 100%;
     max-width: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+#tabelaPassageiros .linha-passageiro[data-residencia="true"] > td,
+#tabelaPassageiros .linha-passageiro-detalhes.busca-na-residencia > td {
+    background-color: #fff3cd !important;
 }
 
 .table th {

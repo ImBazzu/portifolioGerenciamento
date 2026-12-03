@@ -54,10 +54,11 @@ class AgendamentoApiTest {
         var id = UUID.randomUUID();
         var data = LocalDate.of(2026, 11, 2);
         var request = new AgendamentoRequestDto(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
-                UUID.randomUUID(), LocalTime.NOON, false, 0, null, false, true);
+                UUID.randomUUID(), LocalTime.NOON, false, 0, null, false, true, "Solicitante: Hospital");
         server.expect(requestTo("http://localhost:8080/api/agendamentos/dias/2026-11-02/passageiros"))
                 .andExpect(method(HttpMethod.POST))
-                .andExpect(content().json("{\"confirmarMesmoDia\":true}"))
+                .andExpect(content().json(
+                        "{\"confirmarMesmoDia\":true,\"observacao\":\"Solicitante: Hospital\"}"))
                 .andRespond(withCreatedEntity(URI.create("/api/agendamentos/" + id)));
 
         assertEquals(id, api.criar(data, request));
@@ -148,13 +149,15 @@ class AgendamentoApiTest {
                           "horarioChegada":"10:00:00",
                           "buscarNaResidencia":true,
                           "acompanhantes":2,
-                          "idVeiculo":"5836e253-4c5a-42fd-ae3f-4e11b7b76b7e"
+                          "idVeiculo":"5836e253-4c5a-42fd-ae3f-4e11b7b76b7e",
+                          "observacao":"Motivo: Atendimento urgente"
                         }
                         """))
                 .andRespond(withSuccess());
 
         api.atualizar(id, new AgendamentoAtualizarRequestDto(
-                idTipo, idDestino, LocalTime.of(10, 0), true, 2, idVeiculo));
+                idTipo, idDestino, LocalTime.of(10, 0), true, 2, idVeiculo,
+                "Motivo: Atendimento urgente"));
 
         server.verify();
     }

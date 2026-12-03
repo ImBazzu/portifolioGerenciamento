@@ -226,6 +226,14 @@
                                     </div>
 
                                     <div class="col-12">
+                                        <label class="form-label fw-semibold small text-secondary"
+                                               th:for="'editarObservacao-' + ${passageiro.id()}">Observação deste agendamento</label>
+                                        <textarea class="form-control" name="observacao"
+                                                  th:id="'editarObservacao-' + ${passageiro.id()}"
+                                                  rows="3" th:text="${passageiro.observacao()}"></textarea>
+                                    </div>
+
+                                    <div class="col-12">
                                         <fieldset>
                                             <legend class="form-label fw-semibold">
                                                 Acompanhantes (máximo permitido: <span th:text="${pessoa.maxAcompanhantes()}"></span>)

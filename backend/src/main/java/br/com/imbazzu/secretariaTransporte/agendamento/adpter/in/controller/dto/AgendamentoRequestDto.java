@@ -16,7 +16,8 @@ public record AgendamentoRequestDto(
         @Min(0) int acompanhantes,
         UUID idVeiculo,
         Boolean informarHorarioSaida,
-        boolean confirmarMesmoDia) {
+        boolean confirmarMesmoDia,
+        String observacao) {
 
     public AgendamentoRequestDto {
         informarHorarioSaida = Boolean.TRUE.equals(informarHorarioSaida);
@@ -27,13 +28,21 @@ public record AgendamentoRequestDto(
             LocalTime horarioChegada, boolean buscarNaResidencia, int acompanhantes, UUID idVeiculo,
             Boolean informarHorarioSaida) {
         this(idPessoa, idLista, idTipoVeiculo, idDestino, horarioChegada,
-                buscarNaResidencia, acompanhantes, idVeiculo, informarHorarioSaida, false);
+                buscarNaResidencia, acompanhantes, idVeiculo, informarHorarioSaida, false, null);
+    }
+
+    public AgendamentoRequestDto(
+            UUID idPessoa, UUID idLista, UUID idTipoVeiculo, UUID idDestino,
+            LocalTime horarioChegada, boolean buscarNaResidencia, int acompanhantes, UUID idVeiculo,
+            Boolean informarHorarioSaida, boolean confirmarMesmoDia) {
+        this(idPessoa, idLista, idTipoVeiculo, idDestino, horarioChegada,
+                buscarNaResidencia, acompanhantes, idVeiculo, informarHorarioSaida, confirmarMesmoDia, null);
     }
 
     public AgendamentoRequestDto(
             UUID idPessoa, UUID idLista, UUID idTipoVeiculo, UUID idDestino,
             LocalTime horarioChegada, boolean buscarNaResidencia, int acompanhantes, UUID idVeiculo) {
         this(idPessoa, idLista, idTipoVeiculo, idDestino, horarioChegada,
-                buscarNaResidencia, acompanhantes, idVeiculo, false);
+                buscarNaResidencia, acompanhantes, idVeiculo, false, false, null);
     }
 }

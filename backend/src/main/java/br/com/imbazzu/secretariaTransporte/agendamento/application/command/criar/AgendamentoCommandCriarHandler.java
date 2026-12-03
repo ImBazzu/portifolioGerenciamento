@@ -104,7 +104,8 @@ public class AgendamentoCommandCriarHandler {
                 horarioChegada,
                 pessoa.buscarNaResidencia(),
                 command.acompanhantes(),
-                java.util.Objects.requireNonNull(command.autorId(), "Autor é obrigatório"));
+                java.util.Objects.requireNonNull(command.autorId(), "Autor é obrigatório"),
+                command.observacao());
         if (!tipoCarro || command.idVeiculo() != null) {
             if (command.idVeiculo() == null) {
                 throw new OperacaoNaoPermitidaException(

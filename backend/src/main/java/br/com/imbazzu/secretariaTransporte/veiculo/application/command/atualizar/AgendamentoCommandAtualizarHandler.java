@@ -93,7 +93,8 @@ public class AgendamentoCommandAtualizarHandler {
                 command.acompanhantes(),
                 null,
                 atual.getAutorId(),
-                atual.getAutorNome());
+                atual.getAutorNome(),
+                command.observacao() == null ? atual.getObservacao() : command.observacao());
 
         var veiculos = consultas.listarVeiculos(atual.getData());
         if (tipoCarro) {

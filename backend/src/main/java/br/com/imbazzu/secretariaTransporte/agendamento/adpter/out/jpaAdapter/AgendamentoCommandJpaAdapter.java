@@ -60,6 +60,7 @@ public class AgendamentoCommandJpaAdapter implements AgendamentoCommandPorta {
         entidade.setHorarioChegada(agendamento.getHorarioChegada());
         entidade.setBuscarNaResidencia(agendamento.isBuscarNaResidencia());
         entidade.setAcompanhantes(agendamento.getAcompanhantes());
+        entidade.setObservacao(agendamento.getObservacao());
         entidade.setIdVeiculoAberto(agendamento.getIdVeiculoAberto());
         return agendamentoRepository.saveAndFlush(entidade).getId();
     }

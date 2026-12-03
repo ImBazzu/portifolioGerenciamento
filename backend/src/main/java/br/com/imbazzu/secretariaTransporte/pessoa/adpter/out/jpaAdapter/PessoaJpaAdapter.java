@@ -30,8 +30,6 @@ public class PessoaJpaAdapter implements PessoaPorta {
     @Override
     @Transactional(readOnly = true)
     public Optional<Pessoa> buscarArquivado(UUID id) {
-                System.out.println("DEu certo");
-
         return repository.buscarArquivado(id).map(PessoaBancoMapper::paraDomain);
     }
 

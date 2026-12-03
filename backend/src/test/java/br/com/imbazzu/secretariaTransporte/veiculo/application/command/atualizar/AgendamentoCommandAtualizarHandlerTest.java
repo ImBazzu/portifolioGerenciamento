@@ -56,6 +56,14 @@ class AgendamentoCommandAtualizarHandlerTest {
     @Test
     void preservaDadosOriginaisAoEditar() {
         prepararConsultas(3);
+        var observacao = "Solicitante: Hospital";
+        var anteriorComObservacao = Agendamento.recriar(
+                atual.getId(), atual.getData(), atual.getIdPessoa(), atual.getIdLista(),
+                atual.getIdRegraCadastro(), atual.getIdTipoVeiculo(), atual.getIdDestino(),
+                atual.getTempoViagem(), atual.getToleranciaSeparacao(), atual.getHorarioChegada(),
+                atual.isBuscarNaResidencia(), atual.getAcompanhantes(), atual.getIdVeiculoAberto(),
+                atual.getAutorId(), atual.getAutorNome(), observacao);
+        when(consultas.buscarAgendamento(atual.getId())).thenReturn(Optional.of(anteriorComObservacao));
 
         handler.handler(comando(true, 2));
 
@@ -64,6 +72,18 @@ class AgendamentoCommandAtualizarHandlerTest {
         assertTrue(captor.getValue().isBuscarNaResidencia());
         assertEquals(2, captor.getValue().getAcompanhantes());
         assertEquals(LocalTime.of(11, 0), captor.getValue().getHorarioChegada());
+        assertEquals(observacao, captor.getValue().getObservacao());
+    }
+
+    @Test
+    void permiteAtualizarObservacaoDoAgendamento() {
+        prepararConsultas(3);
+        handler.handler(new AgendamentoCommandAtualizar(
+                atual.getId(), tipoId, destinoId, LocalTime.of(11, 0), true, 2, null, "Motivo: Alta"));
+
+        var captor = ArgumentCaptor.forClass(Agendamento.class);
+        verify(comandos).salvar(captor.capture());
+        assertEquals("Motivo: Alta", captor.getValue().getObservacao());
     }
 
     @Test
