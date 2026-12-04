@@ -99,6 +99,8 @@ public class AgendamentoPaginaController {
         Object idListaSelecionada = model.getAttribute("idListaSelecionada");
         model.addAttribute("listaEspecialSelecionada",
                 idListaSelecionada instanceof UUID id && opcoes.listaEmergenciaOuAlta(id));
+        model.addAttribute("listaEmergenciaSelecionada",
+                idListaSelecionada instanceof UUID id && opcoes.listaEmergencia(id));
         montarPassageiroVerificado(model, opcoes);
 
         try {
@@ -202,6 +204,8 @@ public class AgendamentoPaginaController {
         }
         model.addAttribute("idListaSelecionada", lista);
         model.addAttribute("listaFixaInsercao", true);
+        model.addAttribute("listaEspecialSelecionada", opcoes.listaEmergenciaOuAlta(lista));
+        model.addAttribute("listaEmergenciaSelecionada", opcoes.listaEmergencia(lista));
     }
 
     @GetMapping("/agendamentos/carros/veiculos/{id}/cartao")

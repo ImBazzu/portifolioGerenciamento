@@ -25,6 +25,7 @@
 
     const $ = (id) => document.getElementById(id);
     const chaveRolagemCarros = "agendamentos-carros-rolagem";
+    const chaveFiltroSaidaCarros = "agendamentos-carros-filtro-saida";
     const paginaCarros = window.location.pathname.endsWith("/agendamentos/carros");
     const chaveRetornoPessoa = "agendamentos-retorno-passageiros";
     let retornoEdicaoPessoa = null;
@@ -174,6 +175,37 @@
 
         ordenarPassageiros();
         aplicarFiltrosTabela();
+    }
+
+    function aplicarFiltroSaidaCarros() {
+        const filtro = $("filtroSaidaCarros");
+        if (!filtro) return;
+
+        const carros = Array.from(document.querySelectorAll("[data-saida-confirmada]"));
+        let visiveis = 0;
+        let visiveisDepois0530 = 0;
+        carros.forEach((carro) => {
+            const confirmado = carro.dataset.saidaConfirmada === "true";
+            const visivel = filtro.value === "todos"
+                || (filtro.value === "confirmados" ? confirmado : !confirmado);
+            carro.classList.toggle("d-none", !visivel);
+            if (visivel) {
+                visiveis++;
+                if (carro.dataset.faixaHorario === "DEPOIS_0530") visiveisDepois0530++;
+            }
+        });
+        document.querySelectorAll("[data-divisor-horario-carros]")
+            .forEach((divisor) => divisor.classList.toggle("d-none", visiveisDepois0530 === 0));
+        const semResultados = $("semCarrosFiltroSaida");
+        if (semResultados) semResultados.hidden = carros.length === 0 || visiveis > 0;
+    }
+
+    function erroPersistenciaFiltroSaida() {
+        const mensagem = $("erroFiltroSaidaCarros");
+        if (mensagem) {
+            mensagem.hidden = false;
+            mensagem.textContent = "Não foi possível salvar o filtro neste navegador.";
+        }
     }
 
     function filtrarPassageirosVeiculo(modal) {
@@ -696,7 +728,15 @@
         if (e.target instanceof Element && e.target.closest("#verificarAgendamentoForm")) {
             atualizarIndicacaoCamposAgendamento();
         }
-        if (ehElemento(e, "#filtroStatus, #filtroTipoVeiculo, #filtroResidencia")) {
+        if (ehElemento(e, "#filtroSaidaCarros")) {
+            try {
+                localStorage.setItem(chaveFiltroSaidaCarros, e.target.value);
+            } catch (erro) {
+                console.error("Não foi possível salvar o filtro de saída dos carros.", erro);
+                erroPersistenciaFiltroSaida();
+            }
+            aplicarFiltroSaidaCarros();
+        } else if (ehElemento(e, "#filtroStatus, #filtroTipoVeiculo, #filtroResidencia")) {
             aplicarFiltrosTabela();
         } else if (ehElemento(e, "#ordenacaoPassageiros, #direcaoOrdenacao")) {
             ordenarPassageiros();
@@ -1112,6 +1152,20 @@
     /* ------------------------------------------------------------------ */
 
     function iniciarPagina(raiz) {
+        const filtroSaida = $("filtroSaidaCarros");
+        if (filtroSaida && !filtroSaida.dataset.inicializado) {
+            try {
+                const salvo = localStorage.getItem(chaveFiltroSaidaCarros);
+                if (Array.from(filtroSaida.options).some((opcao) => opcao.value === salvo)) {
+                    filtroSaida.value = salvo;
+                }
+            } catch (erro) {
+                console.error("Não foi possível restaurar o filtro de saída dos carros.", erro);
+                erroPersistenciaFiltroSaida();
+            }
+            filtroSaida.dataset.inicializado = "true";
+        }
+        aplicarFiltroSaidaCarros();
         const retornoPessoa = sessionStorage.getItem(chaveRetornoPessoa);
         if (retornoPessoa && raiz === document.body && window.bootstrap) {
             sessionStorage.removeItem(chaveRetornoPessoa);

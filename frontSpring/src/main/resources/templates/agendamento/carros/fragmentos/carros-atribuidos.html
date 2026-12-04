@@ -4,13 +4,25 @@
                     <div th:if="${erroMotoristas != null}" class="alert alert-danger" th:text="${'Não foi possível carregar motoristas: ' + erroMotoristas}"></div>
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                         <h2 class="h5 mb-0 fw-bold text-dark">Carros e passageiros atribuídos</h2>
+                        <div>
+                            <label class="form-label fw-semibold mb-1" for="filtroSaidaCarros">Exibir carros</label>
+                            <select class="form-select" id="filtroSaidaCarros">
+                                <option value="todos">Todos</option>
+                                <option value="pendentes">Ainda não saíram</option>
+                                <option value="confirmados">Saída confirmada</option>
+                            </select>
+                            <div id="erroFiltroSaidaCarros" class="form-text text-danger" role="status" hidden></div>
+                        </div>
                     </div>
                     <div th:if="${#lists.isEmpty(veiculosCarro)}" class="alert alert-info shadow-sm">
                         Nenhum carro físico foi aberto para esta data.
                     </div>
+                    <div id="semCarrosFiltroSaida" class="alert alert-info shadow-sm" role="status" hidden>
+                        Nenhum carro corresponde ao filtro de saída.
+                    </div>
                     <div class="row g-3">
                         <th:block th:each="veiculo, veiculoStat : ${veiculosCarro}">
-                        <div class="col-12 py-2" th:if="${veiculo.faixaHorarioSaida() == 'DEPOIS_0530'
+                        <div class="col-12 py-2" data-divisor-horario-carros th:if="${veiculo.faixaHorarioSaida() == 'DEPOIS_0530'
                                 and !#lists.isEmpty(veiculosCarroAntes0530)
                                 and (veiculoStat.index == 0 or veiculosCarro[veiculoStat.index - 1].faixaHorarioSaida() != 'DEPOIS_0530')}">
                             <div class="d-flex align-items-center gap-3 text-primary fw-semibold">
@@ -18,7 +30,8 @@
                                 <hr class="flex-grow-1 border-primary border-2 opacity-50">
                             </div>
                         </div>
-                        <div class="col-12 col-md-6" th:fragment="carro" th:id="'carro-' + ${veiculo.id()}">
+                        <div class="col-12 col-md-6" th:fragment="carro" th:id="'carro-' + ${veiculo.id()}"
+                             th:attr="data-saida-confirmada=${veiculo.saidaConfirmadaEm() != null},data-faixa-horario=${veiculo.faixaHorarioSaida()}">
                             <article class="card border shadow h-100 rounded-4"
                                      th:classappend="${(veiculo.capacidade() > 4 and veiculo.assentosOcupados() > 4 ? 'border-info border-3' : (motoristasPorVeiculo == null ? 'border-secondary' : (motoristasPorVeiculo.containsKey(veiculo.id()) ? 'border-success border-2' : 'border-warning border-2'))) + (veiculo.saidaConfirmadaEm() != null ? ' bg-success-subtle' : '')}">
                                 <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-start py-3 border-bottom border-primary"
@@ -34,8 +47,6 @@
                                             <span th:text="${veiculo.assentosOcupados() + ' / ' + veiculo.capacidade() + ' lugares'}"></span>
                                             <span th:if="${veiculo.capacidade() > 4 and veiculo.assentosOcupados() > 4}"
                                                   class="badge text-bg-info ms-1">Acima de 4 passageiros</span>
-                                            <span> · </span>
-                                            <span th:text="${veiculo.horarioSaida() == null ? 'Saída a definir' : 'Saída ' + veiculo.horarioSaida()}"></span>
                                             <span th:if="${veiculo.faixaHorarioSaida() == 'ANTES_0530'}"
                                                   class="badge text-bg-info ms-1">Antes das 05:30 · noturno</span>
                                             <span th:if="${veiculo.faixaHorarioSaida() == 'DEPOIS_0530'}"
@@ -44,6 +55,10 @@
                                                   class="badge text-bg-danger ms-1">Emergência</span>
                                             <span th:if="${veiculo.finalidadeAbertura().name() == 'ALTA'}"
                                                   class="badge text-bg-warning ms-1">Alta hospitalar</span>
+                                        </div>
+                                        <div class="horario-saida-veiculo mt-2">
+                                            <span><i class="bi bi-clock me-1" aria-hidden="true"></i>Saída prevista</span>
+                                            <strong th:text="${veiculo.horarioSaida() != null ? #temporals.format(veiculo.horarioSaida(), 'HH:mm') : 'A definir'}"></strong>
                                         </div>
                                         <div class="fw-semibold mt-2"
                                              th:text="${motoristasPorVeiculo == null ? 'Motorista indisponível' : (motoristasPorVeiculo.containsKey(veiculo.id()) ? 'Motorista: ' + motoristasPorVeiculo.get(veiculo.id()) : 'Sem motorista')}"></div>

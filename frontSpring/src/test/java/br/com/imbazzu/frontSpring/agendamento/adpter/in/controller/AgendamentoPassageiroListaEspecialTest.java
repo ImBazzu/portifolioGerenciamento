@@ -86,6 +86,32 @@ class AgendamentoPassageiroListaEspecialTest {
         pagina.modalAgendamentoCarro(veiculo.id(), data, model);
         assertEquals(lista.id(), model.getAttribute("idListaSelecionada"));
         assertEquals(true, model.getAttribute("informarHorarioSaida"));
+        assertEquals(true, model.getAttribute("listaEspecialSelecionada"));
+        assertEquals(true, model.getAttribute("listaEmergenciaSelecionada"));
+    }
+
+    @Test
+    void modalDeAltaMantemSolicitanteOpcional() {
+        var api = mock(AgendamentoApi.class);
+        var carregador = mock(CarregadorOpcoesAgendamento.class);
+        var data = LocalDate.of(2026, 12, 1);
+        var lista = new ListaResponseDto(UUID.randomUUID(), "Alta", "", 0, 0, false,
+                List.of(), List.of(), List.of(), List.of(), "ALTA");
+        var veiculo = new VeiculoAbertoResponseDto(UUID.randomUUID(), data, UUID.randomUUID(),
+                "Carro", 4, null, LocalTime.of(8, 0), 0, List.of(), null,
+                FinalidadeAberturaVeiculo.ALTA, lista.id());
+        when(api.buscarDia(data)).thenReturn(new AgendaDiaResponseDto(data, List.of(veiculo), List.of()));
+        when(carregador.carregarParaUsuario()).thenReturn(
+                new OpcoesAgendamento(List.of(lista), List.of(), List.of(), List.of()));
+        var pagina = new AgendamentoPaginaController(api, mock(PessoaApplicationPorta.class), carregador,
+                mock(MontadorAgendaDia.class), mock(MontadorDetalhesPassageiros.class),
+                mock(MensagemErroApi.class), mock(MotoristaApi.class));
+        var model = new ExtendedModelMap();
+
+        pagina.modalAgendamentoCarro(veiculo.id(), data, model);
+        assertEquals(lista.id(), model.getAttribute("idListaSelecionada"));
+        assertEquals(true, model.getAttribute("listaEspecialSelecionada"));
+        assertEquals(false, model.getAttribute("listaEmergenciaSelecionada"));
     }
 
     @Test

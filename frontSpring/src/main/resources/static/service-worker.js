@@ -1,8 +1,8 @@
-const CACHE_NAME = 'secretaria-transporte-static-v8';
+const CACHE_NAME = 'secretaria-transporte-static-v9';
 const STATIC_PREFIXES = ['/css/', '/js/', '/icons/'];
 const STATIC_FILES = [
-    '/css/principal.css?v=3',
-    '/js/base.js?v=3',
+    '/css/principal.css?v=4',
+    '/js/base.js?v=4',
     '/js/pwa.js',
     '/manifest.webmanifest',
     '/icons/icon-192.png',

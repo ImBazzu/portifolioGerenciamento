@@ -271,6 +271,16 @@ document.addEventListener('show.bs.modal', function (event) {
     horario.value = `${String(agora.getHours()).padStart(2, '0')}:${String(agora.getMinutes()).padStart(2, '0')}`;
 });
 
+document.addEventListener('shown.bs.modal', function (event) {
+    const modal = event.target;
+    if (!(modal instanceof HTMLElement)) return;
+
+    const primeiroCampo = Array.from(modal.querySelectorAll(
+        'input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled)'
+    )).find(campo => campo.getClientRects().length > 0);
+    primeiroCampo?.focus();
+});
+
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
         atualizarOpcaoHorarioSaida();

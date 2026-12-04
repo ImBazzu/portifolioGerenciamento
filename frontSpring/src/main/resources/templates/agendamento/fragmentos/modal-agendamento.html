@@ -525,11 +525,12 @@
                                                     <div th:if="${listaEspecialSelecionada}" class="mb-3">
                                                         <label class="form-label fw-semibold"
                                                                th:for="'solicitanteAgendamento-' + ${veiculo.idTipoVeiculo()} + '-' + ${veiculo.idVeiculo()}">
-                                                            Solicitante <span class="text-danger">*</span>
+                                                            Solicitante <span class="text-danger"
+                                                                              th:if="${listaEmergenciaSelecionada}">*</span>
                                                         </label>
                                                         <input class="form-control" type="text" name="solicitante"
                                                                th:id="'solicitanteAgendamento-' + ${veiculo.idTipoVeiculo()} + '-' + ${veiculo.idVeiculo()}"
-                                                               required
+                                                               th:required="${listaEmergenciaSelecionada}"
                                                                th:value="${solicitanteSelecionado}">
                                                     </div>
                                                     <div th:if="${listaEspecialSelecionada}" class="mb-3">

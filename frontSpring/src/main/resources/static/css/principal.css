@@ -332,6 +332,24 @@ html, body {
     padding-bottom: 9rem;
 }
 
+.horario-saida-veiculo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.35rem 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #9ec5fe;
+    border-radius: 0.5rem;
+    background: #e7f1ff;
+    color: #084298;
+    font-weight: 600;
+}
+
+.horario-saida-veiculo strong {
+    font-size: 1.25rem;
+    line-height: 1.2;
+}
+
 .app-page-header,
 .lista-page-header {
     display: flex;

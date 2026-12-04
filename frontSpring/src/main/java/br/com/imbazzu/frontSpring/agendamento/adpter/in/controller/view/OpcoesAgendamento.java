@@ -44,6 +44,12 @@ public record OpcoesAgendamento(
                         || "ALTA".equals(lista.finalidadeEspecial()));
     }
 
+    public boolean listaEmergencia(UUID idLista) {
+        return listas.stream()
+                .filter(lista -> lista.id().equals(idLista))
+                .anyMatch(lista -> "EMERGENCIA".equals(lista.finalidadeEspecial()));
+    }
+
     public Map<UUID, String> nomesTipoVeiculo() {
         return tiposVeiculo.stream()
                 .collect(Collectors.toMap(TipoVeiculoResponseDto::id, TipoVeiculoResponseDto::nome));

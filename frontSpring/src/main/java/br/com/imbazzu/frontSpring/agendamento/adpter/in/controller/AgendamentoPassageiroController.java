@@ -124,6 +124,7 @@ public class AgendamentoPassageiroController {
             var opcoes = carregadorOpcoes.carregarParaUsuario();
             carregadorOpcoes.adicionarAoModel(model, opcoes);
             model.addAttribute("listaEspecialSelecionada", opcoes.listaEmergenciaOuAlta(idLista));
+            model.addAttribute("listaEmergenciaSelecionada", opcoes.listaEmergencia(idLista));
             try {
                 var agenda = agendamentoApi.buscarDia(data);
                 model.addAttribute("agenda", agenda);
