@@ -258,7 +258,8 @@ class MotoristaPaginaTest {
                 .andExpect(content().string(containsString("Alterar chegada")));
         mvc.perform(post("/motoristas/selecionar/{id}/chegada", viagem).param("data", data.toString())
                         .param("horarioChegada", "08:20").header("HX-Request", "true"))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(header().string("HX-Trigger", containsString("chegada-atualizada")));
         verify(api).atualizarChegada(viagem, data, LocalTime.of(8, 20));
         mvc.perform(post("/motoristas/selecionar/{id}/motorista-veiculo", viagem).param("data", data.toString())
                         .param("motoristaId", motorista.toString()).param("veiculoFrotaId", veiculo.toString())
@@ -307,6 +308,26 @@ class MotoristaPaginaTest {
                         .param("data", data.toString()).param("motoristaId", motorista.toString()))
                 .andExpect(status().is3xxRedirection());
         verify(api).atualizarMotoristaVeiculo(viagem, motorista, null);
+    }
+
+    @Test
+    void selecaoUnificadaPreservaRetornoDaAgendaDeVeiculosMaiores() throws Exception {
+        var viagem = UUID.randomUUID();
+        var data = LocalDate.of(2030, 1, 1);
+        when(api.atribuicao(viagem, data)).thenReturn(new MotoristaApi.Atribuicao(viagem, null, null, null));
+
+        mvc.perform(get("/motoristas/selecionar/{id}/resumo", viagem)
+                        .param("data", data.toString()).param("carros", "false"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("name=\"carros\" value=\"false\"")));
+
+        mvc.perform(post("/motoristas/selecionar/{id}/motorista-veiculo", viagem)
+                        .param("data", data.toString()).param("carros", "false")
+                        .header("HX-Request", "true"))
+                .andExpect(status().isNoContent());
+        mvc.perform(post("/motoristas/selecionar/{id}/motorista-veiculo", viagem)
+                        .param("data", data.toString()).param("carros", "false"))
+                .andExpect(redirectedUrl("/?data=2030-01-01"));
     }
 
     @Test

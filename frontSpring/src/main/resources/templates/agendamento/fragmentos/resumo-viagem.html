@@ -17,8 +17,9 @@
             <div><span class="resumo-viagem-rotulo">Saída real</span>
                 <strong th:text="${veiculo.saidaConfirmadaEm() == null ? 'Não registrada' : #temporals.format(veiculo.saidaConfirmadaEm(), 'HH:mm')}"></strong></div>
             <div th:if="${podeGerenciarMotoristas}" class="js-visao-viagem" role="status"
-                 th:attr="hx-get=@{/motoristas/selecionar/{id}/visao-geral(id=${veiculo.id()},data=${data})}"
-                 hx-trigger="show.bs.modal from:closest .modal" hx-target="this" hx-swap="innerHTML" hx-sync="this:replace">
+                 th:attr="hx-get=@{/motoristas/selecionar/{id}/visao-geral(id=${veiculo.id()},data=${data})},
+                          hx-trigger=${paginaCarros ? 'show.bs.modal from:closest .modal once, chegada-atualizada from:body' : 'show.bs.modal from:closest .modal once, motorista-atualizado from:body, chegada-atualizada from:body'}"
+                 hx-target="this" hx-swap="innerHTML" hx-sync="this:replace">
                 Carregando chegada, motorista e veículo...
             </div>
             <div th:unless="${podeGerenciarMotoristas}" class="resumo-viagem-dinamico">
@@ -40,15 +41,14 @@
             </div>
             <div class="modal-body">
                 <th:block th:replace="~{agendamento/fragmentos/controles-viagem :: controles(${veiculo}, ${data}, ${paginaCarros})}"></th:block>
-                <div th:if="${podeGerenciarMotoristas and paginaCarros}" class="js-viagem-motorista"
-                     th:attr="hx-get=@{/motoristas/selecionar/{id}/resumo(id=${veiculo.id()},data=${data})}"
-                     hx-trigger="show.bs.modal from:closest .modal" hx-target="this" hx-swap="innerHTML" hx-sync="this:replace">
-                    <a th:href="@{/motoristas/selecionar/{id}(id=${veiculo.id()},data=${data},carros=true)}">Selecionar motorista e veículo</a>
+                <div th:if="${podeGerenciarMotoristas}" class="js-viagem-motorista"
+                     th:attr="hx-get=@{/motoristas/selecionar/{id}/resumo(id=${veiculo.id()},data=${data},carros=${paginaCarros})},
+                              hx-trigger=${paginaCarros ? 'show.bs.modal from:closest .modal once' : 'show.bs.modal from:closest .modal once, motorista-atualizado from:body'}"
+                     hx-target="this" hx-swap="innerHTML" hx-sync="this:replace">
+                    <a th:href="@{/motoristas/selecionar/{id}(id=${veiculo.id()},data=${data},carros=${paginaCarros})}">
+                        Selecionar motorista e veículo
+                    </a>
                 </div>
-                <a th:if="${podeGerenciarMotoristas and !paginaCarros}" class="btn btn-outline-primary js-motorista-modal-passageiros"
-                   th:href="@{/motoristas/selecionar/{id}(id=${veiculo.id()},data=${data},carros=false)}"
-                   th:attr="hx-get=@{/motoristas/selecionar/{id}(id=${veiculo.id()},data=${data},carros=false)},data-modal-retorno='editarDadosViagem-' + ${veiculo.id()}"
-                   hx-target="#modal-motorista-carro" hx-swap="innerHTML">Alterar motorista, veículo ou chegada</a>
             </div>
             <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Voltar aos passageiros</button></div>
         </div></div>

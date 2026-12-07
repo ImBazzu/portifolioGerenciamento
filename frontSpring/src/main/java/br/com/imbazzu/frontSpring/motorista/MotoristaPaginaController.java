@@ -76,9 +76,11 @@ public class MotoristaPaginaController {
     }
 
     @GetMapping("/selecionar/{veiculo}/resumo")
-    public String resumoViagem(@PathVariable UUID veiculo, @RequestParam LocalDate data, Model model) {
+    public String resumoViagem(@PathVariable UUID veiculo, @RequestParam LocalDate data,
+            @RequestParam(defaultValue = "true") boolean carros, Model model) {
         model.addAttribute("veiculo", veiculo);
         model.addAttribute("data", data);
+        model.addAttribute("carros", carros);
         model.addAttribute("atribuicao", api.atribuicao(veiculo, data));
         model.addAttribute("frotaViagem", api.opcoesFrota(veiculo, data, java.util.List.of()));
         return "motorista/viagem :: resumo";
@@ -137,10 +139,14 @@ public class MotoristaPaginaController {
             @RequestParam(required = false) LocalTime horarioChegada,
             @RequestParam(defaultValue = "true") boolean carros,
             @RequestHeader(value = "HX-Request", required = false) String hxRequest,
-            Model model, RedirectAttributes redirect) {
+            HttpServletResponse response, Model model, RedirectAttributes redirect) {
         try {
             api.atualizarChegada(veiculo, data, horarioChegada);
-            if ("true".equalsIgnoreCase(hxRequest)) return chegadaViagem(veiculo, data, carros, model);
+            if ("true".equalsIgnoreCase(hxRequest)) {
+                response.setHeader("HX-Trigger",
+                        "{\"chegada-atualizada\":{\"veiculo\":\"" + veiculo + "\",\"data\":\"" + data + "\"}}");
+                return chegadaViagem(veiculo, data, carros, model);
+            }
             redirect.addFlashAttribute("sucesso", "Chegada atualizada.");
         } catch (RestClientResponseException e) {
             if ("true".equalsIgnoreCase(hxRequest)) throw new ResponseStatusException(e.getStatusCode(), erro.de(e), e);
@@ -217,6 +223,7 @@ public class MotoristaPaginaController {
     @PostMapping("/selecionar/{veiculo}/motorista-veiculo")
     public String salvarMotoristaVeiculo(@PathVariable UUID veiculo, @RequestParam LocalDate data,
             @RequestParam(required = false) UUID motoristaId, @RequestParam(required = false) UUID veiculoFrotaId,
+            @RequestParam(defaultValue = "true") boolean carros,
             @RequestHeader(value = "HX-Request", required = false) String hxRequest,
             HttpServletResponse response, RedirectAttributes redirect) {
         try {
@@ -232,7 +239,7 @@ public class MotoristaPaginaController {
             redirect.addFlashAttribute("erro", erro.de(e));
         }
         redirect.addFlashAttribute("retornarAoVeiculo", veiculo);
-        return AgendamentoRedirect.retorno(true, data);
+        return AgendamentoRedirect.retorno(carros, data);
     }
 
     private void preencher(Model model, String nome, UUID categoria, int pagina, boolean arquivados) {

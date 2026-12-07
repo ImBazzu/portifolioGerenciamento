@@ -715,12 +715,23 @@
             ?.focus();
     });
 
-    document.addEventListener("hidden.bs.modal", (e) => {
-        if (e.target.matches?.(".js-editor-viagem") && window.htmx) {
-            e.target.querySelectorAll(".js-viagem-motorista, .js-chegada-viagem").forEach(conteudo => {
-                conteudo.textContent = "Carregando dados da viagem...";
-            });
+    document.addEventListener("click", (e) => {
+        const botao = e.target.closest?.(".js-preencher-horario");
+        if (!botao) return;
+        const campo = $(botao.dataset.horarioAlvo);
+        if (!campo || campo.type !== "time") return;
+        if (botao.dataset.horario) {
+            campo.value = botao.dataset.horario;
+        } else {
+            const agora = new Date();
+            campo.value = `${String(agora.getHours()).padStart(2, "0")}:${String(agora.getMinutes()).padStart(2, "0")}`;
         }
+        campo.dispatchEvent(new Event("input", { bubbles: true }));
+        campo.dispatchEvent(new Event("change", { bubbles: true }));
+        campo.focus();
+    });
+
+    document.addEventListener("hidden.bs.modal", (e) => {
         if (e.target.matches?.("[id^='editarAgendamentoModal-']")) {
             reiniciarEdicaoEndereco(e.target);
             e.target.querySelectorAll("input[name='acompanhantes']").forEach((input) => {

@@ -183,14 +183,14 @@ class AgendamentoInsercaoWebTest {
                 .andExpect(content().string(containsString("PDF de busca na residência")))
                 .andExpect(content().string(not(containsString("aria-label=\"Opções do veículo\""))))
                 .andExpect(content().string(containsString("data-bs-target=\"#excluirVeiculoModal-" + onibus.id() + "\"")))
-                .andExpect(content().string(containsString("hx-get=\"/motoristas/selecionar/" + onibus.id() + "?data=" + data + "&amp;carros=false\"")))
-                .andExpect(content().string(containsString("hx-target=\"#modal-motorista-carro\"")))
+                .andExpect(content().string(containsString("hx-get=\"/motoristas/selecionar/" + onibus.id() + "/resumo?data=" + data + "&amp;carros=false\"")))
+                .andExpect(content().string(containsString("hx-trigger=\"show.bs.modal from:closest .modal once, motorista-atualizado from:body\"")))
                 .andExpect(content().string(containsString("id=\"motorista-resumo-" + onibus.id() + "\"")))
                 .andExpect(content().string(containsString("data-bs-target=\"#passageirosVeiculoModal-" + onibus.id() + "\"")))
                 .andExpect(content().string(containsString("id=\"passageirosVeiculoModal-" + onibus.id() + "\"")))
                 .andExpect(content().string(containsString("hx-get=\"/motoristas/selecionar/" + onibus.id() + "/visao-geral?data=" + data + "\"")))
                 .andExpect(content().string(containsString("hx-get=\"/motoristas/selecionar/" + onibus.id() + "/chegada?data=" + data + "&amp;carros=false\"")))
-                .andExpect(content().string(containsString("hx-trigger=\"show.bs.modal from:closest .modal\"")))
+                .andExpect(content().string(containsString("hx-trigger=\"show.bs.modal from:closest .modal once\"")))
                 .andExpect(content().string(containsString("data-modal-retorno=\"passageirosVeiculoModal-" + onibus.id() + "\"")))
                 .andExpect(content().string(containsString("class=\"py-3 text-center\">Nº</th>")))
                 .andExpect(content().string(containsString("rowspan=\"2\">1</td>")))
@@ -201,7 +201,7 @@ class AgendamentoInsercaoWebTest {
                 .andExpect(content().string(containsString("Rua das Flores, 123")))
                 .andExpect(content().string(containsString("Solicitante: Hospital")))
                 .andExpect(content().string(containsString("Motivo: Alta")))
-                .andExpect(content().string(containsString("Alterar motorista, veículo ou chegada")))
+                .andExpect(content().string(containsString("Selecionar motorista e veículo")))
                 .andExpect(content().string(containsString("Nenhum passageiro atribuído a este veículo.")))
                 .andExpect(content().string(containsString("data-bs-target=\"#atribuirPassageiroModal-" + onibus.id() + "\"")));
     }
@@ -457,9 +457,9 @@ class AgendamentoInsercaoWebTest {
                 .andExpect(content().string(containsString("/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js")))
                 .andExpect(content().string(containsString("/js/agendamento-filtros.js?v=1")))
                 .andExpect(content().string(containsString("/js/agendamento-selecao-viagem.js?v=2")))
-                .andExpect(content().string(containsString("/js/agendamento-edicao.js?v=6")))
+                .andExpect(content().string(containsString("/js/agendamento-edicao.js?v=7")))
                 .andExpect(content().string(containsString("id=\"filtroSaidaCarros\"")))
-                .andExpect(content().string(containsString("hx-get=\"/motoristas/selecionar/" + carroPendente.id() + "/resumo?data=" + data + "\"")))
+                .andExpect(content().string(containsString("hx-get=\"/motoristas/selecionar/" + carroPendente.id() + "/resumo?data=" + data + "&amp;carros=true\"")))
                 .andExpect(content().string(containsString("data-saida-confirmada=\"false\"")))
                 .andExpect(content().string(containsString("data-saida-confirmada=\"true\"")))
                 .andExpect(content().string(containsString("viagem-prevista")))
@@ -482,7 +482,7 @@ class AgendamentoInsercaoWebTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("/js/agendamento-filtros.js?v=1")))
                 .andExpect(content().string(containsString("/js/agendamento-selecao-viagem.js?v=2")))
-                .andExpect(content().string(containsString("/js/agendamento-edicao.js?v=6")))
+                .andExpect(content().string(containsString("/js/agendamento-edicao.js?v=7")))
                 .andExpect(content().string(containsString("Saída prevista")))
                 .andExpect(content().string(containsString(">08:30</strong>")))
                 .andExpect(content().string(containsString("viagem-chegada")))
@@ -538,7 +538,8 @@ class AgendamentoInsercaoWebTest {
         assertTrue(modal.contains("data-bs-target=\"#editarDadosViagem-" + carroId + "\""));
         assertTrue(modal.contains(">Ana</strong>"));
         assertFalse(modal.contains("Alterar previsão"));
-        assertTrue(editor.contains("Saída prevista: 06:15"));
+        assertTrue(editor.contains("Horário previsto de saída"));
+        assertTrue(editor.contains(">06:15</strong>"));
         assertTrue(editor.contains("Alterar previsão"));
         assertTrue(editor.contains("js-chegada-viagem"));
         assertTrue(editor.contains("bg-primary-subtle"));
