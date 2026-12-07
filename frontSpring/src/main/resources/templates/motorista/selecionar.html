@@ -10,16 +10,70 @@
             <div th:fragment="selecao" id="motorista-selecao"
                  hx-on::response-error="if (!this.closest('#selecionarMotoristaModal')) this.querySelector('[data-erro-busca]').hidden = false"
                  hx-on::send-error="if (!this.closest('#selecionarMotoristaModal')) this.querySelector('[data-erro-busca]').hidden = false">
-            <p class="text-muted">Busque por nome e categoria. Um motorista pode ser selecionado para mais de um veículo.</p>
-            <div data-erro-busca class="alert alert-danger" role="alert" hidden>Não foi possível buscar motoristas. Tente novamente.</div>
+            <p class="text-muted">Busque por nome e categoria. Um motorista pode ser selecionado para mais de um veículo. A chegada é opcional.</p>
+            <div th:if="${sucesso != null}" class="alert alert-success" th:text="${sucesso}"></div>
+            <div th:if="${erro != null}" class="alert alert-danger" th:text="${erro}"></div>
+            <div th:if="${veiculoCadastrado == true}" class="alert alert-success">
+                Veículo cadastrado sem vínculo permanente. Salve-o na viagem ou selecione um motorista.
+            </div>
+            <div th:if="${horarioChegadaAtual != null}" class="alert alert-info py-2">
+                Chegada registrada: <strong th:text="${#temporals.format(horarioChegadaAtual, 'HH:mm')}"></strong>
+            </div>
+            <form method="post" th:action="@{/motoristas/selecionar/{id}/viagem(id=${veiculo})}" class="row g-2 align-items-end mb-3"
+                  th:attr="hx-post=${modalMotorista == true} ? @{/motoristas/selecionar/{id}/viagem(id=${veiculo})} : null,hx-swap=${modalMotorista == true ? 'none' : null}">
+                <input type="hidden" name="data" th:value="${data}">
+                <input type="hidden" name="carros" th:value="${carros}">
+                <input type="hidden" name="motoristaId" th:value="${motoristaSelecionadoId}">
+                <div class="col-sm-5">
+                    <label class="form-label" for="veiculoAtualViagem">Veículo da viagem</label>
+                    <select id="veiculoAtualViagem" name="veiculoFrotaId" class="form-select">
+                        <option value="">Não identificado</option>
+                        <option th:each="v : ${frotaViagem.veiculos()}" th:value="${v.id()}"
+                                th:text="${v.placa() + (v.identificacao() == null ? '' : ' · ' + v.identificacao())}"
+                                th:selected="${v.id() == (novoVeiculo != null ? novoVeiculo : frotaViagem.atual())}"></option>
+                    </select>
+                </div>
+                <div class="col-sm-4">
+                    <label class="form-label" for="chegadaViagem">Horário de chegada do veículo</label>
+                    <input id="chegadaViagem" class="form-control" type="time" name="horarioChegada" th:value="${horarioChegadaAtual}">
+                </div>
+                <div class="col-sm-auto"><button class="btn btn-outline-primary" type="submit">Salvar chegada e veículo</button></div>
+            </form>
+            <div data-erro-busca class="alert alert-danger" role="alert" hidden>Não foi possível concluir a operação. Verifique os dados e tente novamente.</div>
             <a th:unless="${modalMotorista == true}" class="btn btn-outline-secondary mb-3"
                th:href="${carros ? '/agendamentos/carros?data=' + data : '/?data=' + data}">Voltar</a>
+            <details th:if="${podeGerenciarOperacao}" class="card mb-3" th:open="${cadastroVeiculoAberto == true}">
+                <summary class="card-header">Cadastrar veículo para esta viagem</summary>
+                <form method="post" class="card-body row g-2"
+                      th:action="@{/motoristas/selecionar/{id}/cadastrar-veiculo(id=${veiculo})}"
+                      th:attr="hx-post=@{/motoristas/selecionar/{id}/cadastrar-veiculo(id=${veiculo})}"
+                      hx-target="#motorista-selecao" hx-swap="outerHTML">
+                    <input type="hidden" name="data" th:value="${data}">
+                    <input type="hidden" name="carros" th:value="${carros}">
+                    <input type="hidden" name="nome" th:value="${nome}">
+                    <input type="hidden" name="categoria" th:value="${categoriaSelecionada}">
+                    <input type="hidden" name="pagina" th:value="${resultado.number()}">
+                    <input type="hidden" name="modalMotorista" th:value="${modalMotorista == true}">
+                    <p class="small text-muted mb-1">O veículo terá o tipo desta viagem e não será vinculado permanentemente a um motorista.</p>
+                    <div class="col-md-4"><label class="form-label">Placa
+                        <input name="placa" class="form-control" maxlength="8" th:value="${placaVeiculo}" required></label></div>
+                    <div class="col-md-4"><label class="form-label">Renavam
+                        <input name="renavam" class="form-control" inputmode="numeric" maxlength="11" th:value="${renavamVeiculo}" required></label></div>
+                    <div class="col-md-4"><label class="form-label">Identificação
+                        <input name="identificacao" class="form-control" maxlength="100" th:value="${identificacaoVeiculo}"></label></div>
+                    <div class="col-12"><label class="form-check">
+                        <input class="form-check-input" type="checkbox" name="daFrota" value="true" th:checked="${veiculoDaFrota == true}">
+                        Veículo da minha frota</label></div>
+                    <div class="col-12"><button class="btn btn-outline-primary" type="submit">Cadastrar veículo</button></div>
+                </form>
+            </details>
             <form method="get" th:action="@{/motoristas/selecionar/{id}(id=${veiculo})}" class="row g-2 mb-3"
                   th:attr="hx-get=@{/motoristas/selecionar/{id}(id=${veiculo})}"
                   hx-target="#motorista-selecao" hx-swap="outerHTML" hx-sync="#motorista-selecao:replace"
                   hx-trigger="submit, input changed delay:350ms from:#nomeBusca, change from:#categoriaBusca">
                 <input type="hidden" name="data" th:value="${data}">
                 <input type="hidden" name="carros" th:value="${carros}">
+                <input type="hidden" name="novoVeiculo" th:value="${novoVeiculo}">
                 <input type="hidden" name="modalConteudo" value="true">
                 <input th:unless="${modalMotorista == true}" type="hidden" name="paginaSelecao" value="true">
                 <div class="col-md-5"><label for="nomeBusca" class="form-label">Nome</label>
@@ -35,26 +89,35 @@
             <div th:each="m : ${resultado.content()}" class="card mb-2">
                 <div class="card-body d-flex justify-content-between align-items-center gap-2">
                     <div><strong th:text="${m.nome()}"></strong><div th:text="${m.categoriaNome() + ' · ' + m.telefone()}"></div></div>
-                    <form method="post" th:action="@{/motoristas/selecionar/{id}(id=${veiculo})}"
-                          th:attr="hx-post=${modalMotorista == true} ? @{/motoristas/selecionar/{id}(id=${veiculo})} : null,hx-swap=${modalMotorista == true ? 'none' : null}">
+                    <form method="post" th:action="@{/motoristas/selecionar/{id}/viagem(id=${veiculo})}"
+                          th:attr="hx-post=${modalMotorista == true} ? @{/motoristas/selecionar/{id}/viagem(id=${veiculo})} : null,hx-swap=${modalMotorista == true ? 'none' : null}">
                         <input type="hidden" name="data" th:value="${data}">
                         <input type="hidden" name="carros" th:value="${carros}">
                         <input type="hidden" name="motoristaId" th:value="${m.id()}">
-                        <button class="btn btn-outline-primary">Selecionar</button>
+                        <input type="hidden" name="horarioChegada" th:value="${horarioChegadaAtual}">
+                        <label class="form-label small">Veículo da viagem</label>
+                        <select name="veiculoFrotaId" class="form-select form-select-sm mb-2">
+                            <option value="">Não identificado</option>
+                            <option th:each="v : ${frotaViagem.veiculos()}" th:value="${v.id()}"
+                                    th:text="${v.placa() + (v.identificacao() == null ? '' : ' · ' + v.identificacao())}"
+                                    th:selected="${v.id() == (novoVeiculo != null ? novoVeiculo : (m.id() == motoristaSelecionadoId ? frotaViagem.atual() : frotaViagem.sugestoes().get(m.id())))}"></option>
+                        </select>
+                        <button class="btn btn-outline-primary" th:text="${m.id() == motoristaSelecionadoId ? 'Atualizar viagem' : 'Selecionar'}">Selecionar</button>
                     </form>
                 </div>
             </div>
             <nav th:if="${resultado.totalPages() > 1}" aria-label="Páginas de motoristas" class="d-flex flex-wrap gap-1 mb-3">
                 <a th:each="p : ${#numbers.sequence(0, resultado.totalPages() - 1)}"
                    class="btn btn-sm" th:classappend="${p == resultado.number() ? 'btn-primary' : 'btn-outline-primary'}"
-                   th:href="@{/motoristas/selecionar/{id}(id=${veiculo},data=${data},carros=${carros},nome=${nome},categoria=${categoriaSelecionada},pagina=${p})}"
-                   th:attr="hx-get=@{/motoristas/selecionar/{id}(id=${veiculo},data=${data},carros=${carros},nome=${nome},categoria=${categoriaSelecionada},pagina=${p},modalConteudo=true,paginaSelecao=${modalMotorista != true})}"
+                   th:href="@{/motoristas/selecionar/{id}(id=${veiculo},data=${data},carros=${carros},nome=${nome},categoria=${categoriaSelecionada},pagina=${p},novoVeiculo=${novoVeiculo})}"
+                   th:attr="hx-get=@{/motoristas/selecionar/{id}(id=${veiculo},data=${data},carros=${carros},nome=${nome},categoria=${categoriaSelecionada},pagina=${p},novoVeiculo=${novoVeiculo},modalConteudo=true,paginaSelecao=${modalMotorista != true})}"
                    hx-target="#motorista-selecao" hx-swap="outerHTML" hx-sync="#motorista-selecao:replace" th:text="${p + 1}"></a>
             </nav>
             <form method="post" th:action="@{/motoristas/selecionar/{id}(id=${veiculo})}"
                   th:attr="hx-post=${modalMotorista == true} ? @{/motoristas/selecionar/{id}(id=${veiculo})} : null,hx-swap=${modalMotorista == true ? 'none' : null}">
                 <input type="hidden" name="data" th:value="${data}">
                 <input type="hidden" name="carros" th:value="${carros}">
+                <input type="hidden" name="horarioChegada" th:value="${horarioChegadaAtual}">
                 <button class="btn btn-outline-danger">Retirar motorista</button>
             </form>
             </div>

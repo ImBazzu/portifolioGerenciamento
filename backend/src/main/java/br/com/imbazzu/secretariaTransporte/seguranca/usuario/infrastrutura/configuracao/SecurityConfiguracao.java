@@ -82,6 +82,7 @@ public class SecurityConfiguracao {
                         .requestMatchers("/usuarios/**").hasRole("ADMIN")
                         .requestMatchers("/auditoria/**").hasRole("GESTAO")
                         .requestMatchers("/relatorios/**").hasRole("GESTAO")
+                        .requestMatchers("/frota/**", "/multas/**").hasRole("GESTAO")
                         .requestMatchers(HttpMethod.PATCH, "/pessoa/*/validar", "/pessoa/*/retirar-validacao").hasRole("GESTAO")
                         .requestMatchers(HttpMethod.GET, "/motoristas/atribuicoes").hasRole("AGENDAMENTO")
                         .requestMatchers("/motoristas/**").hasRole("MOTORISTA")

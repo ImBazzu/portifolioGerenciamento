@@ -316,7 +316,7 @@ public class AgendamentoPassageiroController {
         } catch (RestClientResponseException e) {
             redirect.addFlashAttribute("erro", mensagemErro.de(e));
         }
-        if (!paginaCarros && retornarAoVeiculo != null) {
+        if (retornarAoVeiculo != null) {
             redirect.addFlashAttribute("retornarAoVeiculo", retornarAoVeiculo);
         }
         return AgendamentoRedirect.retorno(paginaCarros, data);
@@ -355,6 +355,7 @@ public class AgendamentoPassageiroController {
             @RequestParam LocalDate data,
             @RequestParam(defaultValue = "false") boolean paginaCarros,
             RedirectAttributes redirect) {
+        redirect.addFlashAttribute("retornarAoVeiculo", idVeiculo);
         try {
             agendamentoApi.atribuir(idAgendamento, idVeiculo);
             redirect.addFlashAttribute("sucesso", "Passageiro inserido no veículo com sucesso.");
@@ -385,7 +386,9 @@ public class AgendamentoPassageiroController {
             @PathVariable UUID idAgendamento,
             @RequestParam LocalDate data,
             @RequestParam(defaultValue = "false") boolean paginaCarros,
+            @RequestParam(required = false) UUID retornarAoVeiculo,
             RedirectAttributes redirect) {
+        if (retornarAoVeiculo != null) redirect.addFlashAttribute("retornarAoVeiculo", retornarAoVeiculo);
         return respostaFlash.executar(
                 redirect,
                 "Passageiro removido do veículo.",

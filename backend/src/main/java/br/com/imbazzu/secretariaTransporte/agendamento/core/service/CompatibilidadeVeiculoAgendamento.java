@@ -113,8 +113,15 @@ public final class CompatibilidadeVeiculoAgendamento {
     }
 
     public static LocalTime horarioSaidaDoVeiculo(VeiculoAberto veiculo, List<Agendamento> agendamentos) {
-        if (!veiculo.calculaHorarioSaida()) {
+        if (!veiculo.calculaHorarioSaida() || veiculo.horarioSaida() != null) {
             return veiculo.horarioSaida();
+        }
+        return horarioSaidaSugerido(veiculo, agendamentos);
+    }
+
+    public static LocalTime horarioSaidaSugerido(VeiculoAberto veiculo, List<Agendamento> agendamentos) {
+        if (!veiculo.calculaHorarioSaida()) {
+            return null;
         }
         return agendamentos.stream()
                 .filter(agendamento -> veiculo.id().equals(agendamento.getIdVeiculoAberto()))

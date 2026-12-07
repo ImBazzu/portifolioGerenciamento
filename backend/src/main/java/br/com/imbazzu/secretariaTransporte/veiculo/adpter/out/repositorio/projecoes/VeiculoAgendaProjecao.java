@@ -26,6 +26,8 @@ public interface VeiculoAgendaProjecao {
 
     LocalDateTime getSaidaConfirmadaEm();
 
+    LocalTime getHorarioChegada();
+
     FinalidadeAberturaVeiculo getFinalidadeAbertura();
 
     UUID getIdListaAbertura();

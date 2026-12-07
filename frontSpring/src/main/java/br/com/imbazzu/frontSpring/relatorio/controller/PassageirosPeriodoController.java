@@ -10,16 +10,19 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.server.ResponseStatusException;
 
 import br.com.imbazzu.frontSpring.autenticacao.core.porta.out.RetryComRefreshPorta;
 import br.com.imbazzu.frontSpring.autenticacao.infraestrutura.httpConfig.RestClientProtegido;
+import jakarta.servlet.http.HttpServletResponse;
 
-@RestController
+@Controller
 public class PassageirosPeriodoController {
     private final RestClient api;
     private final RetryComRefreshPorta retry;
@@ -35,12 +38,43 @@ public class PassageirosPeriodoController {
                 .body(consultarOpcoes());
     }
 
+    @GetMapping("/relatorios/passageiros/opcoes/formulario")
+    public String formularioOpcoes(
+            @RequestParam(required = false) List<UUID> listas,
+            @RequestParam(required = false) UUID cidade,
+            @RequestParam(required = false) UUID destino,
+            @RequestParam(required = false) UUID tipoVeiculo, Model model, HttpServletResponse response) {
+        var opcoes = consultarOpcoes();
+        response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
+        model.addAttribute("opcoes", opcoes);
+        model.addAttribute("listasSelecionadas", listas == null ? List.of() : listas);
+        model.addAttribute("cidadeSelecionada", cidade);
+        model.addAttribute("destinoSelecionado", destino);
+        model.addAttribute("tipoVeiculoSelecionado", tipoVeiculo);
+        return "relatorio/fragmentos/filtros-pdf :: filtros";
+    }
+
     @GetMapping("/api/relatorios/passageiros-periodo")
     public ResponseEntity<List<PassageiroPeriodo>> passageirosPeriodoApi(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim) {
         return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
                 .body(consultar(dataInicio, dataFim));
+    }
+
+    @GetMapping("/relatorios/analise/{secao:listas|cidades-destinos|agendamentos}/dados")
+    public String analise(
+            @PathVariable String secao,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim,
+            Model model, HttpServletResponse response) {
+        var dados = AnalisePeriodo.montar(secao, dataInicio, dataFim, consultar(dataInicio, dataFim));
+        response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
+        model.addAttribute("secao", secao);
+        model.addAttribute("dados", dados);
+        model.addAttribute("inicio", dataInicio);
+        model.addAttribute("fim", dataFim);
+        return "relatorio/fragmentos/analise-dados :: conteudo";
     }
 
     @GetMapping(value = "/relatorios/passageiros/pdf", produces = MediaType.APPLICATION_PDF_VALUE)

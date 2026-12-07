@@ -240,7 +240,8 @@ public class AgendamentoQueryJpaAdapter implements AgendamentoQueryPorta {
                 projeccao.isHorarioSaidaCalculado(),
                 projeccao.getSaidaConfirmadaEm(),
                 projeccao.getFinalidadeAbertura(),
-                projeccao.getIdListaAbertura());
+                projeccao.getIdListaAbertura(),
+                projeccao.getHorarioChegada());
     }
 
     @Override 

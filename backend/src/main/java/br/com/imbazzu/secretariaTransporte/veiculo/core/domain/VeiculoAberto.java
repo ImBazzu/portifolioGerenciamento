@@ -19,7 +19,16 @@ public record VeiculoAberto(
         boolean horarioSaidaCalculado,
         LocalDateTime saidaConfirmadaEm,
         FinalidadeAberturaVeiculo finalidadeAbertura,
-        UUID idListaAbertura) {
+        UUID idListaAbertura,
+        LocalTime horarioChegada) {
+
+    public VeiculoAberto(
+            UUID id, LocalDate data, UUID idTipoVeiculo, String nomeTipoVeiculo,
+            int capacidade, String identificacao, LocalTime horarioSaida, boolean horarioSaidaCalculado,
+            LocalDateTime saidaConfirmadaEm, FinalidadeAberturaVeiculo finalidadeAbertura, UUID idListaAbertura) {
+        this(id, data, idTipoVeiculo, nomeTipoVeiculo, capacidade, identificacao, horarioSaida,
+                horarioSaidaCalculado, saidaConfirmadaEm, finalidadeAbertura, idListaAbertura, null);
+    }
 
     public VeiculoAberto(
             UUID id, LocalDate data, UUID idTipoVeiculo, String nomeTipoVeiculo,

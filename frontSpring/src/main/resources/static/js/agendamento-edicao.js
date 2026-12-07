@@ -3,9 +3,6 @@
  *
  * Responsabilidades:
  *  - Seleção inicial de data e atalhos rápidos (Hoje, Amanhã, +2 dias).
- *  - Filtros da tabela de passageiros cadastrados.
- *  - Filtro interno nos modais de atribuição direta.
- *  - Filtros dos passageiros de cada veículo.
  *  - Preenchimento do modal de edição de passageiro.
  *  - Seleção de pessoa nos resultados renderizados pelo Thymeleaf/HTMX.
  *  - Busca e atualização dinâmica de cidade e destino.
@@ -25,7 +22,6 @@
 
     const $ = (id) => document.getElementById(id);
     const chaveRolagemCarros = "agendamentos-carros-rolagem";
-    const chaveFiltroSaidaCarros = "agendamentos-carros-filtro-saida";
     const paginaCarros = window.location.pathname.endsWith("/agendamentos/carros");
     const chaveRetornoPessoa = "agendamentos-retorno-passageiros";
     let retornoEdicaoPessoa = null;
@@ -43,12 +39,6 @@
 
     const ehElemento = (e, seletor) =>
         e.target instanceof Element && e.target.matches(seletor);
-
-    const normalizar = (texto) =>
-        (texto ?? "")
-            .normalize("NFD")
-            .replace(/[\u0300-\u036f]/g, "")
-            .toLowerCase();
 
     const mensagem = (id, texto) => {
         const el = $(id);
@@ -97,169 +87,6 @@
         if (form) {
             form.requestSubmit();
         }
-    }
-
-    /* ------------------------------------------------------------------ */
-    /* 1. Filtros da Tabela Principal de Passageiros                      */
-    /* ------------------------------------------------------------------ */
-
-    function aplicarFiltrosTabela() {
-        const filtroTexto = $("filtroTexto");
-        const filtroCidade = $("filtroCidade");
-        const linhas = document.querySelectorAll(".linha-passageiro");
-        const semResultados = $("semResultadosFiltro");
-        const txt = normalizar(filtroTexto?.value);
-        const cid = normalizar(filtroCidade?.value);
-        const st = $("filtroStatus")?.value;
-        const tipo = $("filtroTipoVeiculo")?.value;
-        const residencia = $("filtroResidencia")?.value;
-
-        let visiveis = 0;
-
-        linhas.forEach((linha) => {
-            const cidade = normalizar(linha.dataset.cidade);
-            const bateTexto = !txt || ["nome", "telefone", "cpf", "destino", "lista", "especificacao"]
-                .some(campo => normalizar(linha.dataset[campo]).includes(txt));
-            const bateCidade = !cid || cidade.includes(cid);
-            const mostrar = bateTexto && bateCidade && (!st || linha.dataset.status === st)
-                && (!tipo || linha.dataset.tipo === tipo)
-                && (!residencia || linha.dataset.residencia === residencia);
-
-            linha.classList.toggle("d-none", !mostrar);
-            const detalhes = linha.nextElementSibling;
-            if (detalhes?.classList.contains("linha-passageiro-detalhes")) {
-                detalhes.classList.toggle("d-none", !mostrar);
-            }
-
-            if (mostrar) visiveis++;
-        });
-
-        semResultados?.classList.toggle("d-none", visiveis > 0);
-        mensagem("contagemPassageiros", `${visiveis} de ${linhas.length} passageiros`);
-        if ($("btnPdfPassageiros")) $("btnPdfPassageiros").disabled = visiveis === 0;
-    }
-
-    function ordenarPassageiros() {
-        const corpo = $("tabelaPassageiros")?.tBodies[0];
-        if (!corpo) return;
-        const campo = $("ordenacaoPassageiros")?.value;
-        const direcao = $("direcaoOrdenacao")?.value === "desc" ? -1 : 1;
-        const linhas = Array.from(corpo.querySelectorAll(".linha-passageiro")).map(linha => ({
-            linha,
-            detalhes: linha.nextElementSibling?.classList.contains("linha-passageiro-detalhes")
-                ? linha.nextElementSibling
-                : null
-        }));
-        linhas.sort((a, b) => {
-            if (!campo) return Number(a.linha.dataset.ordemOriginal) - Number(b.linha.dataset.ordemOriginal);
-            const primeiro = a.linha.dataset[campo] || "";
-            const segundo = b.linha.dataset[campo] || "";
-            if (!primeiro || !segundo) return primeiro ? -1 : segundo ? 1 : 0;
-            return direcao * primeiro.localeCompare(segundo, "pt-BR", { sensitivity: "base", numeric: true });
-        });
-        const fim = $("semResultadosFiltro");
-        linhas.forEach(({ linha, detalhes }) => {
-            corpo.insertBefore(linha, fim);
-            if (detalhes) corpo.insertBefore(detalhes, fim);
-        });
-    }
-
-    function limparFiltrosTabela() {
-        if ($("filtroTexto")) $("filtroTexto").value = "";
-        if ($("filtroCidade")) $("filtroCidade").value = "";
-        if ($("filtroStatus")) $("filtroStatus").value = "";
-        if ($("filtroTipoVeiculo")) $("filtroTipoVeiculo").value = "";
-        if ($("filtroResidencia")) $("filtroResidencia").value = "";
-        if ($("ordenacaoPassageiros")) $("ordenacaoPassageiros").value = "";
-        if ($("direcaoOrdenacao")) $("direcaoOrdenacao").value = "asc";
-
-        ordenarPassageiros();
-        aplicarFiltrosTabela();
-    }
-
-    function aplicarFiltroSaidaCarros() {
-        const filtro = $("filtroSaidaCarros");
-        if (!filtro) return;
-
-        const carros = Array.from(document.querySelectorAll("[data-saida-confirmada]"));
-        let visiveis = 0;
-        let visiveisDepois0530 = 0;
-        carros.forEach((carro) => {
-            const confirmado = carro.dataset.saidaConfirmada === "true";
-            const visivel = filtro.value === "todos"
-                || (filtro.value === "confirmados" ? confirmado : !confirmado);
-            carro.classList.toggle("d-none", !visivel);
-            if (visivel) {
-                visiveis++;
-                if (carro.dataset.faixaHorario === "DEPOIS_0530") visiveisDepois0530++;
-            }
-        });
-        document.querySelectorAll("[data-divisor-horario-carros]")
-            .forEach((divisor) => divisor.classList.toggle("d-none", visiveisDepois0530 === 0));
-        const semResultados = $("semCarrosFiltroSaida");
-        if (semResultados) semResultados.hidden = carros.length === 0 || visiveis > 0;
-    }
-
-    function erroPersistenciaFiltroSaida() {
-        const mensagem = $("erroFiltroSaidaCarros");
-        if (mensagem) {
-            mensagem.hidden = false;
-            mensagem.textContent = "Não foi possível salvar o filtro neste navegador.";
-        }
-    }
-
-    function filtrarPassageirosVeiculo(modal) {
-        const valor = (campo) => normalizar(
-            modal.querySelector(`[data-filtro='${campo}']`)?.value).trim();
-        const pessoa = valor("pessoa");
-        const cidade = valor("cidade");
-        const destino = valor("destino");
-        const digitos = /^[\d\s().+-]+$/.test(pessoa) ? pessoa.replace(/\D/g, "") : "";
-        let visiveis = 0;
-
-        modal.querySelectorAll(".js-passageiro-veiculo").forEach((linha) => {
-            const batePessoa = !pessoa || ["nome", "telefone", "cpf"].some((campo) => {
-                const texto = normalizar(linha.dataset[campo]);
-                return texto.includes(pessoa) ||
-                    (digitos && campo !== "nome" && texto.replace(/\D/g, "").includes(digitos));
-            });
-            const mostrar = batePessoa && normalizar(linha.dataset.cidade).includes(cidade)
-                && normalizar(linha.dataset.destino).includes(destino);
-            linha.classList.toggle("d-none", !mostrar);
-            if (mostrar) visiveis++;
-        });
-        modal.querySelector(".js-sem-passageiros-veiculo")?.classList.toggle("d-none", visiveis > 0);
-    }
-
-    /* ------------------------------------------------------------------ */
-    /* 2. Filtro nos Modais de Atribuição Direta ao Veículo               */
-    /* ------------------------------------------------------------------ */
-
-    function filtrarModalAtribuicao(modal, termoBruto) {
-        if (!modal) return;
-
-        const termo = normalizar(termoBruto).trim();
-
-        let visiveis = 0;
-
-        modal.querySelectorAll(".item-passageiro").forEach((item) => {
-            const combina =
-                !termo || normalizar(item.dataset.busca).includes(termo);
-
-            item.classList.toggle("d-none", !combina);
-            if (!combina) {
-                const radio = item.querySelector("input[type='radio']");
-                if (radio) radio.checked = false;
-            }
-
-            if (combina) visiveis++;
-        });
-
-        const botao = modal.querySelector(".js-atribuir-passageiro");
-        if (botao) botao.disabled = visiveis === 0;
-        modal
-            .querySelector(".sem-resultados")
-            ?.classList.toggle("d-none", visiveis > 0);
     }
 
     /* ------------------------------------------------------------------ */
@@ -520,32 +347,6 @@
         atualizarIndicacaoCamposAgendamento();
     }
 
-    function abrirCadastroDestino(botao) {
-        const idCidade = $("idCidadeAgendamento")?.value;
-
-        if (!idCidade) {
-            mensagem(
-                "cidadeBuscaMensagem",
-                "Selecione uma cidade antes de cadastrar o destino."
-            );
-
-            $("cidadeAgendamento")?.focus();
-
-            return;
-        }
-
-        const { urlPrefix, urlSuffix } = botao.dataset;
-
-        window.htmx.ajax(
-            "GET",
-            `${urlPrefix}${idCidade}${urlSuffix}`,
-            {
-                target: "#modal",
-                swap: "innerHTML"
-            }
-        );
-    }
-
     /* ------------------------------------------------------------------ */
     /* 5b. Cidade e Destino nos modais de edição (htmx)                   */
     /* ------------------------------------------------------------------ */
@@ -698,17 +499,6 @@
             aoDigitarCidade(e.target);
         } else if (ehElemento(e, "#destinoAgendamento")) {
             aoDigitarDestino(e.target);
-        } else if (
-            ehElemento(e, "#filtroTexto, #filtroCidade")
-        ) {
-            aplicarFiltrosTabela();
-        } else if (ehElemento(e, ".busca-passageiro-input")) {
-            filtrarModalAtribuicao(
-                e.target.closest(".modal"),
-                e.target.value
-            );
-        } else if (ehElemento(e, ".js-filtro-passageiro-veiculo")) {
-            filtrarPassageirosVeiculo(e.target.closest(".modal"));
         }
         if (e.target instanceof Element && e.target.closest("#verificarAgendamentoForm")) {
             atualizarIndicacaoCamposAgendamento();
@@ -728,19 +518,7 @@
         if (e.target instanceof Element && e.target.closest("#verificarAgendamentoForm")) {
             atualizarIndicacaoCamposAgendamento();
         }
-        if (ehElemento(e, "#filtroSaidaCarros")) {
-            try {
-                localStorage.setItem(chaveFiltroSaidaCarros, e.target.value);
-            } catch (erro) {
-                console.error("Não foi possível salvar o filtro de saída dos carros.", erro);
-                erroPersistenciaFiltroSaida();
-            }
-            aplicarFiltroSaidaCarros();
-        } else if (ehElemento(e, "#filtroStatus, #filtroTipoVeiculo, #filtroResidencia")) {
-            aplicarFiltrosTabela();
-        } else if (ehElemento(e, "#ordenacaoPassageiros, #direcaoOrdenacao")) {
-            ordenarPassageiros();
-        } else if (
+        if (
             ehElemento(e, "#dataTopo") &&
             e.target.value
         ) {
@@ -780,10 +558,7 @@
             return;
         }
 
-        if (alvo.closest("#btnLimparFiltros")) {
-            limparFiltrosTabela();
-            return;
-        }
+        if (alvo.closest("#btnLimparFiltros")) return;
 
         const cidadeEdicao = alvo.closest(".js-cidade-resultados button");
 
@@ -807,18 +582,7 @@
             return;
         }
 
-        const historico = alvo.closest("#buscarHistoricoPassageiro");
-        if (historico) {
-            const id = $("idPessoaAgendamento")?.value;
-            const container = $("historico-agendamento-container");
-            if (id && container && window.htmx) {
-                container.textContent = "Carregando histórico...";
-                window.htmx.ajax("GET",
-                    `${historico.dataset.pessoasUrl}/${encodeURIComponent(id)}/historico-viagens?contextoAgendamento=true`,
-                    {source: historico, target: container, swap: "innerHTML"});
-            }
-            return;
-        }
+        if (alvo.closest("#buscarHistoricoPassageiro")) return;
 
         const cidade =
             alvo.closest("#cidadeResultados button");
@@ -833,14 +597,6 @@
 
         if (destino) {
             selecionarDestino(destino);
-            return;
-        }
-
-        const cadastroDestino =
-            alvo.closest("#abrirCadastroDestino");
-
-        if (cadastroDestino) {
-            abrirCadastroDestino(cadastroDestino);
             return;
         }
 
@@ -922,29 +678,49 @@
     /* ------------------------------------------------------------------ */
 
     document.addEventListener("show.bs.modal", (e) => {
+        if (!window.htmx && e.target.matches?.("[id^='gerenciarCarroModal-'], [id^='passageirosVeiculoModal-']")) {
+            e.target.querySelectorAll(".js-visao-viagem").forEach(resumo => {
+                resumo.textContent = "Não foi possível carregar chegada, motorista e veículo.";
+            });
+        }
+        if (e.target.matches?.(".js-editor-viagem")) {
+            const retorno = e.relatedTarget?.dataset.modalRetorno || e.target.dataset.modalPrincipal;
+            if (retorno) {
+                e.target.dataset.modalPrincipal = retorno;
+                e.target.dataset.modalRetorno = retorno;
+            }
+        }
+        if (e.target.matches?.("[id^='excluirVeiculoModal-']")) {
+            e.target.dataset.modalRetorno = e.relatedTarget?.dataset.modalRetorno || "";
+        }
+        if (e.target.matches?.("[id^='atribuirPassageiroCarroModal-'], [id^='atribuirPassageiroModal-']")) {
+            e.target.dataset.modalRetorno = e.relatedTarget?.dataset.modalRetorno || "";
+        }
         if (e.target.matches?.(".modal-editar-agendamento")) {
             const retorno = e.relatedTarget?.dataset.modalRetorno || "";
             e.target.dataset.modalRetorno = retorno;
-            e.target.querySelector("input[name='retornarAoVeiculo']").value =
-                retorno.replace(/^passageirosVeiculoModal-/, "");
+            e.target.querySelectorAll("input[name='retornarAoVeiculo']").forEach(input => {
+                input.value = retorno.replace(/^(passageirosVeiculoModal-|gerenciarCarroModal-)/, "");
+            });
         }
-        const input =
-            e.target.querySelector(".busca-passageiro-input");
-
-        if (!input) return;
-
-        input.value = "";
-
-        filtrarModalAtribuicao(e.target, "");
     });
 
     document.addEventListener("shown.bs.modal", (e) => {
+        if (e.target.dataset?.focarResumo) {
+            delete e.target.dataset.focarResumo;
+            e.target.querySelector(".resumo-viagem button")?.focus();
+        }
         e.target
             .querySelector(".busca-passageiro-input")
             ?.focus();
     });
 
     document.addEventListener("hidden.bs.modal", (e) => {
+        if (e.target.matches?.(".js-editor-viagem") && window.htmx) {
+            e.target.querySelectorAll(".js-viagem-motorista, .js-chegada-viagem").forEach(conteudo => {
+                conteudo.textContent = "Carregando dados da viagem...";
+            });
+        }
         if (e.target.matches?.("[id^='editarAgendamentoModal-']")) {
             reiniciarEdicaoEndereco(e.target);
             e.target.querySelectorAll("input[name='acompanhantes']").forEach((input) => {
@@ -957,6 +733,7 @@
         if (retorno) {
             delete e.target.dataset.modalRetorno;
             const modal = $(retorno);
+            if (modal && e.target.matches?.(".js-editor-viagem")) modal.dataset.focarResumo = "true";
             if (modal) window.bootstrap.Modal.getOrCreateInstance(modal).show();
         }
     });
@@ -974,13 +751,24 @@
             (e.detail.elt.value.trim().length < 3 || $("idPessoaAgendamento")?.value)) {
             e.preventDefault();
         }
+        if (e.detail?.elt?.id === "buscarHistoricoPassageiro") {
+            if (!$("idPessoaAgendamento")?.value) {
+                e.preventDefault();
+            } else {
+                e.detail.target.textContent = "Carregando histórico...";
+            }
+        }
+        if (e.detail?.elt?.matches?.(".js-visao-viagem")) {
+            e.detail.target.textContent = "Carregando chegada, motorista e veículo...";
+        }
     });
 
     function historicoDaPessoaAtual(e) {
         const id = $("idPessoaAgendamento")?.value;
         const caminho = e.detail?.requestConfig?.path;
-        return !!id && !!caminho &&
-            caminho.split("?")[0].includes(`/${encodeURIComponent(id)}/historico-viagens`);
+        return !!id && !!caminho && (
+            e.detail.requestConfig.parameters?.idPessoa === id ||
+            caminho.split("?")[0].includes(`/${encodeURIComponent(id)}/historico-viagens`));
     }
 
     document.addEventListener("htmx:beforeSwap", (e) => {
@@ -1018,6 +806,19 @@
         if (e.detail?.target?.id === "resultadoVerificacao") {
             sincronizarVerificacao();
         }
+        if (e.detail?.target?.classList.contains("js-chegada-viagem")) {
+            const chegada = e.detail.target.querySelector(".js-chegada-conteudo");
+            const cartao = chegada && document.querySelector(`.viagem-cartao[data-viagem-id="${chegada.dataset.viagemId}"]`);
+            if (cartao) {
+                const horario = chegada.dataset.horarioChegada;
+                const saiu = cartao.dataset.viagemSaiu === "true";
+                cartao.classList.remove("viagem-prevista", "viagem-saiu", "viagem-chegada");
+                cartao.classList.add(horario ? "viagem-chegada" : (saiu ? "viagem-saiu" : "viagem-prevista"));
+                cartao.querySelector(".js-horario-chegada-cartao").textContent = horario || "Não registrada";
+                cartao.querySelector(".viagem-situacao").textContent = horario
+                    ? "Chegada registrada" : (saiu ? "Saída registrada" : "Aguardando saída");
+            }
+        }
         if (e.detail?.target?.id === "modal-motorista-carro") {
             const modal = $("selecionarMotoristaModal");
             if (modal) {
@@ -1025,6 +826,7 @@
                 const anterior = retorno && $(retorno);
                 if (anterior?.classList.contains("show")) {
                     modal.dataset.modalRetorno = retorno;
+                    if (anterior.matches(".js-editor-viagem")) delete anterior.dataset.modalRetorno;
                     anterior.addEventListener("hidden.bs.modal", () =>
                         window.bootstrap.Modal.getOrCreateInstance(modal).show(), { once: true });
                     window.bootstrap.Modal.getOrCreateInstance(anterior).hide();
@@ -1042,12 +844,38 @@
     });
 
     function atualizarCartaoCarro(e, modalId) {
-        const modal = (modalId && $(modalId)) || document.querySelector(".modal.show");
+        const indicado = modalId && $(modalId);
+        const modal = indicado?.classList.contains("show") ? indicado : document.querySelector(".modal.show");
         const id = e.detail.veiculo;
         const data = e.detail.data;
-        const atualizar = () => window.htmx.ajax("GET",
-            `/agendamentos/carros/veiculos/${encodeURIComponent(id)}/cartao?data=${encodeURIComponent(data)}`,
-            { target: `#carro-${id}`, swap: "outerHTML" });
+        const retorno = modal?.dataset.modalRetorno
+            || (modal?.id?.startsWith("gerenciarCarroModal-") ? modal.id : null);
+        if (retorno) delete modal.dataset.modalRetorno;
+        const atualizar = () => {
+            const cartaoId = `carro-${id}`;
+            const reabrir = (evento) => {
+                if (evento.detail?.target?.id !== cartaoId) return;
+                document.removeEventListener("htmx:afterSettle", reabrir);
+                document.removeEventListener("htmx:afterRequest", falha);
+                const atualizado = $(retorno);
+                if (atualizado) window.bootstrap.Modal.getOrCreateInstance(atualizado).show();
+            };
+            const falha = (evento) => {
+                if (evento.detail?.target?.id !== cartaoId || evento.detail.successful) return;
+                document.removeEventListener("htmx:afterSettle", reabrir);
+                document.removeEventListener("htmx:afterRequest", falha);
+                window.alert("Não foi possível atualizar o cartão da viagem. Recarregue a página.");
+                const anterior = $(retorno);
+                if (anterior) window.bootstrap.Modal.getOrCreateInstance(anterior).show();
+            };
+            if (retorno) {
+                document.addEventListener("htmx:afterSettle", reabrir);
+                document.addEventListener("htmx:afterRequest", falha);
+            }
+            window.htmx.ajax("GET",
+                `/agendamentos/carros/veiculos/${encodeURIComponent(id)}/cartao?data=${encodeURIComponent(data)}`,
+                { target: `#${cartaoId}`, swap: "outerHTML" });
+        };
         if (modal && modal.classList.contains("show")) {
             modal.addEventListener("hidden.bs.modal", atualizar, { once: true });
             window.bootstrap.Modal.getOrCreateInstance(modal).hide();
@@ -1076,10 +904,57 @@
     document.addEventListener("passageiro-agendado-carro", (e) => atualizarCartaoCarro(e, "agendamentoModal"));
     document.addEventListener("carro-atualizado", (e) => atualizarCartaoCarro(e));
 
+    document.addEventListener("htmx:beforeRequest", (e) => {
+        if (e.detail?.elt?.id !== "abrirCadastroDestino") return;
+        if (!$("idCidadeAgendamento")?.value) {
+            e.preventDefault();
+            mensagem("cidadeBuscaMensagem", "Selecione uma cidade antes de cadastrar o destino.");
+            $("cidadeAgendamento")?.focus();
+            return;
+        }
+        mensagem("destinoBuscaMensagem", $("idDestinoAgendamento")?.value
+            ? "Destino selecionado." : "Pesquise e selecione um destino.");
+    });
+
     function informarFalhaModalCarro(e) {
         const elemento = e.detail?.elt;
+        if (elemento?.id === "abrirCadastroDestino") {
+            mensagem("destinoBuscaMensagem", "Não foi possível abrir o cadastro de destino. Tente novamente.");
+            return;
+        }
+        const visao = e.detail?.target?.closest?.(".js-visao-viagem");
+        if (visao) {
+            visao.textContent = "Não foi possível carregar chegada, motorista e veículo. Feche e abra a viagem para tentar novamente.";
+            return;
+        }
         const erro = $("erro-modal-motorista");
-        if (elemento?.matches?.(".js-editar-agendamento-form")) {
+        const chegada = elemento?.closest?.(".js-chegada-viagem") || e.detail?.target?.closest?.(".js-chegada-viagem");
+        if (chegada) {
+            const aviso = chegada.querySelector(".js-erro-chegada");
+            if (aviso) {
+                aviso.textContent = "Não foi possível salvar a chegada. Tente novamente.";
+                aviso.hidden = false;
+            } else {
+                chegada.textContent = "Não foi possível carregar a chegada. Feche e abra o modal para tentar novamente.";
+            }
+            return;
+        }
+        const resumo = elemento?.closest?.(".js-viagem-motorista") || e.detail?.target?.closest?.(".js-viagem-motorista");
+        if (resumo) {
+            const catalogo = e.detail?.target?.closest?.(".js-catalogo-motoristas");
+            if (catalogo) {
+                catalogo.dataset.carregado = "";
+                catalogo.textContent = "Não foi possível carregar os motoristas. Feche e abra a busca para tentar novamente.";
+                return;
+            }
+            const aviso = resumo.querySelector(".js-erro-motorista-viagem");
+            if (aviso) {
+                aviso.textContent = "Não foi possível concluir a operação. Tente novamente.";
+                aviso.hidden = false;
+            } else {
+                resumo.insertAdjacentText("beforeend", " Não foi possível carregar motorista e veículo. Feche e abra o modal para tentar novamente.");
+            }
+        } else if (elemento?.matches?.(".js-editar-agendamento-form")) {
             const aviso = elemento.querySelector(".js-erro-edicao-agendamento");
             if (aviso) {
                 const resposta = e.detail?.xhr;
@@ -1152,20 +1027,6 @@
     /* ------------------------------------------------------------------ */
 
     function iniciarPagina(raiz) {
-        const filtroSaida = $("filtroSaidaCarros");
-        if (filtroSaida && !filtroSaida.dataset.inicializado) {
-            try {
-                const salvo = localStorage.getItem(chaveFiltroSaidaCarros);
-                if (Array.from(filtroSaida.options).some((opcao) => opcao.value === salvo)) {
-                    filtroSaida.value = salvo;
-                }
-            } catch (erro) {
-                console.error("Não foi possível restaurar o filtro de saída dos carros.", erro);
-                erroPersistenciaFiltroSaida();
-            }
-            filtroSaida.dataset.inicializado = "true";
-        }
-        aplicarFiltroSaidaCarros();
         const retornoPessoa = sessionStorage.getItem(chaveRetornoPessoa);
         if (retornoPessoa && raiz === document.body && window.bootstrap) {
             sessionStorage.removeItem(chaveRetornoPessoa);
@@ -1181,11 +1042,6 @@
             retornoEdicao.remove();
             if (modal) window.bootstrap.Modal.getOrCreateInstance(modal).show();
         }
-        const agendamentoCarro = $("abrirAgendamentoCarroAposCriacao");
-        if (agendamentoCarro && raiz?.contains?.(agendamentoCarro) && window.htmx) {
-            agendamentoCarro.remove();
-            window.htmx.ajax("GET", agendamentoCarro.dataset.url, { target: "#modal-agendamento-carro", swap: "innerHTML" });
-        }
         const abertura = $("abrirInsercaoAposCriacao");
         if (abertura && raiz?.contains?.(abertura) && window.bootstrap) {
             const modalInsercao = $(abertura.dataset.modalId);
@@ -1198,19 +1054,6 @@
                 abertura.textContent = "Não foi possível abrir a seleção de passageiros para o veículo. Atualize a página e tente novamente.";
             }
         }
-        const tabela = $("tabelaPassageiros");
-        if (tabela && raiz?.contains?.(tabela) && !tabela.dataset.filtrosInicializados) {
-            const tipos = new Map();
-            tabela.querySelectorAll(".linha-passageiro").forEach((linha, indice) => {
-                linha.dataset.ordemOriginal = indice;
-                tipos.set(linha.dataset.tipo, linha.dataset.tipoNome);
-            });
-            Array.from(tipos).sort((a, b) => a[1].localeCompare(b[1], "pt-BR")).forEach(([id, nome]) => {
-                $("filtroTipoVeiculo").add(new Option(nome, id));
-            });
-            tabela.dataset.filtrosInicializados = "true";
-        }
-        aplicarFiltrosTabela();
         const inputDataInicial = $("inputDataInicial");
         if (inputDataInicial && !inputDataInicial.value) {
             inputDataInicial.value = formatarDataLocalISO(0);
@@ -1244,6 +1087,10 @@
         if (temEstado && window.bootstrap) {
             const anterior = document.querySelector(".modal.show");
             if (anterior && anterior !== modal) {
+                if (anterior.dataset.modalRetorno) {
+                    modal.dataset.modalRetorno = anterior.dataset.modalRetorno;
+                    delete anterior.dataset.modalRetorno;
+                }
                 anterior.addEventListener("hidden.bs.modal", () => window.bootstrap.Modal.getOrCreateInstance(modal).show(), { once: true });
                 window.bootstrap.Modal.getOrCreateInstance(anterior).hide();
             } else {

@@ -72,7 +72,10 @@ public class AgendamentoQueryBuscarDiaHandler {
                 veiculo.finalidadeAbertura(),
                 veiculo.idListaAbertura(),
                 assentosOcupados,
-                ocupantes);
+                ocupantes,
+                veiculo.horarioSaida(),
+                CompatibilidadeVeiculoAgendamento.horarioSaidaSugerido(veiculo, passageiros),
+                veiculo.horarioChegada());
     }
 
     private static AgendamentoAgenda paraAgenda(Agendamento agendamento, List<UUID> idsVeiculosCompativeis) {

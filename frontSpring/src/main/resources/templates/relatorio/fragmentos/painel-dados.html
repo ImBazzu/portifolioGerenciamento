@@ -1,0 +1,95 @@
+<th:block xmlns:th="http://www.thymeleaf.org">
+    <th:block th:fragment="agendamentos">
+        <div hx-swap-oob="innerHTML:#metricsAgendamentos">
+            <div class="metric-card"><div class="metric-label">Total de agendamentos</div>
+                <p class="metric-value" th:text="${dados.totalAgendamentos() == null ? 'Indisponível' : #numbers.formatInteger(dados.totalAgendamentos(), 1, 'POINT')}"></p></div>
+            <div class="metric-card"><div class="metric-label">Cancelados</div>
+                <p class="metric-value" th:text="${dados.agendamentosCancelados() == null ? 'Indisponível' : #numbers.formatInteger(dados.agendamentosCancelados(), 1, 'POINT')}"></p></div>
+        </div>
+        <div hx-swap-oob="innerHTML:#chartAgendamentosPeriodo">
+            <div class="js-grafico-painel" data-tipo="bar" data-empilhado="true"
+                 data-serie="Não cancelados" data-serie-extra="Cancelados">
+                <span th:each="item : ${dados.agendamentosPorData()}" class="js-ponto" hidden
+                      th:attr="data-categoria=${#temporals.format(item.data(), 'dd/MM/yyyy')},data-valor=${item.quantidade() - item.cancelados()},data-extra=${item.cancelados()}"></span>
+            </div>
+        </div>
+        <div hx-swap-oob="innerHTML:#chartAgendamentosDestino">
+            <div class="js-grafico-painel" data-tipo="bar" data-horizontal="true" data-serie="Agendamentos">
+                <span th:each="item, iter : ${dados.agendamentosPorDestino()}" th:if="${iter.index < 10}" class="js-ponto" hidden
+                      th:attr="data-categoria=${item.destino()},data-valor=${item.quantidade()}"></span>
+            </div>
+        </div>
+        <template><tbody id="tabelaAgendamentosDetalhes" hx-swap-oob="innerHTML">
+            <tr th:each="item : ${dados.agendamentosPorData()}" data-linha>
+                <td th:text="${#temporals.format(item.data(), 'dd/MM/yyyy')}"></td>
+                <td th:text="${item.quantidade()}"></td><td th:text="${item.cancelados()}"></td>
+            </tr>
+            <tr th:if="${dados.agendamentosPorData() == null or #lists.isEmpty(dados.agendamentosPorData())}">
+                <td colspan="3">Sem dados para o período selecionado.</td>
+            </tr>
+        </tbody></template>
+    </th:block>
+    <th:block th:fragment="pessoas">
+        <div hx-swap-oob="innerHTML:#metricsPessoas">
+            <div class="metric-card"><div class="metric-label">Pessoas cadastradas</div>
+                <p class="metric-value" th:text="${dados.totalPessoas() == null ? 'Indisponível' : #numbers.formatInteger(dados.totalPessoas(), 1, 'POINT')}"></p></div>
+            <div class="metric-card"><div class="metric-label">Ativas</div>
+                <p class="metric-value" th:text="${dados.pessoasAtivas() == null ? 'Indisponível' : #numbers.formatInteger(dados.pessoasAtivas(), 1, 'POINT')}"></p></div>
+            <div class="metric-card"><div class="metric-label">Arquivadas</div>
+                <p class="metric-value" th:text="${dados.pessoasArquivadas() == null ? 'Indisponível' : #numbers.formatInteger(dados.pessoasArquivadas(), 1, 'POINT')}"></p></div>
+        </div>
+        <div hx-swap-oob="innerHTML:#chartPessoasEspecificacao">
+            <div class="js-grafico-painel" data-tipo="donut" data-serie="Pessoas">
+                <span th:each="item : ${dados.pessoasPorEspecificacao()}" class="js-ponto" hidden
+                      th:attr="data-categoria=${item.especificacao()},data-valor=${item.quantidade()}"></span>
+            </div>
+        </div>
+        <div hx-swap-oob="innerHTML:#chartPessoasMaisFrequentes">
+            <div class="js-grafico-painel" data-tipo="bar" data-horizontal="true" data-serie="Agendamentos">
+                <span th:each="item : ${dados.pessoasMaisFrequentes()}" class="js-ponto" hidden
+                      th:attr="data-categoria=${item.nome()},data-valor=${item.totalAgendamentos()}"></span>
+            </div>
+        </div>
+        <template><tbody id="tabelaPessoasFrequentes" hx-swap-oob="innerHTML">
+            <tr th:each="item, iter : ${dados.pessoasMaisFrequentes()}" data-linha>
+                <td th:text="${iter.count}"></td><td th:text="${item.nome() == null ? '—' : item.nome()}"></td>
+                <td th:text="${item.especificacao() == null ? '—' : item.especificacao()}"></td>
+                <td th:text="${item.totalAgendamentos() == null ? '—' : item.totalAgendamentos()}"></td>
+            </tr>
+            <tr th:if="${dados.pessoasMaisFrequentes() == null or #lists.isEmpty(dados.pessoasMaisFrequentes())}">
+                <td colspan="4">Sem dados para o período selecionado.</td>
+            </tr>
+        </tbody></template>
+    </th:block>
+    <th:block th:fragment="veiculos">
+        <div hx-swap-oob="innerHTML:#metricsVeiculos">
+            <div class="metric-card"><div class="metric-label">Tipos cadastrados</div>
+                <p class="metric-value" th:text="${dados.totalVeiculos() == null ? 'Indisponível' : #numbers.formatInteger(dados.totalVeiculos(), 1, 'POINT')}"></p></div>
+            <div class="metric-card"><div class="metric-label">Tipos ativos</div>
+                <p class="metric-value" th:text="${dados.veiculosAtivos() == null ? 'Indisponível' : #numbers.formatInteger(dados.veiculosAtivos(), 1, 'POINT')}"></p></div>
+            <div class="metric-card"><div class="metric-label">Tipos arquivados</div>
+                <p class="metric-value" th:text="${dados.veiculosArquivados() == null ? 'Indisponível' : #numbers.formatInteger(dados.veiculosArquivados(), 1, 'POINT')}"></p></div>
+        </div>
+        <div hx-swap-oob="innerHTML:#chartVeiculosSituacao">
+            <div class="js-grafico-painel" data-tipo="bar" data-serie="Tipos de veículo">
+                <span class="js-ponto" hidden data-categoria="Ativos" th:attr="data-valor=${dados.veiculosAtivos()}"></span>
+                <span class="js-ponto" hidden data-categoria="Arquivados" th:attr="data-valor=${dados.veiculosArquivados()}"></span>
+            </div>
+        </div>
+    </th:block>
+    <th:block th:fragment="operacional">
+        <div hx-swap-oob="innerHTML:#metricsOperacional">
+            <div class="metric-card"><div class="metric-label">Não cancelados com veículo</div>
+                <p class="metric-value" th:text="${dados.agendamentosAlocados() == null ? 'Indisponível' : #numbers.formatInteger(dados.agendamentosAlocados(), 1, 'POINT')}"></p></div>
+            <div class="metric-card"><div class="metric-label">Não cancelados sem veículo</div>
+                <p class="metric-value" th:text="${dados.agendamentosSemVeiculo() == null ? 'Indisponível' : #numbers.formatInteger(dados.agendamentosSemVeiculo(), 1, 'POINT')}"></p></div>
+        </div>
+        <div hx-swap-oob="innerHTML:#chartOperacionalDistribuicao">
+            <div class="js-grafico-painel" data-tipo="donut" data-operacional="true">
+                <span class="js-ponto" hidden data-categoria="Com veículo" th:attr="data-valor=${dados.agendamentosAlocados()}"></span>
+                <span class="js-ponto" hidden data-categoria="Sem veículo" th:attr="data-valor=${dados.agendamentosSemVeiculo()}"></span>
+                <span class="js-ponto" hidden data-categoria="Cancelados" th:attr="data-valor=${dados.agendamentosCancelados()}"></span>
+            </div>
+        </div>
+    </th:block>
+</th:block>

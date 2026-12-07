@@ -332,22 +332,98 @@ html, body {
     padding-bottom: 9rem;
 }
 
-.horario-saida-veiculo {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.35rem 0.75rem;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid #9ec5fe;
-    border-radius: 0.5rem;
-    background: #e7f1ff;
-    color: #084298;
+.viagem-cartao.viagem-prevista {
+    background-color: #fff;
+}
+
+.viagem-cartao.viagem-saiu {
+    background-color: #e2f4e9;
+}
+
+.viagem-cartao.viagem-chegada {
+    background-color: #e1efff;
+}
+
+.viagem-cartao .card-header {
+    background-color: transparent;
+}
+
+.viagem-situacao {
+    display: inline-block;
+    color: #334155;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.viagem-ocupacao {
+    padding: 0.75rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.75rem;
+    background: rgba(255, 255, 255, 0.8);
+}
+
+.viagem-indicador-rotulo {
+    display: block;
+    color: #475569;
+    font-size: 0.75rem;
     font-weight: 600;
 }
 
-.horario-saida-veiculo strong {
-    font-size: 1.25rem;
-    line-height: 1.2;
+.viagem-ocupacao-valor {
+    display: block;
+    color: #0f172a;
+    font-size: 1.65rem;
+    line-height: 1.15;
+}
+
+.viagem-vagas {
+    padding: 0.35rem 0.6rem;
+    border-radius: 0.5rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.viagem-vagas-disponiveis {
+    background: #d1e7dd;
+    color: #0a3622;
+}
+
+.viagem-vagas-esgotadas {
+    background: #f8d7da;
+    color: #58151c;
+}
+
+.viagem-ocupacao-barra {
+    height: 0.5rem;
+    margin-top: 0.65rem;
+    background: #e2e8f0;
+}
+
+.viagem-horarios {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+    gap: 0.5rem;
+}
+
+.viagem-horarios > div {
+    min-width: 0;
+    padding: 0.5rem 0.65rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.5rem;
+    background: rgba(255, 255, 255, 0.75);
+}
+
+.viagem-horarios span {
+    display: block;
+    color: #475569;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.viagem-horarios strong {
+    display: block;
+    color: #0f172a;
+    font-size: 0.95rem;
 }
 
 .app-page-header,
@@ -721,6 +797,65 @@ body.page-loading #global-loader {
 
 .catalogo-especificacao::backdrop {
     background: rgba(15, 23, 42, .65);
+}
+
+.catalogo-viagem {
+    width: min(94vw, 42rem);
+    max-height: 85vh;
+    padding: 0;
+    border: 0;
+    border-radius: 1rem;
+    color: var(--app-text);
+    background: var(--app-surface);
+    box-shadow: 0 1rem 3rem rgba(15, 23, 42, .3);
+}
+
+.catalogo-viagem::backdrop {
+    background: rgba(15, 23, 42, .65);
+}
+
+.catalogo-viagem-cabecalho,
+.catalogo-viagem-rodape {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.25rem 1.5rem;
+    background: #f8fafc;
+}
+
+.catalogo-viagem-cabecalho {
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.catalogo-viagem-icone {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: .75rem;
+    color: #0d6efd;
+    background: #e7f1ff;
+    font-size: 1.25rem;
+}
+
+.catalogo-viagem-corpo {
+    padding: 1.5rem;
+}
+
+.catalogo-viagem-lista {
+    max-height: 40vh;
+    overflow-y: auto;
+    border-radius: .75rem;
+}
+
+.catalogo-viagem-lista .list-group-item {
+    padding: .8rem 1rem;
+}
+
+.catalogo-viagem-rodape {
+    flex-wrap: wrap;
+    border-top: 1px solid #e2e8f0;
 }
 
 .custom-modal-card.custom-modal-pessoa {
@@ -2001,4 +2136,33 @@ body.page-loading #global-loader {
         align-items: flex-start;
         flex-direction: column;
     }
+}
+.resumo-viagem {
+    background: #f5f8fc;
+    border: 1px solid #dce5f0;
+    border-radius: .75rem;
+    padding: .8rem 1rem;
+}
+
+.resumo-viagem-grade,
+.resumo-viagem-dinamico {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1.25rem;
+}
+
+.resumo-viagem-grade > div:not(.js-visao-viagem),
+.resumo-viagem-dinamico > div {
+    min-width: 7rem;
+}
+
+.resumo-viagem-rotulo {
+    display: block;
+    color: #536477;
+    font-size: .75rem;
+}
+
+.resumo-viagem strong {
+    font-size: .875rem;
+    overflow-wrap: anywhere;
 }

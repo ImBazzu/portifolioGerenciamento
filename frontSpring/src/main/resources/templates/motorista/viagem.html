@@ -1,0 +1,189 @@
+<th:block xmlns:th="http://www.thymeleaf.org">
+    <div th:fragment="visaoGeral" class="resumo-viagem-dinamico">
+        <div><span class="resumo-viagem-rotulo">Chegada</span>
+            <strong th:text="${atribuicao.horarioChegada() == null ? 'Não informada' : #temporals.format(atribuicao.horarioChegada(), 'HH:mm')}"></strong></div>
+        <div><span class="resumo-viagem-rotulo">Motorista</span>
+            <strong th:text="${atribuicao.nome() == null ? 'Não selecionado' : atribuicao.nome()}"></strong></div>
+        <div><span class="resumo-viagem-rotulo">Veículo</span>
+            <strong th:if="${frotaViagem.atual() == null}">Não identificado</strong>
+            <strong th:if="${frotaViagem.atual() != null and veiculoSelecionado == null}">Dados indisponíveis</strong>
+            <strong th:if="${veiculoSelecionado != null}"
+                    th:text="${veiculoSelecionado.placa() + (veiculoSelecionado.identificacao() == null ? '' : ' · ' + veiculoSelecionado.identificacao())}"></strong>
+        </div>
+    </div>
+    <div th:fragment="resumo" class="card bg-light border-0 js-selecao-viagem">
+        <div class="card-body">
+            <h3 class="h6">Motorista e veículo</h3>
+            <div th:if="${atribuicao.motoristaId() != null or frotaViagem.atual() != null}" class="mb-2">
+                <span th:text="${'Motorista: ' + (atribuicao.nome() == null ? 'Não selecionado' : atribuicao.nome())}"></span>
+                <span th:each="v : ${frotaViagem.veiculos()}" th:if="${v.id() == frotaViagem.atual()}"
+                      th:text="${' · Veículo: ' + v.placa() + (v.identificacao() == null ? '' : ' · ' + v.identificacao())}"></span>
+                <span th:if="${frotaViagem.atual() == null}"> · Veículo não identificado</span>
+                <button class="btn btn-outline-secondary btn-sm ms-2" type="button" data-bs-toggle="collapse"
+                        th:attr="data-bs-target='#editarMotoristaViagem-' + ${veiculo}" aria-expanded="false">Alterar</button>
+            </div>
+            <div class="collapse" th:classappend="${atribuicao.motoristaId() == null and frotaViagem.atual() == null ? 'show' : ''}"
+                 th:id="'editarMotoristaViagem-' + ${veiculo}">
+                <form method="post" th:action="@{/motoristas/selecionar/{id}/motorista-veiculo(id=${veiculo})}"
+                      th:attr="hx-post=@{/motoristas/selecionar/{id}/motorista-veiculo(id=${veiculo})}" hx-swap="none"
+                      class="js-form-motorista-viagem">
+                    <input type="hidden" name="data" th:value="${data}">
+                    <input type="hidden" name="carros" value="true">
+                    <input type="hidden" name="motoristaId" th:value="${atribuicao.motoristaId()}">
+                    <div class="position-relative mb-2">
+                        <label class="form-label" th:for="'motoristaBusca-' + ${veiculo}">Motorista</label>
+                        <div class="input-group">
+                            <input type="search" name="nome" class="form-control js-busca-motorista-viagem"
+                                   th:id="'motoristaBusca-' + ${veiculo}" th:value="${atribuicao.nome()}"
+                                   placeholder="Digite para buscar motorista" autocomplete="off"
+                                   th:attr="hx-get=@{/motoristas/selecionar/{id}/buscar(id=${veiculo},data=${data})},hx-target='#motoristaResultados-' + ${veiculo},aria-controls='motoristaResultados-' + ${veiculo}"
+                                   hx-trigger="input changed delay:300ms, search" hx-swap="innerHTML" hx-sync="this:replace" aria-autocomplete="list">
+                            <button type="button" class="btn btn-outline-secondary js-abrir-catalogo-viagem"
+                               aria-label="Consultar motoristas" th:attr="data-dialogo='catalogoMotoristas-' + ${veiculo}">
+                                <i class="bi bi-search" aria-hidden="true"></i></button>
+                        </div>
+                        <div class="list-group position-absolute w-100 shadow" style="z-index: 1060; max-height: 18rem; overflow-y: auto;"
+                             th:id="'motoristaResultados-' + ${veiculo}" role="listbox"></div>
+                        <div class="form-text">Selecione um motorista da lista ou deixe vazio.</div>
+                    </div>
+                    <div class="position-relative mb-2">
+                        <label class="form-label" th:for="'veiculoFrota-' + ${veiculo}">Veículo da viagem</label>
+                        <input type="hidden" name="veiculoFrotaId" th:value="${frotaViagem.atual()}">
+                        <div class="input-group">
+                            <input type="search" class="form-control js-busca-veiculo-viagem"
+                                   th:id="'veiculoFrota-' + ${veiculo}" autocomplete="off" placeholder="Digite placa ou identificação"
+                                   aria-autocomplete="list" th:attr="aria-controls='veiculoResultados-' + ${veiculo}">
+                            <button type="button" class="btn btn-outline-secondary js-abrir-catalogo-viagem"
+                                    aria-label="Consultar veículos" th:attr="data-dialogo='catalogoVeiculos-' + ${veiculo}">
+                                <i class="bi bi-search" aria-hidden="true"></i></button>
+                        </div>
+                        <div class="list-group position-absolute w-100 shadow js-resultados-veiculos" hidden
+                             style="z-index: 1060; max-height: 18rem; overflow-y: auto;" role="listbox"
+                             th:id="'veiculoResultados-' + ${veiculo}">
+                            <button th:each="v : ${frotaViagem.veiculos()}" type="button" class="list-group-item list-group-item-action js-opcao-veiculo-viagem"
+                                    th:attr="data-id=${v.id()},data-nome=${v.placa() + (v.identificacao() == null ? '' : ' · ' + v.identificacao())}"
+                                    th:text="${v.placa() + (v.identificacao() == null ? '' : ' · ' + v.identificacao())}"></button>
+                        </div>
+                        <div class="form-text">Selecione um veículo ou deixe vazio.</div>
+                    </div>
+                    <button class="btn btn-outline-primary" type="submit">Salvar motorista e veículo</button>
+                    <dialog th:id="'catalogoMotoristas-' + ${veiculo}" class="catalogo-viagem"
+                            th:attrappend="aria-labelledby='tituloCatalogoMotoristas-' + ${veiculo}">
+                        <div class="catalogo-viagem-cabecalho">
+                            <span class="catalogo-viagem-icone"><i class="bi bi-person-badge" aria-hidden="true"></i></span>
+                            <div class="flex-grow-1">
+                                <h3 class="h5 fw-bold mb-1" th:id="'tituloCatalogoMotoristas-' + ${veiculo}">Selecionar motorista</h3>
+                                <p class="small text-muted mb-0">Busque por nome ou categoria e escolha um motorista.</p>
+                            </div>
+                            <button type="button" class="btn-close js-fechar-catalogo-viagem" aria-label="Fechar"></button>
+                        </div>
+                        <div class="catalogo-viagem-corpo">
+                            <div class="js-catalogo-motoristas text-muted" role="status"
+                                 th:attr="hx-get=@{/motoristas/selecionar/{id}/catalogo(id=${veiculo},data=${data})}"
+                                 hx-trigger="abrir-catalogo" hx-target="this" hx-swap="innerHTML" hx-sync="closest dialog:replace">Carregando motoristas...</div>
+                        </div>
+                        <div class="catalogo-viagem-rodape">
+                            <button type="button" class="btn btn-outline-danger js-remover-motorista-viagem">
+                                <i class="bi bi-person-dash me-1" aria-hidden="true"></i>Remover motorista
+                            </button>
+                            <span class="small text-muted">Confirme a alteração ao salvar a viagem.</span>
+                        </div>
+                    </dialog>
+                    <dialog th:id="'catalogoVeiculos-' + ${veiculo}" class="catalogo-viagem"
+                            th:attr="aria-labelledby='tituloCatalogoVeiculos-' + ${veiculo}">
+                        <div class="catalogo-viagem-cabecalho">
+                            <span class="catalogo-viagem-icone"><i class="bi bi-car-front" aria-hidden="true"></i></span>
+                            <div class="flex-grow-1">
+                                <h3 class="h5 fw-bold mb-1" th:id="'tituloCatalogoVeiculos-' + ${veiculo}">Selecionar veículo</h3>
+                                <p class="small text-muted mb-0">Escolha um veículo disponível para esta viagem.</p>
+                            </div>
+                            <button type="button" class="btn-close js-fechar-catalogo-viagem" aria-label="Fechar"></button>
+                        </div>
+                        <div class="catalogo-viagem-corpo">
+                            <label class="form-label fw-semibold w-100">Buscar por placa ou identificação
+                                <input type="search" class="form-control js-filtro-catalogo-veiculos" placeholder="Digite para filtrar"></label>
+                            <div class="list-group catalogo-viagem-lista js-lista-catalogo-veiculos">
+                                <button th:each="v : ${frotaViagem.veiculos()}" type="button" class="list-group-item list-group-item-action js-opcao-veiculo-viagem"
+                                        th:attr="data-id=${v.id()},data-nome=${v.placa() + (v.identificacao() == null ? '' : ' · ' + v.identificacao())}">
+                                    <span class="fw-semibold" th:text="${v.placa()}"></span>
+                                    <span th:if="${v.identificacao() != null and !#strings.isEmpty(v.identificacao())}"
+                                          class="d-block small text-muted" th:text="${v.identificacao()}"></span>
+                                </button>
+                            </div>
+                            <p th:if="${#lists.isEmpty(frotaViagem.veiculos())}" class="text-muted mb-0">Nenhum veículo disponível para esta viagem.</p>
+                            <p th:unless="${#lists.isEmpty(frotaViagem.veiculos())}" class="text-muted mb-0 js-sem-resultados-veiculos" hidden>Nenhum veículo encontrado.</p>
+                        </div>
+                        <div class="catalogo-viagem-rodape">
+                            <button type="button" class="btn btn-outline-danger js-remover-veiculo-viagem">
+                                <i class="bi bi-x-circle me-1" aria-hidden="true"></i>Remover veículo
+                            </button>
+                            <span class="small text-muted">Confirme a alteração ao salvar a viagem.</span>
+                        </div>
+                    </dialog>
+                </form>
+            </div>
+            <div class="alert alert-danger mt-2 mb-0 js-erro-motorista-viagem" role="alert" hidden></div>
+        </div>
+    </div>
+
+    <th:block th:fragment="resultados">
+        <button th:each="m : ${motoristas}" type="button" class="list-group-item list-group-item-action js-opcao-motorista-viagem"
+                th:attr="data-id=${m.id()},data-nome=${m.nome()},data-veiculo=${sugestoes.get(m.id())}"
+                th:text="${m.nome() + ' · ' + m.categoriaNome()}"></button>
+        <div th:if="${!#strings.isEmpty(termo) and #lists.isEmpty(motoristas)}" class="list-group-item text-muted">Nenhum motorista encontrado.</div>
+    </th:block>
+
+    <div th:fragment="chegada" class="js-chegada-conteudo"
+         th:attr="data-viagem-id=${veiculo},data-horario-chegada=${chegada == null ? '' : #temporals.format(chegada, 'HH:mm')}">
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <span th:text="${'Chegada: ' + (chegada == null ? 'Não informada' : #temporals.format(chegada, 'HH:mm'))}"></span>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="collapse"
+                    th:attr="data-bs-target='#editarChegada-' + ${veiculo}" aria-expanded="false">Alterar chegada</button>
+        </div>
+        <div class="collapse mt-2" th:id="'editarChegada-' + ${veiculo}">
+            <form method="post" th:action="@{/motoristas/selecionar/{id}/chegada(id=${veiculo})}"
+                  th:attr="hx-post=@{/motoristas/selecionar/{id}/chegada(id=${veiculo})},hx-target='closest .js-chegada-viagem'"
+                  hx-swap="innerHTML" class="row g-2 align-items-end">
+                <input type="hidden" name="data" th:value="${data}">
+                <input type="hidden" name="carros" th:value="${carros}">
+                <div class="col-sm-5"><label class="form-label">Horário de chegada
+                    <input class="form-control" type="time" name="horarioChegada" th:value="${chegada}"></label></div>
+                <div class="col-sm-auto"><button class="btn btn-outline-primary">Salvar chegada</button></div>
+                <div class="form-text">Deixe vazio para limpar a chegada.</div>
+            </form>
+        </div>
+        <div class="alert alert-danger mt-2 mb-0 js-erro-chegada" role="alert" hidden></div>
+    </div>
+
+    <div th:fragment="catalogoMotoristas" class="js-lista-motoristas">
+        <div class="row g-2 mb-3">
+            <div class="col-md-6"><label class="form-label">Nome
+                <input type="search" name="nome" class="form-control" th:value="${nome}"
+                       th:attr="hx-get=@{/motoristas/selecionar/{id}/catalogo(id=${veiculo},data=${data})}"
+                       hx-trigger="input changed delay:350ms, search" hx-include="closest .js-lista-motoristas"
+                       hx-target="closest .js-lista-motoristas" hx-swap="outerHTML" hx-sync="closest dialog:replace"></label></div>
+            <div class="col-md-6"><label class="form-label">Categoria
+                <select name="categoria" class="form-select"
+                        th:attr="hx-get=@{/motoristas/selecionar/{id}/catalogo(id=${veiculo},data=${data})}"
+                        hx-trigger="change" hx-include="closest .js-lista-motoristas"
+                        hx-target="closest .js-lista-motoristas" hx-swap="outerHTML" hx-sync="closest dialog:replace">
+                    <option value="">Todas</option>
+                    <option th:each="c : ${categorias}" th:value="${c.id()}" th:text="${c.nome()}" th:selected="${c.id() == categoriaSelecionada}"></option>
+                </select></label></div>
+        </div>
+        <div class="list-group catalogo-viagem-lista">
+            <button th:each="m : ${resultado.content()}" type="button" class="list-group-item list-group-item-action js-opcao-motorista-viagem"
+                    th:attr="data-id=${m.id()},data-nome=${m.nome()},data-veiculo=${sugestoes.get(m.id())}">
+                <span class="fw-semibold" th:text="${m.nome()}"></span>
+                <span class="d-block small text-muted" th:text="${m.categoriaNome() + ' · ' + m.telefone()}"></span>
+            </button>
+        </div>
+        <p th:if="${#lists.isEmpty(resultado.content())}" class="text-muted">Nenhum motorista encontrado.</p>
+        <nav th:if="${resultado.totalPages() > 1}" class="d-flex flex-wrap gap-1 mt-2" aria-label="Páginas de motoristas">
+            <button th:each="p : ${#numbers.sequence(0, resultado.totalPages() - 1)}" type="button"
+                    class="btn btn-sm btn-outline-primary" th:text="${p + 1}"
+                    th:attr="hx-get=@{/motoristas/selecionar/{id}/catalogo(id=${veiculo},data=${data},nome=${nome},categoria=${categoriaSelecionada},pagina=${p})}"
+                    hx-target="closest .js-lista-motoristas" hx-swap="outerHTML" hx-sync="closest dialog:replace"></button>
+        </nav>
+    </div>
+</th:block>

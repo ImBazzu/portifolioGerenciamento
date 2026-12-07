@@ -77,6 +77,11 @@ public class AgendamentoApi {
                 .toBodilessEntity());
     }
 
+    public void confirmarSaida(UUID id, java.time.LocalTime horario) {
+        executar(() -> api.post().uri(PATH + "/veiculos/{id}/confirmar-saida", id)
+                .body(java.util.Map.of("horario", horario)).retrieve().toBodilessEntity());
+    }
+
     public void desfazerConfirmacaoSaida(UUID id) {
         executar(() -> api.delete()
                 .uri(PATH + "/veiculos/{id}/confirmar-saida", id)

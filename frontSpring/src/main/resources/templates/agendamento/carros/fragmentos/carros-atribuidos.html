@@ -32,19 +32,16 @@
                         </div>
                         <div class="col-12 col-md-6" th:fragment="carro" th:id="'carro-' + ${veiculo.id()}"
                              th:attr="data-saida-confirmada=${veiculo.saidaConfirmadaEm() != null},data-faixa-horario=${veiculo.faixaHorarioSaida()}">
-                            <article class="card border shadow h-100 rounded-4"
-                                     th:classappend="${(veiculo.capacidade() > 4 and veiculo.assentosOcupados() > 4 ? 'border-info border-3' : (motoristasPorVeiculo == null ? 'border-secondary' : (motoristasPorVeiculo.containsKey(veiculo.id()) ? 'border-success border-2' : 'border-warning border-2'))) + (veiculo.saidaConfirmadaEm() != null ? ' bg-success-subtle' : '')}">
-                                <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-start py-3 border-bottom border-primary"
-                                     th:classappend="${veiculo.saidaConfirmadaEm() != null ? 'bg-success-subtle' : 'bg-primary-subtle'}">
+                            <article class="card border shadow h-100 rounded-4 viagem-cartao"
+                                     th:attr="data-viagem-id=${veiculo.id()},data-viagem-saiu=${veiculo.saidaConfirmadaEm() != null}"
+                                     th:classappend="${(veiculo.capacidade() > 4 and veiculo.assentosOcupados() > 4 ? 'border-info border-3' : (motoristasPorVeiculo == null ? 'border-secondary' : (motoristasPorVeiculo.containsKey(veiculo.id()) ? 'border-success border-2' : 'border-warning border-2'))) + (veiculo.horarioChegada() != null ? ' viagem-chegada' : (veiculo.saidaConfirmadaEm() != null ? ' viagem-saiu' : ' viagem-prevista'))}">
+                                <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-start py-3 border-bottom">
                                     <div>
                                         <h3 class="h6 mb-1 fw-bold text-primary" th:text="${veiculo.nomeTipoVeiculo()}"></h3>
-                                        <div class="small text-muted" th:text="${'Código: ' + veiculo.id()}"></div>
                                         <div class="small text-muted">
                                             <th:block th:if="${veiculo.identificacao() != null and !#strings.isEmpty(veiculo.identificacao())}">
                                                 <span class="fw-semibold text-dark" th:text="${veiculo.identificacao()}"></span>
-                                                <span> · </span>
                                             </th:block>
-                                            <span th:text="${veiculo.assentosOcupados() + ' / ' + veiculo.capacidade() + ' lugares'}"></span>
                                             <span th:if="${veiculo.capacidade() > 4 and veiculo.assentosOcupados() > 4}"
                                                   class="badge text-bg-info ms-1">Acima de 4 passageiros</span>
                                             <span th:if="${veiculo.faixaHorarioSaida() == 'ANTES_0530'}"
@@ -56,71 +53,53 @@
                                             <span th:if="${veiculo.finalidadeAbertura().name() == 'ALTA'}"
                                                   class="badge text-bg-warning ms-1">Alta hospitalar</span>
                                         </div>
-                                        <div class="horario-saida-veiculo mt-2">
-                                            <span><i class="bi bi-clock me-1" aria-hidden="true"></i>Saída prevista</span>
-                                            <strong th:text="${veiculo.horarioSaida() != null ? #temporals.format(veiculo.horarioSaida(), 'HH:mm') : 'A definir'}"></strong>
-                                        </div>
                                         <div class="fw-semibold mt-2"
                                              th:text="${motoristasPorVeiculo == null ? 'Motorista indisponível' : (motoristasPorVeiculo.containsKey(veiculo.id()) ? 'Motorista: ' + motoristasPorVeiculo.get(veiculo.id()) : 'Sem motorista')}"></div>
-                                        <div th:if="${veiculo.saidaConfirmadaEm() != null}" class="text-success fw-bold mt-2">
-                                            Saída confirmada
-                                            <span th:text="${#temporals.format(veiculo.saidaConfirmadaEm(), 'HH:mm')}"></span>
-                                        </div>
                                     </div>
                                     <div class="d-flex align-items-start gap-2 flex-shrink-0 ms-auto">
                                         <button class="btn btn-outline-primary px-2 py-2" type="button"
                                                 data-bs-toggle="modal"
-                                                th:attr="data-bs-target='#atribuirPassageiroCarroModal-' + ${veiculo.id()}">
-                                            <i class="bi bi-person-plus me-1"></i>Inserir
+                                                th:attr="data-bs-target='#gerenciarCarroModal-' + ${veiculo.id()}">
+                                            <i class="bi bi-gear me-1"></i>Gerenciar viagem
                                         </button>
-                                        <div class="dropdown">
-                                            <button class="btn btn-outline-secondary px-3 py-2" type="button"
-                                                    data-bs-toggle="dropdown" aria-expanded="false"
-                                                    aria-label="Opções do carro">
-                                                <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
-                                            </button>
-                                            <div class="dropdown-menu dropdown-menu-end shadow">
-                                                <a th:if="${podeGerenciarMotoristas}" class="dropdown-item py-2"
-                                                   th:href="@{/motoristas/selecionar/{id}(id=${veiculo.id()},data=${data},carros=true)}"
-                                                   th:attr="hx-get=@{/motoristas/selecionar/{id}(id=${veiculo.id()},data=${data},carros=true)}"
-                                                   hx-target="#modal-motorista-carro" hx-swap="innerHTML">
-                                                    <i class="bi bi-person-badge me-2"></i>Motorista
-                                                </a>
-                                                <a class="dropdown-item py-2"
-                                                   th:href="@{/agendamentos/pdf/veiculos/{id}(id=${veiculo.id()}, data=${data})}"
-                                                   target="_blank" rel="noopener">
-                                                    <i class="bi bi-file-earmark-pdf me-2"></i>PDF
-                                                </a>
-                                                <form th:if="${veiculo.saidaConfirmadaEm() == null}" method="post"
-                                                      th:action="@{/agendamentos/veiculos/{id}/confirmar-saida(id=${veiculo.id()})}"
-                                                      th:attr="hx-post=@{/agendamentos/veiculos/{id}/confirmar-saida(id=${veiculo.id()})}" hx-swap="none">
-                                                    <input type="hidden" name="data" th:value="${data}">
-                                                    <input type="hidden" name="paginaCarros" value="true">
-                                                    <button class="dropdown-item py-2" type="submit">
-                                                        <i class="bi bi-check2-circle me-2"></i>Confirmar saída
-                                                    </button>
-                                                </form>
-                                                <form th:if="${veiculo.saidaConfirmadaEm() != null}" method="post"
-                                                      th:action="@{/agendamentos/veiculos/{id}/desfazer-confirmacao-saida(id=${veiculo.id()})}"
-                                                      th:attr="hx-post=@{/agendamentos/veiculos/{id}/desfazer-confirmacao-saida(id=${veiculo.id()})}" hx-swap="none">
-                                                    <input type="hidden" name="data" th:value="${data}">
-                                                    <input type="hidden" name="paginaCarros" value="true">
-                                                    <button class="dropdown-item py-2" type="submit">
-                                                        <i class="bi bi-arrow-counterclockwise me-2"></i>Desmarcar saída
-                                                    </button>
-                                                </form>
-                                                <div class="dropdown-divider"></div>
-                                                <button class="dropdown-item py-2 text-danger" type="button"
-                                                        data-bs-toggle="modal"
-                                                        th:attr="data-bs-target='#excluirVeiculoModal-' + ${veiculo.id()}">
-                                                    <i class="bi bi-trash me-2"></i>Excluir
-                                                </button>
-                                            </div>
+                                    </div>
+                                </div>
+                                <div class="card-body">
+                                    <span class="viagem-situacao" th:text="${veiculo.horarioChegada() != null ? 'Chegada registrada' : (veiculo.saidaConfirmadaEm() != null ? 'Saída registrada' : 'Aguardando saída')}"></span>
+                                    <th:block th:replace="~{agendamento/fragmentos/indicadores-viagem :: indicadores(${veiculo})}"></th:block>
+                                    <h4 class="h6 mt-3">Passageiros</h4>
+                                    <p th:if="${#lists.isEmpty(veiculo.passageiros())}" class="text-muted small mb-0">Nenhum passageiro atribuído.</p>
+                                    <div th:each="passageiro : ${veiculo.passageiros()}" class="border-bottom py-2 small"
+                                         th:classappend="${passageiro.buscarNaResidencia() ? 'bg-warning-subtle rounded px-2' : ''}"
+                                         th:with="detalhe=${detalhesPassageiros.get(passageiro.id())}">
+                                        <strong th:text="${detalhe.nome()}"></strong>
+                                        <div th:text="${detalhe.cidade() + ' · ' + detalhe.destino()}"></div>
+                                        <div th:text="${'Chegada: ' + #temporals.format(passageiro.horarioChegada(), 'HH:mm') + ' · Acompanhantes: ' + passageiro.acompanhantes()}"></div>
+                                        <div th:if="${passageiro.buscarNaResidencia()}" class="text-warning-emphasis fw-semibold">
+                                            Buscar na residência:
+                                            <span th:text="${#strings.isEmpty(detalhe.endereco()) ? 'Endereço não informado' : detalhe.endereco()}"></span>
                                         </div>
+                                        <div th:unless="${passageiro.buscarNaResidencia()}" class="text-muted">Sem busca na residência</div>
                                     </div>
                                 </div>
                                 <div th:replace="~{agendamento/controlesVeiculo :: modalExcluir(${veiculo}, ${data}, true)}"></div>
-                                <div class="card-body border-top">
+                            </article>
+                            <div class="modal fade" th:id="'gerenciarCarroModal-' + ${veiculo.id()}" tabindex="-1" aria-hidden="true"
+                                 th:attr="aria-labelledby='tituloGerenciarCarro-' + ${veiculo.id()}">
+                              <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+                                <div class="modal-header">
+                                    <h2 class="modal-title fs-5" th:id="'tituloGerenciarCarro-' + ${veiculo.id()}">Gerenciar viagem</h2>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                                </div>
+                                <div class="px-3 pt-3">
+                                    <th:block th:replace="~{agendamento/fragmentos/resumo-viagem :: resumo(${veiculo}, ${data}, true)}"></th:block>
+                                </div>
+                                <div class="modal-body">
+                                    <div class="d-flex flex-wrap gap-2 mb-3">
+                                        <button class="btn btn-outline-primary" type="button" data-bs-toggle="modal"
+                                                th:attr="data-bs-target='#atribuirPassageiroCarroModal-' + ${veiculo.id()},data-modal-retorno='gerenciarCarroModal-' + ${veiculo.id()}">Inserir passageiro</button>
+                                    </div>
+                                    <h3 class="h6">Passageiros</h3>
                                     <div th:if="${#lists.isEmpty(veiculo.passageiros())}" class="text-muted small py-2">
                                         Nenhum passageiro atribuído.
                                     </div>
@@ -139,7 +118,7 @@
                                                         ? 'Endereço não informado' : detalhesPassageiros.get(passageiro.id()).endereco()}"></span>
                                             </div>
                                             <div class="text-muted mt-1">
-                                                <span th:text="${'Chegada ' + passageiro.horarioChegada()}"></span>
+                                                <span th:text="${'Chegada ' + #temporals.format(passageiro.horarioChegada(), 'HH:mm')}"></span>
                                                 <span> · </span>
                                                 <span th:if="${passageiro.buscarNaResidencia()}" class="badge text-bg-warning">
                                                     <i class="bi bi-house-door-fill me-1"></i>Buscar na residência
@@ -153,6 +132,7 @@
                                             <button class="btn btn-sm btn-outline-primary btn-abrir-edicao" type="button"
                                                     data-bs-toggle="modal"
                                                     th:attr="data-bs-target='#editarAgendamentoModal-' + ${passageiro.id()},
+                                                             data-modal-retorno='gerenciarCarroModal-' + ${veiculo.id()},
                                                              data-passageiro-id=${passageiro.id()},
                                                              data-destino-id=${passageiro.idDestino()},
                                                              data-horario=${passageiro.horarioChegada()},
@@ -163,10 +143,22 @@
                                                 <i class="bi bi-pencil-square me-1"></i>Detalhes
                                             </button>
                                         </div>
-                                        <div th:replace="~{agendamento/modalEditar :: modal(${passageiro}, ${data}, ${tiposVeiculo}, ${agenda.veiculos()}, true)}"></div>
                                     </div>
                                 </div>
-                            </article>
+                                <div class="modal-footer">
+                                    <a class="btn btn-outline-primary" th:href="@{/agendamentos/pdf/veiculos/{id}(id=${veiculo.id()},data=${data})}"
+                                       target="_blank" rel="noopener"><i class="bi bi-file-earmark-pdf me-1"></i>Gerar PDF</a>
+                                    <button class="btn btn-outline-danger" type="button" data-bs-toggle="modal"
+                                            th:attr="data-bs-target='#excluirVeiculoModal-' + ${veiculo.id()},data-modal-retorno='gerenciarCarroModal-' + ${veiculo.id()}">
+                                        <i class="bi bi-trash me-1"></i>Excluir carro
+                                    </button>
+                                </div>
+                              </div></div>
+                            </div>
+                            <th:block th:replace="~{agendamento/fragmentos/resumo-viagem :: editor(${veiculo}, ${data}, true)}"></th:block>
+                            <th:block th:each="passageiro : ${veiculo.passageiros()}">
+                                <th:block th:replace="~{agendamento/modalEditar :: modal(${passageiro}, ${data}, ${tiposVeiculo}, ${agenda.veiculos()}, true)}"></th:block>
+                            </th:block>
                         </div>
                         </th:block>
                     </div>

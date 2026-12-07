@@ -2,6 +2,7 @@ package br.com.imbazzu.secretariaTransporte.tipoVeiculo.adpter.out.repositorio;
 
 import java.util.Optional;
 import java.util.UUID;
+import java.util.List;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Page;
@@ -14,6 +15,7 @@ import br.com.imbazzu.secretariaTransporte.tipoVeiculo.adpter.out.repositorio.pr
 import br.com.imbazzu.secretariaTransporte.tipoVeiculo.adpter.out.repositorio.projecoes.TipoVeiculoAtivoProjecao;
 
 public interface TipoVeiculoQueryRepository extends JpaRepository<TipoVeiculoJpa, UUID> {
+        List<TipoVeiculoJpa> findAllByDataArquivadoIsNullOrderByNomeAsc();
 
         // Verifica se existe algum veículo usando o tipo de veículo especificado
         @Query ("""

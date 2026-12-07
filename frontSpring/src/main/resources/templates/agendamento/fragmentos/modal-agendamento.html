@@ -131,7 +131,11 @@
                                     class="btn btn-sm btn-outline-primary mt-2"
                                     id="buscarHistoricoPassageiro"
                                     tabindex="-1"
-                                    th:attr="data-pessoas-url=@{/pessoas}"
+                                    th:attr="hx-get=@{/pessoas/historico-viagens}"
+                                    hx-include="#idPessoaAgendamento"
+                                    hx-target="#historico-agendamento-container"
+                                    hx-sync="#historico-agendamento-container:replace"
+                                    hx-swap="innerHTML"
                                     th:disabled="${idPessoaSelecionada == null}">
                                 <i class="bi bi-clock-history me-1"></i>
                                 Buscar histórico do passageiro
@@ -267,8 +271,9 @@
                                     class="btn btn-sm btn-outline-secondary mt-2"
                                     id="abrirCadastroDestino"
                                     tabindex="-1"
-                                    th:data-url-prefix="@{/localidade/}"
-                                    data-url-suffix="/destinos/abrirFormulario?contextoAgendamento=true">
+                                    th:attr="hx-get=@{/localidade/destinos/formulario-agendamento}"
+                                    hx-include="#idCidadeAgendamento"
+                                    hx-target="#modal" hx-swap="innerHTML" hx-sync="this:replace">
 
                                 <i class="bi bi-geo-alt me-1"></i>
                                 Cadastrar destino
@@ -331,8 +336,8 @@
                             <button class="btn btn-outline-primary shadow-sm"
                                     type="submit">
 
-                                <i class="bi bi-search me-1"></i>
-                                Verificar veículos permitidos
+                                Próxima etapa: escolher veículo
+                                <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
 
                             </button>
 
@@ -536,11 +541,11 @@
                                                     <div th:if="${listaEspecialSelecionada}" class="mb-3">
                                                         <label class="form-label fw-semibold"
                                                                th:for="'motivoAgendamento-' + ${veiculo.idTipoVeiculo()} + '-' + ${veiculo.idVeiculo()}">
-                                                            Motivo <span class="text-danger">*</span>
+                                                            Motivo <span class="text-danger" th:if="${listaEmergenciaSelecionada}">*</span>
                                                         </label>
                                                         <textarea class="form-control" name="motivo"
                                                                   th:id="'motivoAgendamento-' + ${veiculo.idTipoVeiculo()} + '-' + ${veiculo.idVeiculo()}"
-                                                                  rows="2" required
+                                                                  rows="2" th:required="${listaEmergenciaSelecionada}"
                                                                   th:text="${motivoSelecionado}"></textarea>
                                                     </div>
                                                     <div class="mb-3">

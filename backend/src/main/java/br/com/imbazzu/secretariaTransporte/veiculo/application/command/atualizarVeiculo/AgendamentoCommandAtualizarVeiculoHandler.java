@@ -36,9 +36,6 @@ public class AgendamentoCommandAtualizarVeiculoHandler {
 
         var horarioCalculado = VeiculoAberto.tipoCalculaHorarioSaida(atual.nomeTipoVeiculo())
                 && atual.finalidadeAbertura() == FinalidadeAberturaVeiculo.AJUSTE;
-        if (horarioCalculado && command.horarioSaida() != null) {
-            throw new DadosInvalidosException("O horário de saída de veículos do tipo Carro é calculado");
-        }
         if (!horarioCalculado && command.horarioSaida() == null) {
             throw new DadosInvalidosException("Informe o horário de saída para este tipo de veículo");
         }
@@ -54,7 +51,8 @@ public class AgendamentoCommandAtualizarVeiculoHandler {
                 horarioCalculado,
                 atual.saidaConfirmadaEm(),
                 atual.finalidadeAbertura(),
-                atual.idListaAbertura());
+                atual.idListaAbertura(),
+                atual.horarioChegada());
         return comandos.salvar(atualizado);
     }
 }

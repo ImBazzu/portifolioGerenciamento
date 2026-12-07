@@ -1,0 +1,102 @@
+<th:block xmlns:th="http://www.thymeleaf.org" th:fragment="conteudo">
+    <div class="js-resultados-analise" th:attr="data-total=${dados.total()}">
+        <div th:if="${secao == 'listas'}">
+            <section class="chart-container">
+                <h2 class="chart-title">Marcações por lista</h2>
+                <div id="graficoAnaliseListas" class="grafico-relatorio js-grafico-analise"
+                     data-tipo="bar" data-horizontal="true" data-serie-ativa="Não canceladas" data-serie-cancelada="Canceladas">
+                    <span th:each="item : ${dados.listas()}" class="js-ponto" hidden
+                          th:attr="data-categoria=${item.nome()},data-ativos=${item.ativos()},data-cancelados=${item.cancelados()}"></span>
+                </div>
+            </section>
+            <section class="table-container">
+                <h2 class="chart-title">Detalhes por lista</h2>
+                <div class="table-responsive"><table class="data-table">
+                    <thead><tr><th>Lista</th><th>Marcações</th><th>Não canceladas</th><th>Canceladas</th></tr></thead>
+                    <tbody id="tabelaAnaliseListas" class="js-tabela-analise">
+                    <tr th:each="item : ${dados.listas()}" data-linha>
+                        <td th:text="${item.nome()}"></td><td th:text="${item.total()}"></td>
+                        <td th:text="${item.ativos()}"></td><td th:text="${item.cancelados()}"></td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(dados.listas())}"><td colspan="4">Sem dados para o período selecionado.</td></tr>
+                    </tbody>
+                </table></div>
+            </section>
+        </div>
+        <div th:if="${secao == 'cidades-destinos'}">
+            <section class="chart-container">
+                <h2 class="chart-title">Agendamentos por cidade</h2>
+                <div id="graficoAnaliseCidades" class="grafico-relatorio js-grafico-analise"
+                     data-tipo="bar" data-horizontal="true" data-serie-ativa="Não cancelados" data-serie-cancelada="Cancelados">
+                    <span th:each="item : ${dados.cidades()}" class="js-ponto" hidden
+                          th:attr="data-categoria=${item.nome()},data-ativos=${item.ativos()},data-cancelados=${item.cancelados()}"></span>
+                </div>
+            </section>
+            <section class="table-container">
+                <h2 class="chart-title">Detalhes por destino</h2>
+                <div class="table-responsive"><table class="data-table">
+                    <thead><tr><th>Cidade</th><th>Destino</th><th>Não cancelados</th><th>Cancelados</th></tr></thead>
+                    <tbody id="tabelaAnaliseDestinos" class="js-tabela-analise">
+                    <tr th:each="item : ${dados.destinos()}" data-linha>
+                        <td th:text="${item.cidade()}"></td><td th:text="${item.destino()}"></td>
+                        <td th:text="${item.ativos()}"></td><td th:text="${item.cancelados()}"></td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(dados.destinos())}"><td colspan="4">Sem dados para o período selecionado.</td></tr>
+                    </tbody>
+                </table></div>
+            </section>
+        </div>
+        <div th:if="${secao == 'agendamentos'}">
+            <section class="chart-container">
+                <h2 class="chart-title">Agendamentos por dia</h2>
+                <div id="graficoAnaliseDias" class="grafico-relatorio js-grafico-analise"
+                     data-tipo="area" data-serie-ativa="Agendamentos"
+                     th:attr="data-inicio=${inicio},data-fim=${fim}">
+                    <span th:each="item : ${dados.dias()}" class="js-ponto" hidden
+                          th:attr="data-data=${item.data()},data-ativos=${item.quantidade()}"></span>
+                </div>
+            </section>
+            <section class="chart-container">
+                <h2 class="chart-title">Agendamentos por mês</h2>
+                <div id="graficoAnaliseMeses" class="grafico-relatorio js-grafico-analise"
+                     data-tipo="bar" data-serie-ativa="Agendamentos">
+                    <span th:each="item : ${dados.meses()}" class="js-ponto" hidden
+                          th:attr="data-categoria=${item.nome()},data-ativos=${item.quantidade()}"></span>
+                </div>
+            </section>
+            <section class="table-container">
+                <h2 class="chart-title">Detalhes por mês</h2>
+                <div class="table-responsive"><table class="data-table">
+                    <thead><tr><th>Mês</th><th>Agendamentos</th></tr></thead>
+                    <tbody id="tabelaAnaliseMes" class="js-tabela-analise">
+                    <tr th:each="item : ${dados.meses()}" data-linha>
+                        <td th:text="${item.nome()}"></td><td th:text="${item.quantidade()}"></td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(dados.meses())}"><td colspan="2">Sem dados para o período selecionado.</td></tr>
+                    </tbody>
+                </table></div>
+            </section>
+            <section class="chart-container">
+                <h2 class="chart-title">Saídas por cidade</h2>
+                <div id="graficoAnaliseSaidas" class="grafico-relatorio js-grafico-analise"
+                     data-tipo="bar" data-horizontal="true" data-serie-ativa="Agendamentos">
+                    <span th:each="item : ${dados.saidas()}" class="js-ponto" hidden
+                          th:attr="data-categoria=${item.horario() + ' · ' + item.cidade()},data-ativos=${item.quantidade()}"></span>
+                </div>
+            </section>
+            <section class="table-container">
+                <h2 class="chart-title">Horários de saída por cidade</h2>
+                <div class="table-responsive"><table class="data-table">
+                    <thead><tr><th>Saída</th><th>Cidade</th><th>Agendamentos</th></tr></thead>
+                    <tbody id="tabelaAnaliseHorarios" class="js-tabela-analise">
+                    <tr th:each="item : ${dados.saidas()}" data-linha>
+                        <td th:text="${item.horario()}"></td><td th:text="${item.cidade()}"></td>
+                        <td th:text="${item.quantidade()}"></td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(dados.saidas())}"><td colspan="3">Sem dados para o período selecionado.</td></tr>
+                    </tbody>
+                </table></div>
+            </section>
+        </div>
+    </div>
+</th:block>

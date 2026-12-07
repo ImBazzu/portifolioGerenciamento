@@ -1,0 +1,65 @@
+<th:block xmlns:th="http://www.thymeleaf.org" th:fragment="controles(veiculo, data, paginaCarros)">
+    <div class="card bg-light border-0 mb-3">
+        <div class="card-body">
+            <h3 class="h6">Horários da viagem</h3>
+            <div th:if="${retornarAoVeiculo != null and retornarAoVeiculo == veiculo.id() and erro != null}"
+                 class="alert alert-danger" role="alert" th:text="${erro}"></div>
+            <div th:if="${retornarAoVeiculo != null and retornarAoVeiculo == veiculo.id() and sucesso != null}"
+                 class="alert alert-success" role="status" th:text="${sucesso}"></div>
+            <section class="border rounded p-3 mb-2 bg-primary-subtle">
+            <div th:if="${veiculo.horarioSaida() != null}" class="mb-2">
+                <span class="me-2" th:text="${'Saída prevista: ' + #temporals.format(veiculo.horarioSaida(), 'HH:mm')}"></span>
+                <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="collapse"
+                        th:attr="data-bs-target='#editarPrevisao-' + ${veiculo.id()}" aria-expanded="false">Alterar previsão</button>
+            </div>
+            <div class="collapse mb-3" th:classappend="${veiculo.horarioSaida() == null ? 'show' : ''}"
+                 th:id="'editarPrevisao-' + ${veiculo.id()}">
+            <form method="post" th:action="@{/agendamentos/veiculos/{id}/editar(id=${veiculo.id()})}" class="row g-2 align-items-end">
+                <input type="hidden" name="data" th:value="${data}">
+                <input type="hidden" name="paginaCarros" th:value="${paginaCarros}">
+                <input type="hidden" name="identificacao" th:value="${veiculo.identificacao()}">
+                <div class="col-sm-5">
+                    <label class="form-label">Saída prevista</label>
+                    <input class="form-control" type="time" name="horarioSaida" th:value="${veiculo.horarioSaidaManual()}"
+                           th:required="${!paginaCarros or veiculo.finalidadeAbertura().name() != 'AJUSTE'}">
+                    <div class="form-text" th:if="${paginaCarros and veiculo.finalidadeAbertura().name() == 'AJUSTE'}">
+                        Sugestão pelos passageiros:
+                        <strong th:text="${veiculo.horarioSaidaSugerido() == null ? 'indisponível' : #temporals.format(veiculo.horarioSaidaSugerido(), 'HH:mm')}"></strong>.
+                        Deixe o campo vazio para usar o cálculo automático.
+                    </div>
+                </div>
+                <div class="col-sm-auto"><button type="submit" class="btn btn-outline-primary">Salvar previsão</button></div>
+            </form>
+            </div>
+            <div class="form-text mb-2" th:if="${paginaCarros and veiculo.finalidadeAbertura().name() == 'AJUSTE' and veiculo.horarioSaida() != null}">
+                Sugestão pelos passageiros:
+                <strong th:text="${veiculo.horarioSaidaSugerido() == null ? 'indisponível' : #temporals.format(veiculo.horarioSaidaSugerido(), 'HH:mm')}"></strong>.
+            </div>
+            </section>
+            <section class="border rounded p-3 mb-2 bg-success-subtle">
+            <form th:if="${veiculo.saidaConfirmadaEm() == null}" method="post"
+                  th:action="@{/agendamentos/veiculos/{id}/confirmar-saida(id=${veiculo.id()})}" class="row g-2 align-items-end">
+                <input type="hidden" name="data" th:value="${data}">
+                <input type="hidden" name="paginaCarros" th:value="${paginaCarros}">
+                <div class="col-sm-5"><label class="form-label">Saída real</label>
+                    <input type="time" name="horarioReal" class="form-control" required></div>
+                <div class="col-sm-auto"><button class="btn btn-outline-success" type="submit">Registrar saída</button></div>
+            </form>
+            <form th:if="${veiculo.saidaConfirmadaEm() != null}" method="post"
+                  th:action="@{/agendamentos/veiculos/{id}/desfazer-confirmacao-saida(id=${veiculo.id()})}">
+                <input type="hidden" name="data" th:value="${data}">
+                <input type="hidden" name="paginaCarros" th:value="${paginaCarros}">
+                <span class="me-2" th:text="${'Saída real: ' + #temporals.format(veiculo.saidaConfirmadaEm(), 'HH:mm')}"></span>
+                <button class="btn btn-outline-secondary btn-sm">Desmarcar saída</button>
+            </form>
+            </section>
+            <section th:if="${podeGerenciarMotoristas}" class="border rounded p-3 bg-info-subtle">
+                <div class="js-chegada-viagem"
+                     th:attr="hx-get=@{/motoristas/selecionar/{id}/chegada(id=${veiculo.id()},data=${data},carros=${paginaCarros})}"
+                     hx-trigger="show.bs.modal from:closest .modal" hx-target="this" hx-swap="innerHTML" hx-sync="this:replace">
+                    <span>Carregando horário de chegada...</span>
+                </div>
+            </section>
+        </div>
+    </div>
+</th:block>

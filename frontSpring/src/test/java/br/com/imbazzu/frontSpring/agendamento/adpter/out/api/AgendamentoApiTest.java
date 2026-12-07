@@ -80,6 +80,27 @@ class AgendamentoApiTest {
     }
 
     @Test
+    void buscaDiaComVeiculoEHorarioDeChegada() {
+        var id = UUID.randomUUID();
+        var tipo = UUID.randomUUID();
+        server.expect(requestTo("http://localhost:8080/api/agendamentos/dias/2026-11-02"))
+                .andRespond(withSuccess("""
+                        {"data":"2026-11-02","veiculos":[{
+                          "id":"%s","data":"2026-11-02","idTipoVeiculo":"%s",
+                          "nomeTipoVeiculo":"Ônibus","capacidade":40,"identificacao":null,
+                          "horarioSaida":"08:00:00","saidaConfirmadaEm":null,
+                          "finalidadeAbertura":"AJUSTE","idListaAbertura":null,
+                          "assentosOcupados":0,"passageiros":[],"horarioSaidaManual":"08:00:00",
+                          "horarioSaidaSugerido":null,"horarioChegada":"14:00:00"}],
+                          "passageirosPendentes":[],"passageirosCancelados":[],"ordemCadastro":[]}
+                        """.formatted(id, tipo), MediaType.APPLICATION_JSON));
+        var veiculo = api.buscarDia(LocalDate.of(2026, 11, 2)).veiculos().getFirst();
+        assertEquals(id, veiculo.id());
+        assertEquals(LocalTime.of(14, 0), veiculo.horarioChegada());
+        server.verify();
+    }
+
+    @Test
     void aberturaRetornaIdentificacaoDoVeiculoCriado() {
         var data = LocalDate.of(2026, 11, 2);
         var id = UUID.randomUUID();

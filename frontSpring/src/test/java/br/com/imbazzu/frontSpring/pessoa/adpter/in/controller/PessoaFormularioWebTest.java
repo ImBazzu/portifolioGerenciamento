@@ -1038,6 +1038,7 @@ class PessoaFormularioWebTest {
                         .flashAttr("veiculoParaInsercao", id))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("id=\"abrirAgendamentoCarroAposCriacao\"")))
+                .andExpect(content().string(matchesPattern("(?s).*id=\"abrirAgendamentoCarroAposCriacao\"[^>]*hx-trigger=\"load\"[^>]*hx-target=\"#modal-agendamento-carro\"[^>]*hx-get=\"/agendamentos/carros/veiculos/" + id + "/modal-agendamento\\?data=2026-11-23\".*")))
                 .andExpect(content().string(containsString("id=\"atribuirPassageiroCarroModal-" + id + "\"")))
                 .andExpect(content().string(containsString("data-bs-target=\"#atribuirPassageiroCarroModal-" + id + "\"")))
                 .andReturn().getResponse().getContentAsString();
@@ -1262,6 +1263,14 @@ class PessoaFormularioWebTest {
                 .andExpect(content().string(containsString("hx-include=\"#destinoBuscaAgendamento\"")))
                 .andExpect(content().string(containsString("contextoAgendamento=true")))
                 .andExpect(content().string(containsString("02/11/2026")));
+        mvc.perform(get("/pessoas/historico-viagens")
+                        .param("idPessoa", PESSOA_ID.toString()).header("HX-Request", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("hx-target=\"#historico-agendamento-container\"")))
+                .andExpect(content().string(containsString("contextoAgendamento=true")))
+                .andExpect(content().string(containsString("02/11/2026")));
+        mvc.perform(get("/pessoas/historico-viagens").header("HX-Request", "true"))
+                .andExpect(status().isBadRequest());
         mvc.perform(get("/pessoas/{id}/historico-viagens/buscar", PESSOA_ID)
                         .param("contextoAgendamento", "true").param("destinoBusca", "Hospital")
                         .param("pagina", "1").header("HX-Request", "true"))

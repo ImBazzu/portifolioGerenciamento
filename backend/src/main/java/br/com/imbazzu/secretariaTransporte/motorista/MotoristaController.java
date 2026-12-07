@@ -1,6 +1,7 @@
 package br.com.imbazzu.secretariaTransporte.motorista;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,17 +15,55 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import br.com.imbazzu.secretariaTransporte.frota.ViagemFrotaService;
 
 @RestController
 @RequestMapping("/motoristas")
 public class MotoristaController {
     public record CategoriaRequest(String nome) {}
     public record MotoristaRequest(String nome, String telefone, UUID categoriaId) {}
-    public record AtribuicaoRequest(UUID motoristaId) {}
+    public record AtribuicaoRequest(UUID motoristaId, LocalTime horarioChegada) {
+        public AtribuicaoRequest(UUID motoristaId) {
+            this(motoristaId, null);
+        }
+    }
     public record Pagina(List<MotoristaService.Motorista> content, int totalPages, int number) {}
     private final MotoristaService service;
+    private final ViagemFrotaService viagensFrota;
 
-    public MotoristaController(MotoristaService service) { this.service = service; }
+    public MotoristaController(MotoristaService service, ViagemFrotaService viagensFrota) {
+        this.service = service;
+        this.viagensFrota = viagensFrota;
+    }
+
+    public record ViagemRequest(UUID motoristaId, UUID veiculoFrotaId, LocalTime horarioChegada) {}
+    public record ChegadaRequest(LocalDate data, LocalTime horarioChegada) {}
+    public record MotoristaVeiculoRequest(UUID motoristaId, UUID veiculoFrotaId) {}
+
+    @GetMapping("/veiculos/{id}/opcoes-frota")
+    public ViagemFrotaService.Opcoes opcoesFrota(@PathVariable UUID id, @RequestParam LocalDate data,
+            @RequestParam(required = false, defaultValue = "") List<UUID> motoristas) {
+        return viagensFrota.opcoes(id, data, motoristas);
+    }
+
+    @PutMapping("/veiculos/{id}/viagem")
+    public void salvarViagem(@PathVariable UUID id, @RequestBody ViagemRequest request,
+            @AuthenticationPrincipal UUID usuarioId) {
+        viagensFrota.atribuir(id, request.motoristaId(), request.veiculoFrotaId(), request.horarioChegada(), usuarioId);
+    }
+
+    @PatchMapping("/veiculos/{id}/chegada")
+    public void atualizarChegada(@PathVariable UUID id, @RequestBody ChegadaRequest request,
+            @AuthenticationPrincipal UUID usuarioId) {
+        if (request.data() == null) throw new br.com.imbazzu.secretariaTransporte.compartilhados.excecoes.gerais.RegraDeNegocioException("Informe a data da viagem.");
+        viagensFrota.atualizarChegada(id, request.data(), request.horarioChegada(), usuarioId);
+    }
+
+    @PatchMapping("/veiculos/{id}/viagem")
+    public void atualizarMotoristaVeiculo(@PathVariable UUID id, @RequestBody MotoristaVeiculoRequest request,
+            @AuthenticationPrincipal UUID usuarioId) {
+        viagensFrota.atribuirSemAlterarChegada(id, request.motoristaId(), request.veiculoFrotaId(), usuarioId);
+    }
 
     @GetMapping("/categorias")
     public List<MotoristaService.Categoria> categorias(@RequestParam(defaultValue = "false") boolean arquivadas) { return service.categorias(arquivadas); }
@@ -76,11 +115,16 @@ public class MotoristaController {
         return service.atribuicoes(data);
     }
 
+    @GetMapping("/veiculos/{id}/atribuicao")
+    public MotoristaService.Atribuicao atribuicao(@PathVariable UUID id, @RequestParam LocalDate data) {
+        return service.atribuicao(id, data);
+    }
+
     @PutMapping("/veiculos/{id}")
     public void atribuir(
             @PathVariable UUID id,
             @RequestBody AtribuicaoRequest request,
             @AuthenticationPrincipal UUID usuarioId) {
-        service.atribuir(id, request.motoristaId(), usuarioId);
+        service.atribuir(id, request.motoristaId(), request.horarioChegada(), usuarioId);
     }
 }

@@ -298,7 +298,10 @@ public class AgendamentoController {
                 veiculo.finalidadeAbertura(),
                 veiculo.idListaAbertura(),
                 veiculo.assentosOcupados(),
-                veiculo.passageiros().stream().map(this::toResponse).toList());
+                veiculo.passageiros().stream().map(this::toResponse).toList(),
+                veiculo.horarioSaidaManual(),
+                veiculo.horarioSaidaSugerido(),
+                veiculo.horarioChegada());
     }
 
     private AgendamentoResponseDto toResponse(AgendamentoAgenda agendamento) {

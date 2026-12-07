@@ -5,8 +5,7 @@
 <div class="d-flex min-vh-100">
     <aside th:replace="~{layout/sidebar :: sidebar}"></aside>
     <main th:replace="~{layout/principal :: principal(~{::conteudo})}">
-        <div th:fragment="conteudo" class="app-page relatorio-analise"
-             th:attr="data-api-periodo=@{/api/relatorios/passageiros-periodo},data-secao=${secao}">
+        <div th:fragment="conteudo" class="app-page relatorio-analise">
             <link rel="stylesheet" th:href="@{/css/relatorios.css}">
             <div class="container-custom">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -27,14 +26,17 @@
 
                 <section class="filter-panel">
                     <h2 class="filter-title">Período</h2>
-                    <form id="filtroAnalise" class="filter-row">
+                    <form id="filtroAnalise" class="filter-row"
+                          th:attr="hx-get=@{/relatorios/analise/{secao}/dados(secao=${secao})}"
+                          hx-trigger="load, submit" hx-target="#resultadosAnalise" hx-swap="innerHTML"
+                          hx-sync="this:replace" hx-disabled-elt="#aplicarAnalise">
                         <div class="filter-group">
                             <label for="analiseInicio">Data de início</label>
-                            <input id="analiseInicio" type="date" required>
+                            <input id="analiseInicio" name="dataInicio" type="date" required>
                         </div>
                         <div class="filter-group">
                             <label for="analiseFim">Data de fim</label>
-                            <input id="analiseFim" type="date" required>
+                            <input id="analiseFim" name="dataFim" type="date" required>
                         </div>
                         <div class="filter-buttons">
                             <button id="aplicarAnalise" class="btn-filtrar" type="submit">Aplicar período</button>
@@ -43,6 +45,7 @@
                     <p id="statusAnalise" class="text-muted small mb-0" role="status" aria-live="polite"></p>
                 </section>
 
+                <div id="resultadosAnalise">
                 <div th:if="${secao == 'listas'}">
                     <section class="chart-container">
                         <h2 class="chart-title">Marcações por lista</h2>
@@ -107,10 +110,11 @@
                         </div>
                     </section>
                 </div>
+                </div>
             </div>
             <script src="https://cdn.jsdelivr.net/npm/apexcharts@latest/dist/apexcharts.min.js" defer></script>
             <script th:src="@{/js/paginacao-tabelas.js(v=1)}" defer></script>
-            <script th:src="@{/js/relatorio-analise.js(v=2)}" defer></script>
+            <script th:src="@{/js/relatorio-analise.js(v=3)}" defer></script>
         </div>
     </main>
 </div>

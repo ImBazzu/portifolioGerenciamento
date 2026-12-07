@@ -62,7 +62,7 @@ public class RelatorioController {
                 saidasCalculadas.merge(viagem.idVeiculo(), saida, (a, b) -> a.isBefore(b) ? a : b);
             }
         }
-        var resultado = viagens.stream().map(viagem -> Boolean.TRUE.equals(viagem.horarioSaidaCalculado())
+        var resultado = viagens.stream().map(viagem -> Boolean.TRUE.equals(viagem.horarioSaidaCalculado()) && viagem.horarioSaida() == null
                 ? viagem.comHorarioSaida(saidasCalculadas.get(viagem.idVeiculo())) : viagem).toList();
         return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore()).body(resultado);
     }

@@ -39,7 +39,8 @@ public class AgendamentoCommandConfirmarSaidaHandler {
         }
 
         UUID autorId = command.autorId();
-        if (!comandos.confirmarSaidaVeiculo(command.idVeiculo(), LocalDateTime.now(), autorId)) {
+        var confirmadaEm = command.horario() == null ? LocalDateTime.now() : veiculo.data().atTime(command.horario());
+        if (!comandos.confirmarSaidaVeiculo(command.idVeiculo(), confirmadaEm, autorId)) {
             throw new OperacaoNaoPermitidaException("A saída deste veículo já foi confirmada.");
         }
 

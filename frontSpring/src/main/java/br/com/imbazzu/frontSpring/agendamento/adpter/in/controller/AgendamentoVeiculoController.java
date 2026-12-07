@@ -78,6 +78,7 @@ public class AgendamentoVeiculoController {
             @RequestParam(required = false) LocalTime horarioSaida,
             @RequestParam(defaultValue = "false") boolean paginaCarros,
             RedirectAttributes redirect) {
+        redirect.addFlashAttribute("retornarAoVeiculo", idVeiculo);
         return respostaFlash.executar(
                 redirect,
                 "Veículo atualizado.",
@@ -90,13 +91,18 @@ public class AgendamentoVeiculoController {
     public String confirmarSaida(
             @PathVariable UUID idVeiculo,
             @RequestParam LocalDate data,
+            @RequestParam(required = false) LocalTime horarioReal,
             @RequestParam(defaultValue = "false") boolean paginaCarros,
             RedirectAttributes redirect) {
+        redirect.addFlashAttribute("retornarAoVeiculo", idVeiculo);
         return respostaFlash.executar(
                 redirect,
                 "Saída do veículo confirmada.",
                 AgendamentoRedirect.retorno(paginaCarros, data),
-                () -> agendamentoApi.confirmarSaida(idVeiculo));
+                () -> {
+                    if (horarioReal == null) agendamentoApi.confirmarSaida(idVeiculo);
+                    else agendamentoApi.confirmarSaida(idVeiculo, horarioReal);
+                });
     }
 
     @PostMapping("/veiculos/{idVeiculo}/desfazer-confirmacao-saida")
@@ -105,6 +111,7 @@ public class AgendamentoVeiculoController {
             @RequestParam LocalDate data,
             @RequestParam(defaultValue = "false") boolean paginaCarros,
             RedirectAttributes redirect) {
+        redirect.addFlashAttribute("retornarAoVeiculo", idVeiculo);
         return respostaFlash.executar(
                 redirect,
                 "Confirmação de saída desfeita.",

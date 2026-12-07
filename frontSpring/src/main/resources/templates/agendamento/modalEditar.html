@@ -310,6 +310,7 @@
                   th:id="'removerVeiculoForm-' + ${passageiro.id()}"
                   th:action="@{/agendamentos/{id}/remover-veiculo(id=${passageiro.id()})}">
                 <input type="hidden" name="data" th:value="${data}">
+                <input type="hidden" name="retornarAoVeiculo" value="">
                 <input th:if="${paginaCarros}" type="hidden" name="paginaCarros" value="true">
             </form>
         </div>

@@ -22,12 +22,15 @@
                 <th:block th:replace="~{agendamento/fragmentos/passageiros-cancelados :: passageirosCancelados}"></th:block>
                 <th:block th:replace="~{agendamento/carros/fragmentos/modais-exclusao :: modaisExclusao}"></th:block>
                 <th:block th:replace="~{agendamento/carros/fragmentos/carros-atribuidos :: carrosAtribuidos}"></th:block>
+                <span th:if="${retornarAoVeiculo != null}" id="abrirPassageirosAposEdicao"
+                      th:attr="data-modal-id='gerenciarCarroModal-' + ${retornarAoVeiculo}" hidden></span>
                 <th:block th:replace="~{agendamento/carros/fragmentos/modais-insercao :: modaisInsercao}"></th:block>
                 <th:block th:each="veiculo : ${veiculosCarro}" th:if="${veiculoParaInsercao != null and veiculo.id() == veiculoParaInsercao}">
                     <span th:if="${veiculo.finalidadeAbertura().name() == 'AJUSTE'}" id="abrirInsercaoAposCriacao"
                           th:attr="data-modal-id='atribuirPassageiroCarroModal-' + ${veiculo.id()}" hidden></span>
                     <span th:unless="${veiculo.finalidadeAbertura().name() == 'AJUSTE'}" id="abrirAgendamentoCarroAposCriacao"
-                          th:attr="data-url=@{/agendamentos/carros/veiculos/{id}/modal-agendamento(id=${veiculo.id()},data=${data})}" hidden></span>
+                          th:attr="hx-get=@{/agendamentos/carros/veiculos/{id}/modal-agendamento(id=${veiculo.id()},data=${data})}"
+                          hx-trigger="load" hx-target="#modal-agendamento-carro" hx-swap="innerHTML" hidden></span>
                 </th:block>
                 <div id="modal-agendamento-carro"></div>
                 <div id="modal-motorista-carro"></div>
@@ -66,6 +69,8 @@
     </main>
 </div>
 
-<script th:src="@{/js/agendamento-edicao.js(v=2)}" defer></script>
+<script th:src="@{/js/agendamento-filtros.js(v=1)}" defer></script>
+<script th:src="@{/js/agendamento-selecao-viagem.js(v=2)}" defer></script>
+<script th:src="@{/js/agendamento-edicao.js(v=6)}" defer></script>
 </body>
 </html>

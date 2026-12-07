@@ -18,7 +18,10 @@ O repositório contém dois módulos Java/Spring Boot:
 - **Mais de uma viagem no dia:** ao agendar novamente um passageiro que já possui agendamento ativo na data, confirme o aviso para criar outro registro, por exemplo, para uma busca de alta. O agendamento anterior é preservado. A migração V33 permite esses registros no banco; faça backup antes de atualizar.
 - **Comprovante individual:** após agendar, use **Imprimir comprovante** para abrir o PDF; ele também pode ser gerado pelos detalhes do passageiro. O documento mostra o veículo e sua saída apenas quando já definidos e reflete os dados atuais do agendamento.
 - **Cadastro de pessoas:** a lupa no campo de especificação abre o catálogo de opções ativas, com filtro e paginação; a busca digitada continua disponível.
-- **Motoristas:** cadastro e edição de categorias e motoristas, com telefone único e uma categoria por motorista. Motoristas e categorias podem ser arquivados ou reativados; a exclusão definitiva é bloqueada enquanto houver vínculos. Veículos abertos podem receber um motorista ativo; a seleção permite combinar filtros de nome e categoria, e o mesmo motorista pode ser vinculado a vários veículos no dia.
+- **Motoristas:** cadastro e edição de categorias e motoristas, com telefone único e uma categoria por motorista. Motoristas e categorias podem ser arquivados ou reativados; a exclusão definitiva é bloqueada enquanto houver vínculos. Veículos abertos podem receber um motorista ativo e horário de chegada da viagem; a seleção permite combinar filtros de nome e categoria, e o mesmo motorista pode ser vinculado a vários veículos no dia.
+- **Frota e multas:** cadastro opcional de veículos próprios ou terceirizados, com tipo do catálogo, placa e Renavam, além do histórico de qual veículo esteve associado a cada motorista a partir de uma data. Veículos podem ser arquivados e reativados; a exclusão definitiva é bloqueada quando há histórico ou multas. O cadastro manual de multas usa veículos e cidades cadastrados, permite indicar o infrator ou consultar sugestões entre os motoristas que viajaram no veículo naquele dia, controlar o pagamento, arquivar ou excluir registros e imprimir um PDF com os dados da multa e as viagens do condutor no dia, incluindo saída e chegada. A migração V38 cria as tabelas iniciais e a V39 adiciona os novos campos de frota, viagem e multa.
+- **Vínculos e tipificações:** na frota, vincule ou desvincule motoristas sem informar datas; o histórico registra início e fim e permite excluir vínculos sem viagens do mesmo motorista e veículo no período. O dia do encerramento é incluído no histórico; como os vínculos usam datas, um novo vínculo para o mesmo motorista pode ser iniciado no dia seguinte. A migração V40 cria um catálogo de tipificações inicialmente vazio: cadastre manualmente o código e a descrição antes de registrar novas multas. A multa guarda número do auto, código, descrição, pontos e, opcionalmente, boleto bancário ou de arrecadação (código de barras de 44 dígitos ou linha digitável de 47 ou 48 dígitos, com dígitos verificadores válidos). O PDF inclui o código numérico e as barras; confira os dados com o documento original antes de pagar.
+- **Edição e chegada:** multas ativas podem ser editadas sem alterar sua situação de pagamento. No gerenciamento da viagem é possível salvar ou limpar a chegada do veículo mesmo sem motorista selecionado.
 - **Passageiros do dia:** a ordem padrão segue o cadastro, independentemente do veículo atribuído; filtros por texto, cidade, status, tipo de veículo e busca na residência; ordenação por nome, cidade, chegada, saída ou tipo de veículo. A migração V34 fixa uma ordem para registros antigos, cuja ordem original não foi armazenada. O botão de PDF exporta os resultados visíveis na ordem escolhida. O PDF fica disponível para visualização e download na mesma sessão por até uma hora; são mantidos os 10 relatórios mais recentes.
 - **Tabelas paginadas:** navegação numerada com acesso à primeira e à última página, preservando os filtros de busca, inclusive em motoristas, usuários e relatórios.
 - **Investigações nos relatórios:** consulta individual de pessoas por nome ou CPF, incluindo arquivadas, com filtros de período, cidade, destino e atribuição de veículo. A análise de motoristas apresenta totais e cidades distintas por motorista, contando cada veículo uma vez por cidade, com passageiros, destinos e horários previstos; filtros de cidade e destino selecionam veículos que têm ao menos um passageiro correspondente.
@@ -26,7 +29,13 @@ O repositório contém dois módulos Java/Spring Boot:
 
 Os formulários de motoristas, categorias e usuários são abertos em modais. Na página de carros, a abertura também usa um modal, ao lado da separação automática, e em seguida oferece a inserção de passageiro, sem solicitar identificação. Informe na abertura se o carro tem quatro ou seis assentos de passageiros com cinto, sem contar o motorista. A separação automática usa no máximo quatro lugares; a inserção manual respeita a capacidade informada, contando passageiros e acompanhantes. Acima de quatro, o cartão recebe destaque.
 
-Nos cartões de veículos, o menu de três pontos reúne motorista, PDF, confirmação de saída e exclusão; a inserção de passageiros continua disponível no cartão. O código exibido no cartão e na inserção identifica o mesmo veículo mesmo quando sua posição muda pela ordenação do horário de saída.
+Use **Gerenciar viagem** nos cartões de carros e veículos maiores para inserir, editar ou retirar passageiros, ajustar a previsão, registrar a saída real e selecionar motorista e veículo. Os cartões de carros mostram os passageiros e seus detalhes; as ações de PDF e exclusão ficam no modal da viagem. No modal do carro, busque o motorista pelo nome ou use a lupa para filtrar e paginar; ao selecioná-lo na busca, o veículo sugerido é preenchido, podendo ser alterado antes de salvar. Nos carros de ajuste, a sugestão de saída é calculada a partir dos passageiros; uma previsão manual prevalece, e limpar o campo retorna ao cálculo automático sem alterar as regras de compatibilidade. A saída real informada usa a data da agenda. O código exibido identifica a viagem mesmo quando sua posição muda pela ordenação.
+
+Na agenda, o histórico do passageiro, os dados da viagem e o catálogo de motoristas são carregados por fragmentos HTML via HTMX. Se um carregamento falhar, feche e reabra o modal ou tente novamente no histórico.
+
+No gerenciamento da viagem, um resumo mostra os horários, motorista e veículo; use **Editar** para abrir os controles sem ocultar a lista de passageiros na tela principal. No editor do carro, a chegada pode ser alterada ou limpa sem modificar motorista e veículo. As lupas abrem catálogos separados de motoristas e veículos; a busca de veículos aceita placa ou identificação. Cada catálogo permite remover sua seleção sem alterar a outra; confirme em **Salvar motorista e veículo**. Passageiros com busca na residência recebem destaque amarelo.
+
+O vínculo de motorista e veículo continua opcional, e é possível identificar o veículo da viagem mesmo sem motorista. Na seleção da viagem, sugere-se primeiro um veículo ativo do tipo correto com vínculo vigente; na falta dele, usa-se o último veículo identificado em viagem anterior. Para viagens no mesmo dia, a sugestão pelo histórico considera apenas horários de saída manualmente definidos e anteriores ao horário definido da viagem atual. A migração V41 registra o veículo físico da viagem sem preencher viagens antigas; por isso, sugestões de infrator usam apenas viagens com veículo identificado. O PDF da multa distingue saída prevista, saída real e chegada.
 
 Ao cadastrar um novo passageiro pelo botão **Inserir** de um veículo comum, a lista **Encaixe** é selecionada e não pode ser alterada. Passageiros já pendentes mantêm sua lista original; carros abertos para emergência ou alta mantêm a lista da abertura. A migração V32 aproveita uma lista Encaixe ativa existente e suas regras ou cria uma lista com regras iniciais para os tipos e prioridades existentes. Revise e ajuste essas regras em Listas; usuários com acesso restrito precisam ter a lista liberada. Faça backup do banco antes de atualizar.
 
@@ -38,9 +47,17 @@ O site pode ser instalado como aplicativo (PWA) em navegadores compatíveis usan
 
 Na agenda, a saída confirmada destaca o veículo e pode ser desmarcada quando necessário. Desmarcar remove a confirmação e seu registro de horário e usuário; não apaga o veículo nem os passageiros.
 
+Os cartões da agenda mostram ocupação, vagas disponíveis e os três horários da viagem. A cor indica a situação: branco antes da saída, verde após a saída e azul quando há chegada registrada.
+
+Na agenda, o formulário de cadastro de destino e a reabertura do agendamento para carros especiais são carregados por HTMX. Para cadastrar um destino, primeiro selecione a cidade.
+
 As operações disponíveis dependem das regras de negócio e das validações implementadas no backend.
 
 Os relatórios mostram agendamentos e atribuições atuais, não comprovam viagens realizadas. Reatribuições ou exclusões não ficam registradas como histórico de auditoria; nomes, categorias e demais cadastros associados refletem seus valores atuais. Os totais de passageiros não incluem acompanhantes.
+
+O painel geral e as análises por lista, cidade/destino e agendamento atualizam tabelas e dados dos gráficos por fragmentos HTML via HTMX. No painel, cada seção carrega independentemente; falhas são indicadas e podem ser tentadas novamente pelo filtro. Os gráficos continuam sendo desenhados no navegador.
+
+No PDF de passageiros, os filtros são carregados e atualizados por HTMX; ao trocar a cidade, somente seus destinos são oferecidos. Se o carregamento falhar, atualize as opções antes de gerar o PDF.
 
 Alterações de prioridade não atualizam automaticamente agendamentos existentes. Na edição é possível ajustar acompanhantes e busca na residência; para ativar a busca, ela precisa estar habilitada no cadastro da pessoa. A edição dos dados do passageiro mantém a regra e a tolerância originais quando o tipo de veículo não muda, mesmo se as regras atuais da lista não aprovarem os novos dados. Continuam valendo as verificações de capacidade e compatibilidade com o veículo. Os antigos valores cadastrados diretamente na pessoa permanecem disponíveis nos detalhes para consulta, mas não determinam novos agendamentos.
 
@@ -177,6 +194,8 @@ O endereço base é `http://localhost:8080/api`. Os principais grupos de recurso
 | Listas e regras | `/lista` |
 | Agendamentos | `/` (`/agendamentos` continua disponível) |
 | Motoristas | `/motoristas` |
+| Frota | `/frota` |
+| Multas | `/multas` |
 
 Exemplos de operações:
 

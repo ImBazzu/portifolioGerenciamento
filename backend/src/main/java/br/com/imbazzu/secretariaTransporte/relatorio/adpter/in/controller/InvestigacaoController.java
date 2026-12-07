@@ -107,7 +107,7 @@ public class InvestigacaoController {
                 Pagina.de(motoristas, m -> new Motorista(m.getId(), m.getNome(), m.getCategoria(), m.getVeiculos(), m.getPassageiros(), m.getCidades())),
                 Pagina.de(veiculos, v -> {
                     var ocupantes = passageiros.getOrDefault(v.getId(), List.of());
-                    var saida = v.getSaidaCalculada()
+                    var saida = v.getSaidaCalculada() && v.getSaida() == null
                             ? ocupantes.stream().map(p -> CompatibilidadeVeiculoAgendamento.horarioSaidaNecessario(
                                     p.getChegada(), Duration.ofSeconds(p.getSegundos(), p.getNanos())))
                                     .min(LocalTime::compareTo).orElse(null)

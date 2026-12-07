@@ -2,6 +2,7 @@ package br.com.imbazzu.secretariaTransporte.motorista;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -23,7 +24,7 @@ import br.com.imbazzu.secretariaTransporte.veiculo.adpter.out.repositorio.Veicul
 public class MotoristaService {
     public record Categoria(UUID id, String nome) {}
     public record Motorista(UUID id, String nome, String telefone, UUID categoriaId, String categoriaNome) {}
-    public record Atribuicao(UUID veiculoId, UUID motoristaId, String nome) {}
+    public record Atribuicao(UUID veiculoId, UUID motoristaId, String nome, LocalTime horarioChegada) {}
     private final MotoristaRepository motoristas;
     private final CategoriaMotoristaRepository categorias;
     private final VeiculoAgendaRepository veiculos;
@@ -125,39 +126,69 @@ public class MotoristaService {
 
     @Transactional(readOnly = true)
     public List<Atribuicao> atribuicoes(LocalDate data) {
-        var atribuidos = veiculos.findByDataOrderById(data).stream()
-                .filter(v -> v.getIdMotorista() != null).toList();
-        var nomes = motoristas.findAllById(atribuidos.stream().map(v -> v.getIdMotorista()).toList())
+        var atribuicoes = veiculos.findByDataOrderById(data);
+        var atribuidos = atribuicoes.stream().filter(v -> v.getIdMotorista() != null).toList();
+        var nomes = motoristas.findAllById(atribuidos.stream().map(v -> v.getIdMotorista()).distinct().toList())
                 .stream().collect(Collectors.toMap(MotoristaJpa::getId, Function.identity()));
         return atribuidos.stream()
                 .map(v -> {
                     var m = nomes.get(v.getIdMotorista());
-                    if (m == null) throw new EntidadeNaoEncontradoException("Motorista atribuído não encontrado.");
-                    return new Atribuicao(v.getId(), m.getId(), m.getNome());
+                    if (m == null) {
+                        throw new EntidadeNaoEncontradoException("Motorista atribuído não encontrado.");
+                    }
+                    return new Atribuicao(v.getId(), m.getId(), m.getNome(), v.getHorarioChegada());
                 }).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Atribuicao atribuicao(UUID veiculoId, LocalDate data) {
+        if (data == null) throw new RegraDeNegocioException("Informe a data da viagem.");
+        var veiculo = veiculos.findById(veiculoId)
+                .filter(item -> data.equals(item.getData()))
+                .orElseThrow(() -> new EntidadeNaoEncontradoException("Veículo não encontrado nesta data."));
+        if (veiculo.getIdMotorista() == null) {
+            return new Atribuicao(veiculoId, null, null, veiculo.getHorarioChegada());
+        }
+        var motorista = motoristas.findById(veiculo.getIdMotorista())
+                .orElseThrow(() -> new EntidadeNaoEncontradoException("Motorista atribuído não encontrado."));
+        return new Atribuicao(veiculoId, motorista.getId(), motorista.getNome(), veiculo.getHorarioChegada());
     }
 
     @Transactional
     public void atribuir(UUID veiculoId, UUID motoristaId, UUID usuarioId) {
+        atribuir(veiculoId, motoristaId, null, usuarioId);
+    }
+
+    @Transactional
+    public void atribuir(UUID veiculoId, UUID motoristaId, LocalTime horarioChegada, UUID usuarioId) {
         var veiculo = veiculos.findById(veiculoId)
                 .orElseThrow(() -> new EntidadeNaoEncontradoException("Veículo não encontrado."));
         if (motoristaId != null) {
             var motorista = motoristas.bloquear(motoristaId)
                     .orElseThrow(() -> new EntidadeNaoEncontradoException("Motorista não encontrado."));
-            if (motorista.getDataArquivado() != null) throw new RegraDeNegocioException("O motorista está arquivado.");
+            if (motorista.getDataArquivado() != null) {
+                throw new RegraDeNegocioException("O motorista está arquivado.");
+            }
         }
 
         UUID motoristaAnterior = veiculo.getIdMotorista();
-        if (java.util.Objects.equals(motoristaAnterior, motoristaId)) {
+        LocalTime chegadaAnterior = veiculo.getHorarioChegada();
+        if (java.util.Objects.equals(motoristaAnterior, motoristaId)
+                && java.util.Objects.equals(chegadaAnterior, horarioChegada)) {
             return;
         }
-        if (veiculos.atribuirMotorista(veiculoId, motoristaId) == 0) {
+        if (veiculos.atribuirMotorista(veiculoId, motoristaId, horarioChegada) == 0) {
             throw new EntidadeNaoEncontradoException("Veículo não encontrado.");
+        }
+        if (java.util.Objects.equals(motoristaAnterior, motoristaId)) {
+            auditoria.registrar(usuarioId, "VIAGEM", veiculoId,
+                    "Horário de chegada da viagem atualizado", "horarioChegada", motoristaId);
+            return;
         }
         String acao = motoristaId == null
                 ? "Motorista removido da viagem"
                 : motoristaAnterior == null ? "Motorista selecionado para a viagem" : "Motorista da viagem alterado";
-        auditoria.registrar(usuarioId, "VIAGEM", veiculoId, acao, "motorista",
+        auditoria.registrar(usuarioId, "VIAGEM", veiculoId, acao, "motorista, horarioChegada",
                 motoristaId != null ? motoristaId : motoristaAnterior);
     }
 
@@ -172,7 +203,7 @@ public class MotoristaService {
     public void excluirMotorista(UUID id) {
         var motorista = motoristas.bloquear(id)
                 .orElseThrow(() -> new EntidadeNaoEncontradoException("Motorista não encontrado."));
-        if (veiculos.existsByIdMotorista(id)) {
+        if (veiculos.existsByIdMotorista(id) || motoristas.possuiHistoricoFrota(id)) {
             throw new RegraDeNegocioException("Motorista vinculado a veículos não pode ser excluído; arquive-o.");
         }
         try {
@@ -180,6 +211,9 @@ public class MotoristaService {
             motoristas.flush();
         } catch (DataIntegrityViolationException e) {
             if (causadaPor(e, "fk_veiculo_motorista")) {
+                throw new RegraDeNegocioException("Motorista vinculado a veículos não pode ser excluído; arquive-o.");
+            }
+            if (causadaPor(e, "fk_motorista_veiculo_motorista")) {
                 throw new RegraDeNegocioException("Motorista vinculado a veículos não pode ser excluído; arquive-o.");
             }
             throw e;

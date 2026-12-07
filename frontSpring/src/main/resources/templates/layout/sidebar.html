@@ -55,6 +55,14 @@
            th:classappend="${pagina == 'motoristas' ? 'active' : ''}">
             <i class="bi bi-person-badge"></i><span class="sidebar-label">Motoristas</span>
         </a>
+        <a th:if="${podeGerenciarOperacao}" th:href="@{/frota}" class="nav-link text-white" title="Frota" aria-label="Frota"
+           th:classappend="${pagina == 'frota' ? 'active' : ''}">
+            <i class="bi bi-truck"></i><span class="sidebar-label">Frota</span>
+        </a>
+        <a th:if="${podeGerenciarOperacao}" th:href="@{/multas}" class="nav-link text-white" title="Multas" aria-label="Multas"
+           th:classappend="${pagina == 'multas' ? 'active' : ''}">
+            <i class="bi bi-receipt"></i><span class="sidebar-label">Multas</span>
+        </a>
         <a th:href="@{/especificacoes}" class="nav-link text-white" title="Especificações" aria-label="Especificações"
            th:classappend="${pagina == 'especificacoes' ? 'active' : ''}">
             <i class="bi bi-card-checklist"></i><span class="sidebar-label">Especificações</span>

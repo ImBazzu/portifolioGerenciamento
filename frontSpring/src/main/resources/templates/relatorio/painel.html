@@ -8,7 +8,7 @@
     <aside th:replace="~{layout/sidebar :: sidebar}"></aside>
 
     <main th:replace="~{layout/principal :: principal(~{::conteudo})}">
-        <div th:fragment="conteudo" class="app-page relatorios relatorio-analise" th:attr="data-api-relatorios=@{/api/relatorios}">
+        <div th:fragment="conteudo" class="app-page relatorios relatorio-analise">
             <link rel="stylesheet" th:href="@{/css/relatorios.css}">
             <div class="container-custom">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -26,11 +26,16 @@
                 <th:block th:replace="~{relatorio/fragmentos/agendamentos :: agendamentos}"></th:block>
                 <th:block th:replace="~{relatorio/fragmentos/pessoas :: pessoas}"></th:block>
                 <th:block th:replace="~{relatorio/fragmentos/veiculos :: veiculos}"></th:block>
+                <div th:each="tipo : ${ {'agendamentos', 'pessoas', 'veiculos', 'operacional'} }"
+                     class="js-painel-fonte" hidden
+                     th:attr="hx-get=@{/relatorios/painel/{tipo}(tipo=${tipo})},data-tipo=${tipo}"
+                     hx-trigger="load, submit from:#filtroForm, reset from:#filtroForm delay:10ms"
+                     hx-include="#filtroForm" hx-target="this" hx-swap="innerHTML" hx-sync="this:replace"></div>
             </div>
 
             <script src="https://cdn.jsdelivr.net/npm/apexcharts@latest/dist/apexcharts.min.js" defer></script>
             <script th:src="@{/js/paginacao-tabelas.js(v=1)}" defer></script>
-            <script th:src="@{/js/relatorios.js(v=4)}" defer></script>
+            <script th:src="@{/js/relatorios.js(v=5)}" defer></script>
         </div>
     </main>
 </div>

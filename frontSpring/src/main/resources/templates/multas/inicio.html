@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/head :: head('Multas')}"></head>
+<body class="bg-light">
+<div class="d-flex min-vh-100">
+    <aside th:replace="~{layout/sidebar :: sidebar}"></aside>
+    <main th:replace="~{layout/principal :: principal(~{::conteudo})}">
+        <div th:fragment="conteudo" class="app-page">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+                <div>
+                    <h1 class="h3 mb-1">Multas</h1>
+                    <p class="text-muted mb-0">Controle de infrações, identificação do condutor e pagamentos.</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <button th:unless="${arquivadas}" class="btn btn-outline-primary" type="button"
+                            data-bs-toggle="modal" data-bs-target="#tipificacoesModal">Tipificações</button>
+                    <a class="btn btn-outline-secondary" th:href="@{/multas(arquivadas=${!arquivadas})}"
+                       th:text="${arquivadas ? 'Ver multas ativas' : 'Ver arquivadas'}"></a>
+                    <button th:unless="${arquivadas}" class="btn btn-primary" type="button"
+                            data-bs-toggle="modal" data-bs-target="#novaMultaModal">
+                        <i class="bi bi-plus-lg me-1"></i>Cadastrar multa
+                    </button>
+                </div>
+            </div>
+            <div th:if="${sucesso != null}" class="alert alert-success" th:text="${sucesso}"></div>
+            <div th:if="${erro != null}" class="alert alert-danger" th:text="${erro}"></div>
+
+            <section th:unless="${arquivadas}" class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <i class="bi bi-person-check fs-5 text-primary"></i>
+                        <h2 class="h5 mb-0">Sugestão de condutores</h2>
+                    </div>
+                    <p class="text-muted">Consulte quem viajou no veículo na data da infração. A seleção do infrator continua manual.</p>
+                    <form method="get" th:action="@{/multas/sugestoes}" class="row g-3 align-items-end">
+                        <div class="col-md-6">
+                            <label for="veiculoSugestao" class="form-label">Veículo cadastrado</label>
+                            <select id="veiculoSugestao" name="veiculoId" class="form-select" required>
+                                <option value="">Selecione um veículo</option>
+                                <option th:each="v : ${veiculos}" th:value="${v.id()}"
+                                        th:text="${v.placa() + ' · ' + (v.tipoVeiculoNome() == null ? 'Tipo não informado' : v.tipoVeiculoNome())}"
+                                        th:selected="${v.id() == veiculoSelecionado}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="dataSugestao" class="form-label">Data da infração</label>
+                            <input id="dataSugestao" type="date" name="data" class="form-control" required th:value="${dataSugestao}">
+                        </div>
+                        <div class="col-md-3">
+                            <button class="btn btn-outline-primary w-100" type="submit">
+                                <i class="bi bi-search me-1"></i>Buscar condutores
+                            </button>
+                        </div>
+                    </form>
+                    <div th:if="${veiculoSelecionado != null}" class="alert alert-info mt-3 mb-0">
+                        <strong>Condutores que viajaram no veículo neste dia:</strong>
+                        <span th:if="${#lists.isEmpty(sugestoes)}">Nenhum condutor foi encontrado para sugerir.</span>
+                        <div th:unless="${#lists.isEmpty(sugestoes)}" class="d-flex flex-wrap gap-2 mt-2">
+                            <span th:each="s : ${sugestoes}" class="badge rounded-pill text-bg-light border text-dark"
+                                  th:text="${s.nome()}"></span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h2 class="h5 mb-0" th:text="${arquivadas ? 'Multas arquivadas' : 'Multas registradas'}"></h2>
+                        <span class="badge rounded-pill text-bg-light border" th:text="${#lists.size(multas) + ' registros'}"></span>
+                    </div>
+                    <div th:if="${#lists.isEmpty(multas)}" class="text-muted text-center py-5">
+                        <i class="bi bi-receipt fs-2 d-block mb-2"></i>Nenhuma multa encontrada.
+                    </div>
+                    <div class="table-responsive" th:unless="${#lists.isEmpty(multas)}">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                            <tr><th>Infração</th><th>Veículo</th><th>Cidade</th><th>Infrator</th><th>Valor</th><th>Situação</th><th class="text-end">Ações</th></tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="m : ${multas}">
+                                <td>
+                                    <div class="fw-semibold" th:text="${m.tipo()}"></div>
+                                    <small class="text-muted">
+                                        <span th:text="${#temporals.format(m.data(), 'dd/MM/yyyy')}"></span>
+                                        · <span th:text="${#temporals.format(m.hora(), 'HH:mm')}"></span>
+                                    </small>
+                                </td>
+                                <td><span class="fw-semibold" th:text="${m.placa()}"></span><br><small class="text-muted" th:text="${m.renavam()}"></small></td>
+                                <td th:text="${m.municipio()}"></td>
+                                <td th:text="${m.motoristaNome() == null ? 'Não identificado' : m.motoristaNome()}"></td>
+                                <td th:text="${'R$ ' + #numbers.formatDecimal(m.valor(), 1, 'POINT', 2, 'COMMA')}"></td>
+                                <td>
+                                    <span class="badge" th:classappend="${m.status() == 'PAGA' ? 'text-bg-success' : 'text-bg-warning'}"
+                                          th:text="${m.status() == 'PAGA' ? 'Paga' : 'Pendente'}"></span>
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <a class="btn btn-sm btn-outline-primary" th:href="@{/multas/{id}/pdf(id=${m.id()})}"
+                                       target="_blank" rel="noopener" title="Imprimir relatório">
+                                        <i class="bi bi-file-earmark-pdf"></i>
+                                    </a>
+                                    <div th:unless="${arquivadas}" class="d-inline-flex gap-1">
+                                        <button class="btn btn-sm btn-outline-primary" type="button" title="Editar multa"
+                                                data-bs-toggle="modal" data-bs-target="#novaMultaModal"
+                                                th:attr="data-edit-url=@{/multas/{id}/editar(id=${m.id()})},data-veiculo=${m.veiculoId()},data-motorista=${m.motoristaId()},data-motorista-nome=${m.motoristaNome()},data-cidade=${m.cidadeId()},data-municipio=${m.municipio()},data-placa=${m.placa()},data-renavam=${m.renavam()},data-data=${m.data()},data-hora=${m.hora()},data-codigo=${m.codigoInfracao()},data-auto=${m.numeroAuto()},data-pontos=${m.pontos()},data-valor=${m.valor()},data-boleto=${m.codigoBoleto()}">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        <form method="post" th:action="@{/multas/{id}/status(id=${m.id()})}">
+                                            <input type="hidden" name="status" th:value="${m.status() == 'PAGA' ? 'PENDENTE' : 'PAGA'}">
+                                            <button class="btn btn-sm btn-outline-success" type="submit"
+                                                    th:title="${m.status() == 'PAGA' ? 'Marcar como pendente' : 'Marcar como paga'}">
+                                                <i th:class="${m.status() == 'PAGA' ? 'bi bi-arrow-counterclockwise' : 'bi bi-check2'}"></i>
+                                            </button>
+                                        </form>
+                                        <form method="post" th:action="@{/multas/{id}/situacao/arquivar(id=${m.id()})}"
+                                              onsubmit="return confirm('Arquivar esta multa?')">
+                                            <button class="btn btn-sm btn-outline-secondary" type="submit" title="Arquivar">
+                                                <i class="bi bi-archive"></i>
+                                            </button>
+                                        </form>
+                                        <form method="post" th:action="@{/multas/{id}/situacao/excluir(id=${m.id()})}"
+                                              onsubmit="return confirm('Excluir definitivamente esta multa?')">
+                                            <button class="btn btn-sm btn-outline-danger" type="submit" title="Excluir">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                    <div th:if="${arquivadas}" class="d-inline-flex gap-1">
+                                        <form method="post" th:action="@{/multas/{id}/situacao/reativar(id=${m.id()})}">
+                                            <input type="hidden" name="arquivadas" value="true">
+                                            <button class="btn btn-sm btn-outline-success" type="submit" title="Reativar">
+                                                <i class="bi bi-arrow-counterclockwise"></i>
+                                            </button>
+                                        </form>
+                                        <form method="post" th:action="@{/multas/{id}/situacao/excluir(id=${m.id()})}"
+                                              onsubmit="return confirm('Excluir definitivamente esta multa?')">
+                                            <input type="hidden" name="arquivadas" value="true">
+                                            <button class="btn btn-sm btn-outline-danger" type="submit" title="Excluir">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <div th:unless="${arquivadas}" class="modal fade" id="novaMultaModal" tabindex="-1"
+                 th:attr="data-auto-open=${veiculoSelecionado != null}">
+                <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                    <form method="post" th:action="@{/multas}" th:attr="data-create-url=@{/multas}" class="modal-content">
+                        <div class="modal-header">
+                            <h2 id="tituloMulta" class="modal-title fs-5">Cadastrar multa</h2>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                        </div>
+                        <div class="modal-body">
+                            <p class="text-muted">Informe os dados da infração. O infrator pode ser escolhido manualmente ou deixado sem identificação.</p>
+                            <fieldset class="border rounded p-3 mb-3">
+                              <legend class="float-none w-auto px-2 fs-6 fw-semibold">Veículo</legend>
+                              <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="veiculoId" class="form-label">Veículo cadastrado (opcional)</label>
+                                    <select id="veiculoId" name="veiculoId" class="form-select">
+                                        <option value="">Não cadastrado / informar manualmente</option>
+                                        <option th:each="v : ${veiculos}" th:value="${v.id()}"
+                                                th:text="${v.placa() + ' · ' + (v.tipoVeiculoNome() == null ? 'Tipo não informado' : v.tipoVeiculoNome())}"
+                                                th:attr="data-placa=${v.placa()},data-renavam=${v.renavam()}"
+                                                th:selected="${v.id() == veiculoSelecionado}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="placa" class="form-label">Placa</label>
+                                    <input id="placa" name="placa" class="form-control" maxlength="8" placeholder="ABC1234" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="renavam" class="form-label">Renavam</label>
+                                    <input id="renavam" name="renavam" class="form-control" inputmode="numeric" maxlength="11" required>
+                                </div>
+                              </div>
+                            </fieldset>
+                            <fieldset class="border rounded p-3 mb-3">
+                              <legend class="float-none w-auto px-2 fs-6 fw-semibold">Local e data</legend>
+                              <div class="row g-3">
+                                <div class="col-md-3">
+                                    <label for="data" class="form-label">Data</label>
+                                    <input id="data" type="date" name="data" class="form-control" th:value="${dataSugestao}" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="hora" class="form-label">Horário</label>
+                                    <input id="hora" type="time" name="hora" class="form-control" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="cidadeId" class="form-label">Cidade da infração</label>
+                                    <select id="cidadeId" name="cidadeId" class="form-select" required>
+                                        <option value="">Selecione uma cidade cadastrada</option>
+                                        <option th:each="cidade : ${cidades}" th:value="${cidade.id()}"
+                                                th:text="${cidade.nome() + ' - ' + cidade.estado()}"></option>
+                                    </select>
+                                </div>
+                              </div>
+                            </fieldset>
+                            <fieldset class="border rounded p-3 mb-3">
+                              <legend class="float-none w-auto px-2 fs-6 fw-semibold">Motorista</legend>
+                              <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="motoristaId" class="form-label">Infrator (opcional)</label>
+                                    <select id="motoristaId" name="motoristaId" class="form-select">
+                                        <option value="">Não identificado</option>
+                                        <option th:each="m : ${motoristas}" th:value="${m.id()}"
+                                                th:text="${m.nome() + (#lists.contains(sugestaoIds, m.id()) ? ' · sugestão do dia' : '')}"></option>
+                                    </select>
+                                </div>
+                              </div>
+                            </fieldset>
+                            <fieldset class="border rounded p-3 mb-3">
+                              <legend class="float-none w-auto px-2 fs-6 fw-semibold">Infração e pagamento</legend>
+                              <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="numeroAuto" class="form-label">Número do auto de infração</label>
+                                    <input id="numeroAuto" name="numeroAuto" class="form-control" maxlength="50" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="codigoInfracao" class="form-label">Código da tipificação</label>
+                                    <input id="codigoInfracao" name="codigoInfracao" class="form-control" list="codigosInfracao"
+                                           placeholder="745-5/0" maxlength="20" required>
+                                    <datalist id="codigosInfracao">
+                                        <option th:each="tipificacao : ${tipificacoes}" th:value="${tipificacao.codigo()}"
+                                                th:attr="data-descricao=${tipificacao.descricao()}" th:label="${tipificacao.descricao()}"></option>
+                                    </datalist>
+                                    <div id="descricaoInfracao" class="form-text" aria-live="polite">Informe um código cadastrado em Tipificações.</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="pontos" class="form-label">Pontos</label>
+                                    <input id="pontos" name="pontos" type="number" min="0" max="99" step="1" class="form-control" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="valor" class="form-label">Valor (R$)</label>
+                                    <input id="valor" name="valor" type="number" min="0.01" step="0.01" class="form-control" required>
+                                </div>
+                                <div class="col-12">
+                                    <label for="codigoBoleto" class="form-label">Código de barras ou linha digitável do boleto (opcional)</label>
+                                    <input id="codigoBoleto" name="codigoBoleto" class="form-control" inputmode="numeric" maxlength="64">
+                                    <div class="form-text">São aceitos códigos de 44 dígitos ou linhas digitáveis de 47 ou 48 dígitos.</div>
+                                </div>
+                              </div>
+                            </fieldset>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                            <button class="btn btn-primary" type="submit">Salvar multa</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <div th:unless="${arquivadas}" class="modal fade" id="tipificacoesModal" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                    <div class="modal-content">
+                        <div class="modal-header"><h2 class="modal-title fs-5">Tipificações de infração</h2>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button></div>
+                        <div class="modal-body">
+                            <p class="text-muted">Cadastre o código e a descrição. Salvar um código existente atualiza sua descrição para novos registros.</p>
+                            <form method="post" th:action="@{/multas/tipificacoes}" class="row g-3">
+                                <div class="col-md-3"><label for="novoCodigo" class="form-label">Código</label>
+                                    <input id="novoCodigo" name="codigo" class="form-control" placeholder="745-5/0" pattern="[0-9]{3}-[0-9]/[0-9]" required></div>
+                                <div class="col-md-9"><label for="novaDescricao" class="form-label">Descrição</label>
+                                    <input id="novaDescricao" name="descricao" class="form-control" maxlength="200" required></div>
+                                <div class="col-12"><button class="btn btn-primary">Salvar tipificação</button></div>
+                            </form>
+                            <hr>
+                            <ul class="list-group">
+                                <li th:each="tip : ${tipificacoes}" class="list-group-item">
+                                    <strong th:text="${tip.codigo()}"></strong> — <span th:text="${tip.descricao()}"></span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+<script th:src="@{/js/multas.js}" defer></script>
+</body>
+</html>

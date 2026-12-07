@@ -52,12 +52,15 @@ class SegurancaWebTest {
     void recursosDeInstalacaoSaoPublicosMesmoSemSessao() throws Exception {
         when(sessao.access()).thenReturn(null);
         for (String caminho : List.of("/manifest.webmanifest", "/service-worker.js",
-                "/icons/icon-192.png", "/icons/icon-512.png", "/js/pwa.js")) {
+                "/icons/icon-192.png", "/icons/icon-512.png", "/js/pwa.js",
+                "/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js",
+                "/webjars/bootstrap/5.3.3/css/bootstrap.min.css")) {
             mvc.perform(get(caminho)).andExpect(status().isOk());
         }
         mvc.perform(get("/login")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("/manifest.webmanifest")))
                 .andExpect(content().string(containsString("/js/pwa.js")))
+                .andExpect(content().string(containsString("/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js")))
                 .andExpect(content().string(containsString("/icons/icon-192.png")));
         mvc.perform(get("/agendamentos")).andExpect(redirectedUrl("/login"));
         mvc.perform(get("/")).andExpect(redirectedUrl("/login"));
@@ -69,6 +72,13 @@ class SegurancaWebTest {
         mvc.perform(get("/localidade/{id}/destinos/abrirFormulario", id)
                         .param("contextoAgendamento", "true").header("HX-Request", "true"))
                 .andExpect(status().isOk());
+        mvc.perform(get("/localidade/destinos/formulario-agendamento")
+                        .param("idCidade", id.toString()).header("HX-Request", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("value=\"" + id + "\"")))
+                .andExpect(content().string(containsString("contextoAgendamento=true")));
+        mvc.perform(get("/localidade/destinos/formulario-agendamento").header("HX-Request", "true"))
+                .andExpect(status().isBadRequest());
         mvc.perform(get("/localidade/limpar-modal").header("HX-Request", "true"))
                 .andExpect(status().isOk());
         mvc.perform(post("/localidade/destinos").with(csrf()).header("HX-Request", "true")
@@ -86,6 +96,22 @@ class SegurancaWebTest {
         mvc.perform(get("/localidade")).andExpect(status().isForbidden());
         mvc.perform(patch("/localidade/destinos/arquivar/{id}", id).with(csrf()))
                 .andExpect(status().isForbidden());
+        when(sessao.access()).thenReturn(null);
+        mvc.perform(get("/localidade/destinos/formulario-agendamento")
+                        .param("idCidade", id.toString()).header("HX-Request", "true"))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                        .string("HX-Redirect", "/login"));
+    }
+
+    @Test
+    void cadastrarVeiculoNaViagemExigeGestao() throws Exception {
+        when(usuarios.proprio()).thenReturn(new UsuarioApi.Usuario(id, "Motorista", "MOTORISTA"));
+        mvc.perform(post("/motoristas/selecionar/{id}/cadastrar-veiculo", id).with(csrf()))
+                .andExpect(status().isForbidden());
+        when(usuarios.proprio()).thenReturn(new UsuarioApi.Usuario(id, "Gestor", "GESTAO"));
+        mvc.perform(post("/motoristas/selecionar/{id}/cadastrar-veiculo", id).with(csrf()))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

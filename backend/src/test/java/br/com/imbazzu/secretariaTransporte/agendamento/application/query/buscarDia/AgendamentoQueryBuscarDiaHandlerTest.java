@@ -20,6 +20,7 @@ import br.com.imbazzu.secretariaTransporte.agendamento.core.model.AgendamentoCan
 import br.com.imbazzu.secretariaTransporte.agendamento.core.domain.Agendamento;
 import br.com.imbazzu.secretariaTransporte.agendamento.core.porta.out.AgendamentoQueryPorta;
 import br.com.imbazzu.secretariaTransporte.veiculo.core.domain.VeiculoAberto;
+import br.com.imbazzu.secretariaTransporte.veiculo.core.domain.FinalidadeAberturaVeiculo;
 
 @ExtendWith(MockitoExtension.class)
 class AgendamentoQueryBuscarDiaHandlerTest {
@@ -68,5 +69,38 @@ class AgendamentoQueryBuscarDiaHandlerTest {
         assertEquals(passageiro.getId(), veiculos.get(0).passageiros().get(0).id());
         assertEquals(primeiro.id(), veiculos.get(1).id());
         assertEquals(List.of(), veiculos.get(1).passageiros());
+    }
+
+    @Test
+    void preservaSugestaoCalculadaQuandoHaSaidaManual() {
+        var data = LocalDate.of(2026, 12, 1);
+        var tipo = UUID.randomUUID();
+        var veiculo = new VeiculoAberto(UUID.randomUUID(), data, tipo, "Carro", 4,
+                null, LocalTime.of(6, 0), true);
+        var passageiro = Agendamento.criar(data, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
+                tipo, UUID.randomUUID(), Duration.ofHours(1), Duration.ZERO, LocalTime.of(9, 0), false, 0);
+        passageiro.atribuirVeiculo(veiculo.id());
+        when(consultas.diaAberto(data)).thenReturn(true);
+        when(consultas.listarVeiculos(data)).thenReturn(List.of(veiculo));
+        when(consultas.listarAgendamentos(data)).thenReturn(List.of(passageiro));
+
+        var resultado = handler.handler(new AgendamentoQueryBuscarDia(data)).veiculos().getFirst();
+        assertEquals(LocalTime.of(6, 0), resultado.horarioSaida());
+        assertEquals(LocalTime.of(6, 0), resultado.horarioSaidaManual());
+        assertEquals(LocalTime.of(8, 0), resultado.horarioSaidaSugerido());
+    }
+
+    @Test
+    void incluiChegadaMesmoSemMotoristaNaAgenda() {
+        var data = LocalDate.of(2026, 12, 1);
+        var veiculo = new VeiculoAberto(UUID.randomUUID(), data, UUID.randomUUID(), "Carro", 4,
+                null, LocalTime.of(6, 0), true, null, FinalidadeAberturaVeiculo.AJUSTE, null,
+                LocalTime.of(12, 15));
+        when(consultas.diaAberto(data)).thenReturn(true);
+        when(consultas.listarVeiculos(data)).thenReturn(List.of(veiculo));
+        when(consultas.listarAgendamentos(data)).thenReturn(List.of());
+
+        assertEquals(LocalTime.of(12, 15),
+                handler.handler(new AgendamentoQueryBuscarDia(data)).veiculos().getFirst().horarioChegada());
     }
 }

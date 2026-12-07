@@ -12,6 +12,7 @@ import br.com.imbazzu.secretariaTransporte.localidades.adapters.out.repositorio.
 import br.com.imbazzu.secretariaTransporte.localidades.core.domain.CidadeEstadoEnum;
 
 import java.util.Optional;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -19,6 +20,7 @@ import java.util.UUID;
  */
 public interface CidadeRepository extends JpaRepository<CidadeJpa, UUID> {
 
+    List<CidadeJpa> findAllByDataArquivadoIsNullOrderByNomeAsc();
    
     @Query("""
             SELECT 

@@ -134,11 +134,15 @@ public class VeiculoController {
     @Transactional
     public ResponseEntity<Void> confirmarSaida(
             @PathVariable UUID id,
+            @RequestBody(required = false) SaidaRequest request,
             @AuthenticationPrincipal UUID autorId) {
-        confirmarSaidaHandler.handler(new AgendamentoCommandConfirmarSaida(id, autorId));
+        confirmarSaidaHandler.handler(new AgendamentoCommandConfirmarSaida(id, autorId,
+                request == null ? null : request.horario()));
         auditoria.registrar(autorId, "VIAGEM", id, "Saída da viagem confirmada", "confirmação de saída");
         return ResponseEntity.noContent().build();
     }
+
+    public record SaidaRequest(java.time.LocalTime horario) {}
 
     @DeleteMapping("/veiculos/{id}/confirmar-saida")
     @Transactional
@@ -227,7 +231,10 @@ public class VeiculoController {
                 veiculo.finalidadeAbertura(),
                 veiculo.idListaAbertura(),
                 passageiros.stream().mapToInt(Agendamento::quantidadePessoas).sum(),
-                passageiros.stream().map(this::toResponse).toList());
+                passageiros.stream().map(this::toResponse).toList(),
+                veiculo.horarioSaida(),
+                CompatibilidadeVeiculoAgendamento.horarioSaidaSugerido(veiculo, passageiros),
+                veiculo.horarioChegada());
     }
 
     private AgendamentoResponseDto toResponse(Agendamento agendamento) {

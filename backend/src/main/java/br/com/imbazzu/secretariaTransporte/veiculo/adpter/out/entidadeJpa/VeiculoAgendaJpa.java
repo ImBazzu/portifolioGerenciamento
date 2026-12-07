@@ -47,11 +47,17 @@ public class VeiculoAgendaJpa {
     @Column(name = "hora_saida")
     private LocalTime horarioSaida;
 
+    @Column(name = "hora_chegada")
+    private LocalTime horarioChegada;
+
     @Column(name = "hora_saida_calculada", nullable = false)
     private boolean horarioSaidaCalculado;
 
     @Column(name = "motorista_id")
     private UUID idMotorista;
+
+    @Column(name = "veiculo_frota_id")
+    private UUID idVeiculoFrota;
 
     @Column(name = "saida_confirmada_em")
     private LocalDateTime saidaConfirmadaEm;

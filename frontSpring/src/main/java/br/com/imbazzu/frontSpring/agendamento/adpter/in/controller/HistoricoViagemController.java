@@ -22,6 +22,12 @@ public class HistoricoViagemController {
     }
 
     @HxRequest
+    @GetMapping("/historico-viagens")
+    public String historicoNoAgendamento(@RequestParam UUID idPessoa, Model model) {
+        return historico(idPessoa, 0, true, model);
+    }
+
+    @HxRequest
     @GetMapping("/{id}/historico-viagens")
     public String historico(@PathVariable UUID id, 
                            @RequestParam(defaultValue = "0") int pagina,

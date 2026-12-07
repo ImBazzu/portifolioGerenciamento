@@ -1,0 +1,44 @@
+<fieldset xmlns:th="http://www.thymeleaf.org" th:fragment="filtros" id="filtrosPdfPassageiros"
+          th:attr="hx-get=@{/relatorios/passageiros/opcoes/formulario}"
+          hx-trigger="click from:#carregarFiltrosPdf" hx-include="#filtrosPdfPassageiros"
+          hx-target="this" hx-swap="outerHTML" hx-sync="#formPdfPassageiros:replace"
+          hx-indicator="#statusPdfPassageiros">
+    <div class="filter-row">
+        <div class="filter-group">
+            <label for="pdfListas">Listas</label>
+            <select id="pdfListas" name="listas" multiple size="4">
+                <option th:each="item : ${opcoes.listas()}" th:value="${item.id()}"
+                        th:text="${item.nome()}" th:selected="${listasSelecionadas.contains(item.id())}"></option>
+            </select>
+            <small>Sem seleção, inclui todas. Use Ctrl para selecionar várias.</small>
+        </div>
+        <div class="filter-group">
+            <label for="pdfCidade">Cidade de destino</label>
+            <select id="pdfCidade" name="cidade"
+                    th:attr="hx-get=@{/relatorios/passageiros/opcoes/formulario}"
+                    hx-trigger="change" hx-include="#filtrosPdfPassageiros"
+                    hx-target="#filtrosPdfPassageiros" hx-swap="outerHTML"
+                    hx-sync="#formPdfPassageiros:replace" hx-indicator="#statusPdfPassageiros">
+                <option value="">Todas</option>
+                <option th:each="item : ${opcoes.cidades()}" th:value="${item.id()}"
+                        th:text="${item.nome()}" th:selected="${item.id() == cidadeSelecionada}"></option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label for="pdfDestino">Destino</label>
+            <select id="pdfDestino" name="destino"><option value="">Todos</option>
+                <option th:each="item : ${opcoes.destinos()}"
+                        th:if="${cidadeSelecionada == null or item.idCidade() == cidadeSelecionada}"
+                        th:value="${item.id()}" th:text="${item.nome()}"
+                        th:selected="${item.id() == destinoSelecionado}"></option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label for="pdfTipoVeiculo">Tipo de veículo</label>
+            <select id="pdfTipoVeiculo" name="tipoVeiculo"><option value="">Todos</option>
+                <option th:each="item : ${opcoes.tiposVeiculo()}" th:value="${item.id()}"
+                        th:text="${item.nome()}" th:selected="${item.id() == tipoVeiculoSelecionado}"></option>
+            </select>
+        </div>
+    </div>
+</fieldset>

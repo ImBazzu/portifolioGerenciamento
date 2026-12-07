@@ -19,5 +19,8 @@ public record VeiculoAgenda(
         FinalidadeAberturaVeiculo finalidadeAbertura,
         UUID idListaAbertura,
         int assentosOcupados,
-        List<AgendamentoAgenda> passageiros) {
+        List<AgendamentoAgenda> passageiros,
+        LocalTime horarioSaidaManual,
+        LocalTime horarioSaidaSugerido,
+        LocalTime horarioChegada) {
 }

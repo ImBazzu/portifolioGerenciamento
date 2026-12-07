@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/head :: head('Frota')}"></head>
+<body class="bg-light">
+<div class="d-flex min-vh-100">
+    <aside th:replace="~{layout/sidebar :: sidebar}"></aside>
+    <main th:replace="~{layout/principal :: principal(~{::conteudo})}">
+        <div th:fragment="conteudo" class="app-page">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+                <div>
+                    <h1 class="h3 mb-1">Frota</h1>
+                    <p class="text-muted mb-0">Veículos, motoristas vinculados e períodos de vigência.</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <a class="btn btn-outline-secondary" th:href="@{/frota(arquivados=${!arquivados})}"
+                       th:text="${arquivados ? 'Ver veículos ativos' : 'Ver arquivados'}"></a>
+                    <button th:unless="${arquivados}" class="btn btn-primary" type="button"
+                            data-bs-toggle="modal" data-bs-target="#novoVeiculoModal">
+                        <i class="bi bi-plus-lg me-1"></i>Cadastrar veículo
+                    </button>
+                </div>
+            </div>
+            <div th:if="${sucesso != null}" class="alert alert-success" th:text="${sucesso}"></div>
+            <div th:if="${erro != null}" class="alert alert-danger" th:text="${erro}"></div>
+
+            <div th:if="${#lists.isEmpty(veiculos)}" class="card border-0 shadow-sm">
+                <div class="card-body text-center py-5">
+                    <i class="bi bi-truck fs-1 text-secondary"></i>
+                    <h2 class="h5 mt-3" th:text="${arquivados ? 'Nenhum veículo arquivado' : 'Sua frota ainda está vazia'}"></h2>
+                    <p class="text-muted mb-0" th:unless="${arquivados}">Cadastre veículos para organizar os motoristas e facilitar a identificação de multas.</p>
+                </div>
+            </div>
+
+            <div class="row g-3" th:unless="${#lists.isEmpty(veiculos)}">
+                <div class="col-12 col-xl-6" th:each="v : ${veiculos}">
+                    <article class="card h-100 border-0 shadow-sm">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between gap-3">
+                                <div>
+                                    <div class="d-flex align-items-center gap-2 mb-2">
+                                        <span class="badge text-bg-primary" th:text="${v.placa()}"></span>
+                                        <span class="badge" th:classappend="${v.daFrota() ? 'text-bg-success' : 'text-bg-secondary'}"
+                                              th:text="${v.daFrota() ? 'Frota própria' : 'Terceirizado'}"></span>
+                                    </div>
+                                    <h2 class="h5 mb-1" th:text="${v.identificacao() == null ? 'Veículo' : v.identificacao()}"></h2>
+                                    <div class="small text-muted">
+                                        Tipo: <span th:text="${v.tipoVeiculoNome() == null ? 'Não informado' : v.tipoVeiculoNome()}"></span>
+                                        <span class="mx-1">·</span>Renavam: <span th:text="${v.renavam()}"></span>
+                                    </div>
+                                </div>
+                                <button class="btn btn-outline-primary btn-sm align-self-start"
+                                        type="button" data-bs-toggle="modal"
+                                        th:attr="data-bs-target='#veiculoModal-' + ${v.id()}">
+                                    <i class="bi bi-gear me-1"></i><span th:text="${arquivados ? 'Consultar' : 'Gerenciar'}"></span>
+                                </button>
+                                <div th:if="${arquivados}" class="d-flex gap-2">
+                                    <form method="post" th:action="@{/frota/veiculos/{id}/situacao/reativar(id=${v.id()})}">
+                                        <input type="hidden" name="arquivados" value="true">
+                                        <button class="btn btn-outline-success btn-sm">Reativar</button>
+                                    </form>
+                                    <form method="post" th:action="@{/frota/veiculos/{id}/situacao/excluir(id=${v.id()})}"
+                                          onsubmit="return confirm('Excluir definitivamente este veículo?')">
+                                        <input type="hidden" name="arquivados" value="true">
+                                        <button class="btn btn-outline-danger btn-sm" aria-label="Excluir veículo"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                </div>
+                            </div>
+                            <hr>
+                            <h3 class="small fw-semibold text-uppercase text-muted">Motoristas vinculados</h3>
+                            <ul class="list-unstyled small mb-2">
+                                <li th:each="vinculo : ${v.motoristas()}"
+                                    th:if="${!vinculo.inicioVigencia().isAfter(dataAtual) and (vinculo.fimVigencia() == null or vinculo.fimVigencia().isAfter(dataAtual))}"
+                                    class="d-flex justify-content-between align-items-center gap-2 py-1">
+                                    <span class="fw-medium" th:text="${vinculo.motoristaNome()}"></span>
+                                </li>
+                            </ul>
+                        </div>
+                    </article>
+
+                    <div class="modal fade" th:id="${'veiculoModal-' + v.id()}" tabindex="-1"
+                         aria-hidden="true">
+                        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h2 class="modal-title fs-5">Gerenciar veículo · <span th:text="${v.placa()}"></span></h2>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <form th:unless="${arquivados}" method="post" th:action="@{/frota/veiculos}" class="row g-3">
+                                        <input type="hidden" name="id" th:value="${v.id()}">
+                                        <div class="col-md-4">
+                                            <label class="form-label">Placa</label>
+                                            <input name="placa" class="form-control" maxlength="8" th:value="${v.placa()}" required>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label class="form-label">Renavam</label>
+                                            <input name="renavam" class="form-control" inputmode="numeric" maxlength="11" th:value="${v.renavam()}" required>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label class="form-label">Tipo</label>
+                                            <select name="tipoVeiculoId" class="form-select" required>
+                                                <option value="">Selecione</option>
+                                                <option th:each="tipo : ${tiposVeiculo}" th:value="${tipo.id()}" th:text="${tipo.nome()}"
+                                                        th:selected="${tipo.id() == v.tipoVeiculoId()}"></option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-8">
+                                            <label class="form-label">Identificação/modelo (opcional)</label>
+                                            <input name="identificacao" class="form-control" maxlength="100" th:value="${v.identificacao()}">
+                                        </div>
+                                        <div class="col-md-4 d-flex align-items-end">
+                                            <div class="form-check mb-2">
+                                                <input class="form-check-input" type="checkbox" name="daFrota" value="true"
+                                                       th:checked="${v.daFrota()}" th:id="${'proprio-' + v.id()}">
+                                                <label class="form-check-label" th:for="${'proprio-' + v.id()}">Veículo da minha frota</label>
+                                            </div>
+                                        </div>
+                                        <div class="col-12 text-end">
+                                            <button class="btn btn-primary" type="submit">Salvar veículo</button>
+                                        </div>
+                                    </form>
+                                    <hr>
+                                    <h3 class="h6">Motoristas vinculados</h3>
+                                    <ul class="list-unstyled mb-3">
+                                        <li th:each="vinculo : ${v.motoristas()}"
+                                            th:if="${!vinculo.inicioVigencia().isAfter(dataAtual) and (vinculo.fimVigencia() == null or vinculo.fimVigencia().isAfter(dataAtual))}"
+                                            class="d-flex justify-content-between align-items-center gap-2 py-1">
+                                            <span th:text="${vinculo.motoristaNome()}"></span>
+                                            <form th:unless="${arquivados}" method="post" th:action="@{/frota/vinculos/encerrar}">
+                                                <input type="hidden" name="veiculoId" th:value="${v.id()}">
+                                                <input type="hidden" name="motoristaId" th:value="${vinculo.motoristaId()}">
+                                                <input type="hidden" name="inicioVigencia" th:value="${vinculo.inicioVigencia()}">
+                                                <button class="btn btn-sm btn-outline-danger" type="submit">Desvincular</button>
+                                            </form>
+                                        </li>
+                                    </ul>
+                                    <form th:unless="${arquivados}" method="post" th:action="@{/frota/vinculos}" class="d-flex gap-2 mb-3">
+                                        <input type="hidden" name="veiculoId" th:value="${v.id()}">
+                                        <select class="form-select" name="motoristaId" aria-label="Motorista" required>
+                                            <option value="">Selecione o motorista</option>
+                                            <option th:each="m : ${motoristas}" th:value="${m.id()}" th:text="${m.nome()}"></option>
+                                        </select>
+                                        <button class="btn btn-outline-primary" type="submit">Vincular</button>
+                                    </form>
+                                    <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="modal"
+                                            th:attr="data-bs-target='#historicoModal-' + ${v.id()}">
+                                        <i class="bi bi-clock-history me-1"></i>Histórico de vínculos
+                                    </button>
+                                </div>
+                                <div class="modal-footer justify-content-between">
+                                    <div th:unless="${arquivados}" class="d-flex gap-2">
+                                        <form method="post" th:action="@{/frota/veiculos/{id}/situacao/arquivar(id=${v.id()})}"
+                                              onsubmit="return confirm('Arquivar este veículo? O histórico será preservado.')">
+                                            <button class="btn btn-outline-danger">Arquivar veículo</button>
+                                        </form>
+                                        <form method="post" th:action="@{/frota/veiculos/{id}/situacao/excluir(id=${v.id()})}"
+                                              onsubmit="return confirm('Excluir definitivamente este veículo? A operação só será possível sem histórico ou multas.')">
+                                            <button class="btn btn-danger">Excluir veículo</button>
+                                        </form>
+                                    </div>
+                                    <button class="btn btn-secondary" type="button" data-bs-dismiss="modal">Fechar</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal fade" th:id="${'historicoModal-' + v.id()}" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-scrollable">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h2 class="modal-title fs-5">Histórico de motoristas · <span th:text="${v.placa()}"></span></h2>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <p th:if="${#lists.isEmpty(v.motoristas())}" class="text-muted mb-0">Nenhum vínculo registrado.</p>
+                                    <div th:unless="${#lists.isEmpty(v.motoristas())}" class="list-group">
+                                        <div th:each="vinculo : ${v.motoristas()}" class="list-group-item d-flex justify-content-between align-items-center gap-2">
+                                            <div>
+                                                <strong th:text="${vinculo.motoristaNome()}"></strong>
+                                                <div class="small text-muted">
+                                                    <span th:text="${#temporals.format(vinculo.inicioVigencia(), 'dd/MM/yyyy')}"></span>
+                                                    –
+                                                    <span th:text="${vinculo.fimVigencia() == null ? 'Atual' : #temporals.format(vinculo.fimVigencia(), 'dd/MM/yyyy')}"></span>
+                                                    <span th:if="${vinculo.fimVigencia() != null and !vinculo.fimVigencia().isAfter(dataAtual)}" class="badge text-bg-secondary">Encerrado</span>
+                                                </div>
+                                            </div>
+                                            <form method="post" th:action="@{/frota/vinculos/excluir}"
+                                                  onsubmit="return confirm('Excluir definitivamente este vínculo? Só é possível se não houver viagens no período.')">
+                                                <input type="hidden" name="veiculoId" th:value="${v.id()}">
+                                                <input type="hidden" name="motoristaId" th:value="${vinculo.motoristaId()}">
+                                                <input type="hidden" name="inicioVigencia" th:value="${vinculo.inicioVigencia()}">
+                                                <input type="hidden" name="arquivados" th:value="${arquivados}">
+                                                <button class="btn btn-sm btn-outline-danger" type="submit">Excluir</button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                    <p class="form-text mt-2">Só é possível excluir vínculos sem viagens no período.</p>
+                                </div>
+                                <div class="modal-footer">
+                                    <button class="btn btn-secondary" type="button" data-bs-dismiss="modal">Fechar</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div th:unless="${arquivados}" class="modal fade" id="novoVeiculoModal" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-lg">
+                    <form method="post" th:action="@{/frota/veiculos}" class="modal-content">
+                        <div class="modal-header">
+                            <h2 class="modal-title fs-5">Cadastrar veículo</h2>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                        </div>
+                        <div class="modal-body">
+                            <p class="text-muted">O cadastro é opcional para as viagens. Também é possível cadastrar veículos terceirizados.</p>
+                            <div class="row g-3">
+                                <div class="col-md-4"><label class="form-label">Placa</label><input name="placa" class="form-control" maxlength="8" required></div>
+                                <div class="col-md-4"><label class="form-label">Renavam</label><input name="renavam" class="form-control" inputmode="numeric" maxlength="11" required></div>
+                                <div class="col-md-4">
+                                    <label class="form-label">Tipo</label>
+                                    <select name="tipoVeiculoId" class="form-select" required>
+                                        <option value="">Selecione</option>
+                                        <option th:each="tipo : ${tiposVeiculo}" th:value="${tipo.id()}" th:text="${tipo.nome()}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-md-8"><label class="form-label">Identificação/modelo (opcional)</label><input name="identificacao" class="form-control" maxlength="100"></div>
+                                <div class="col-md-4 d-flex align-items-end">
+                                    <div class="form-check mb-2">
+                                        <input id="daFrota" name="daFrota" type="checkbox" class="form-check-input" value="true" checked>
+                                        <label for="daFrota" class="form-check-label">Veículo da minha frota</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                            <button class="btn btn-primary" type="submit">Cadastrar veículo</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+</body>
+</html>

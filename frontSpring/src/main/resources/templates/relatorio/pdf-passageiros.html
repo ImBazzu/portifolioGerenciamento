@@ -19,8 +19,7 @@
                 <div class="alert alert-info" role="note">O PDF inclui agendamentos sem veículo atribuído e não confirma que a viagem ocorreu. Os filtros incluem cadastros arquivados.</div>
                 <section id="pdf-passageiros" class="filter-panel" aria-labelledby="tituloPdfPassageiros">
                     <h2 id="tituloPdfPassageiros" class="filter-title">Gerar PDF por período</h2>
-                    <form id="formPdfPassageiros" th:action="@{/relatorios/passageiros/pdf}" method="get" target="_blank"
-                          th:attr="data-opcoes-url=@{/relatorios/passageiros/opcoes}">
+                    <form id="formPdfPassageiros" th:action="@{/relatorios/passageiros/pdf}" method="get" target="_blank">
                         <div class="filter-row">
                             <div class="filter-group">
                                 <label for="pdfInicio">Data de início</label>
@@ -32,10 +31,13 @@
                             </div>
                         </div>
                         <button class="btn btn-outline-primary mb-3" type="button" id="carregarFiltrosPdf">Atualizar opções dos filtros</button>
-                        <p id="statusPdfPassageiros" class="text-muted small" role="status">Carregando opções dos filtros...</p>
+                        <p id="statusPdfPassageiros" class="text-muted small htmx-indicator" role="status">Carregando opções dos filtros...</p>
                         <p id="erroPdfPassageiros" class="text-danger" role="alert" hidden></p>
                         <noscript><p class="text-danger">Ative o JavaScript para carregar as opções dos filtros.</p></noscript>
-                        <fieldset id="filtrosPdfPassageiros">
+                        <fieldset id="filtrosPdfPassageiros" th:attr="hx-get=@{/relatorios/passageiros/opcoes/formulario}"
+                                  hx-trigger="load, click from:#carregarFiltrosPdf" hx-include="#filtrosPdfPassageiros"
+                                  hx-target="this" hx-swap="outerHTML" hx-sync="#formPdfPassageiros:replace"
+                                  hx-indicator="#statusPdfPassageiros">
                             <div class="filter-row">
                                 <div class="filter-group">
                                     <label for="pdfListas">Listas</label>
@@ -55,8 +57,8 @@
                                     <select id="pdfTipoVeiculo" name="tipoVeiculo"><option value="">Todos</option></select>
                                 </div>
                             </div>
-                            <button class="btn-filtrar" type="submit">Gerar PDF</button>
                         </fieldset>
+                        <button class="btn-filtrar" type="submit" disabled>Gerar PDF</button>
                     </form>
                 </section>
             </div>

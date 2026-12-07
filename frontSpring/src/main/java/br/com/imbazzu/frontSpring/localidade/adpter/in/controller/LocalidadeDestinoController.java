@@ -78,6 +78,12 @@ public class LocalidadeDestinoController {
     }
 
     @HxRequest
+    @GetMapping("/destinos/formulario-agendamento")
+    public String formNovoAgendamento(@RequestParam UUID idCidade, Model model) {
+        return formNovo(idCidade, true, model);
+    }
+
+    @HxRequest
     @GetMapping("/destinos/abrirFormulario/{id}")
     public String formEditar(
             @PathVariable UUID id,

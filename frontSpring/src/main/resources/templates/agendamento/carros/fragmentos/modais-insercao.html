@@ -13,7 +13,6 @@
                                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
                                     </div>
                                     <div class="modal-body">
-                                        <p class="small text-muted" th:text="${'Código do veículo: ' + veiculo.id()}"></p>
                                         <label class="form-label fw-semibold" th:for="'buscaPassageiroInput-' + ${veiculo.id()}">
                                             Filtrar passageiro pendente
                                         </label>

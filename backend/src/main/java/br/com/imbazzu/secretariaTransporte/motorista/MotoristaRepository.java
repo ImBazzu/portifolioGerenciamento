@@ -2,6 +2,7 @@ package br.com.imbazzu.secretariaTransporte.motorista;
 
 import java.util.UUID;
 import java.util.Optional;
+import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -13,6 +14,10 @@ import org.springframework.data.repository.query.Param;
 public interface MotoristaRepository extends JpaRepository<MotoristaJpa, UUID> {
     boolean existsByTelefoneAndIdNot(String telefone, UUID id);
     boolean existsByCategoriaId(UUID categoriaId);
+    List<MotoristaJpa> findAllByDataArquivadoIsNullOrderByNomeAsc();
+
+    @Query("SELECT CASE WHEN COUNT(v) > 0 THEN true ELSE false END FROM MotoristaVeiculoJpa v WHERE v.motorista.id = :id")
+    boolean possuiHistoricoFrota(@Param("id") UUID id);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT m FROM MotoristaJpa m WHERE m.id = :id")

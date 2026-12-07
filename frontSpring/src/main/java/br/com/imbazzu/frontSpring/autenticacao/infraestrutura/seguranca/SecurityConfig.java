@@ -8,6 +8,7 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.access.expression.WebExpressionAuthorizationManager;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -27,14 +28,20 @@ public class SecurityConfig {
         http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/login", "/error", "/css/**", "/js/**", "/images/**", "/icons/**",
-                                "/manifest.webmanifest", "/service-worker.js").permitAll()
+                                "/manifest.webmanifest", "/service-worker.js",
+                                "/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js",
+                                "/webjars/bootstrap/5.3.3/css/bootstrap.min.css").permitAll()
                         .requestMatchers("/usuarios/listas-agendamento", "/usuarios/listas-agendamento/**")
                                 .hasRole("GESTAO")
                         .requestMatchers(HttpMethod.GET, "/usuarios").hasRole("GESTAO")
                         .requestMatchers("/usuarios/**").hasRole("ADMIN")
+                        .requestMatchers("/motoristas/selecionar/*/cadastrar-veiculo")
+                                .access(new WebExpressionAuthorizationManager("hasRole('GESTAO') and hasRole('MOTORISTA')"))
                         .requestMatchers("/motoristas/**").hasRole("MOTORISTA")
+                        .requestMatchers("/frota/**", "/multas/**").hasRole("GESTAO")
                         .requestMatchers(HttpMethod.PATCH, "/pessoas/*/validar", "/pessoas/*/retirar-validacao").hasRole("GESTAO")
                         .requestMatchers(HttpMethod.GET, "/localidade/*/destinos/abrirFormulario",
+                                "/localidade/destinos/formulario-agendamento",
                                 "/localidade/limpar-modal").hasRole("AGENDAMENTO")
                         .requestMatchers(HttpMethod.POST, "/localidade/destinos").hasRole("AGENDAMENTO")
                         .requestMatchers("/relatorios/**", "/api/relatorios/**", "/prioridades/**",

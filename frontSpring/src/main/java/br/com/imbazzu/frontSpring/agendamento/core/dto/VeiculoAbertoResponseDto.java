@@ -19,7 +19,31 @@ public record VeiculoAbertoResponseDto(
         List<AgendamentoResponseDto> passageiros,
         LocalDateTime saidaConfirmadaEm,
         FinalidadeAberturaVeiculo finalidadeAbertura,
-        UUID idListaAbertura) {
+        UUID idListaAbertura,
+        LocalTime horarioSaidaManual,
+        LocalTime horarioSaidaSugerido,
+        LocalTime horarioChegada) {
+
+    public VeiculoAbertoResponseDto(
+            UUID id, LocalDate data, UUID idTipoVeiculo, String nomeTipoVeiculo,
+            int capacidade, String identificacao, LocalTime horarioSaida,
+            int assentosOcupados, List<AgendamentoResponseDto> passageiros,
+            LocalDateTime saidaConfirmadaEm, FinalidadeAberturaVeiculo finalidadeAbertura, UUID idListaAbertura,
+            LocalTime horarioSaidaManual, LocalTime horarioSaidaSugerido) {
+        this(id, data, idTipoVeiculo, nomeTipoVeiculo, capacidade, identificacao, horarioSaida,
+                assentosOcupados, passageiros, saidaConfirmadaEm, finalidadeAbertura, idListaAbertura,
+                horarioSaidaManual, horarioSaidaSugerido, null);
+    }
+
+    public VeiculoAbertoResponseDto(
+            UUID id, LocalDate data, UUID idTipoVeiculo, String nomeTipoVeiculo,
+            int capacidade, String identificacao, LocalTime horarioSaida,
+            int assentosOcupados, List<AgendamentoResponseDto> passageiros,
+            LocalDateTime saidaConfirmadaEm, FinalidadeAberturaVeiculo finalidadeAbertura, UUID idListaAbertura) {
+        this(id, data, idTipoVeiculo, nomeTipoVeiculo, capacidade, identificacao, horarioSaida,
+                assentosOcupados, passageiros, saidaConfirmadaEm, finalidadeAbertura, idListaAbertura,
+                horarioSaida, null);
+    }
 
     public VeiculoAbertoResponseDto(
             UUID id, LocalDate data, UUID idTipoVeiculo, String nomeTipoVeiculo,

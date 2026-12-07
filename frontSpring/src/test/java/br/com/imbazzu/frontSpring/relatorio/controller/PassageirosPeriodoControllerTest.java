@@ -8,8 +8,12 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 import java.util.function.Supplier;
+import java.util.UUID;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -80,6 +84,21 @@ class PassageirosPeriodoControllerTest {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Saude")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Carro")))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Ana"))));
+        backend.verify();
+    }
+
+    @Test
+    void formularioDeOpcoesRecebeFiltrosParaPreservarSelecoes() throws Exception {
+        respostaOpcoes();
+        mvc.perform(get("/relatorios/passageiros/opcoes/formulario")
+                        .param("listas", LISTA).param("cidade", CIDADE)
+                        .param("destino", DESTINO).param("tipoVeiculo", TIPO))
+                .andExpect(status().isOk())
+                .andExpect(view().name("relatorio/fragmentos/filtros-pdf :: filtros"))
+                .andExpect(model().attribute("listasSelecionadas", List.of(UUID.fromString(LISTA))))
+                .andExpect(model().attribute("cidadeSelecionada", UUID.fromString(CIDADE)))
+                .andExpect(model().attribute("destinoSelecionado", UUID.fromString(DESTINO)))
+                .andExpect(model().attribute("tipoVeiculoSelecionado", UUID.fromString(TIPO)));
         backend.verify();
     }
 
