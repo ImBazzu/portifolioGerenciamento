@@ -71,8 +71,13 @@
                                     <p th:if="${#lists.isEmpty(veiculo.passageiros())}" class="text-muted small mb-0">Nenhum passageiro atribuído.</p>
                                     <div th:each="passageiro : ${veiculo.passageiros()}" class="border-bottom py-2 small"
                                          th:classappend="${passageiro.buscarNaResidencia() ? 'bg-warning-subtle rounded px-2' : ''}"
-                                         th:with="detalhe=${detalhesPassageiros.get(passageiro.id())}">
+                                         th:with="detalhe=${detalhesPassageiros.get(passageiro.id())},
+                                                  mostrarDadosPessoa=${veiculo.capacidade() == 4 or veiculo.capacidade() == 6}">
                                         <strong th:text="${detalhe.nome()}"></strong>
+                                        <div th:if="${mostrarDadosPessoa}"
+                                             th:text="${#strings.isEmpty(detalhe.telefone()) ? 'Telefone não informado' : 'Telefone: ' + detalhe.telefone()}"></div>
+                                        <div th:if="${mostrarDadosPessoa}"
+                                             th:text="${#strings.isEmpty(detalhe.especificacao()) ? 'Especificação não informada' : 'Especificação: ' + detalhe.especificacao()}"></div>
                                         <div th:text="${detalhe.cidade() + ' · ' + detalhe.destino()}"></div>
                                         <div th:text="${'Chegada: ' + #temporals.format(passageiro.horarioChegada(), 'HH:mm') + ' · Acompanhantes: ' + passageiro.acompanhantes()}"></div>
                                         <div th:if="${passageiro.buscarNaResidencia()}" class="text-warning-emphasis fw-semibold">
@@ -110,7 +115,14 @@
                                          th:data-residencia="${passageiro.buscarNaResidencia()}">
                                         <div class="small" style="min-width: 0;">
                                             <strong class="text-dark" th:text="${detalhesPassageiros.get(passageiro.id()).nome()}"></strong>
-                                            <div class="text-muted" th:text="${detalhesPassageiros.get(passageiro.id()).telefone()}"></div>
+                                            <div th:if="${veiculo.capacidade() == 4 or veiculo.capacidade() == 6}"
+                                                 class="text-muted"
+                                                 th:text="${#strings.isEmpty(detalhesPassageiros.get(passageiro.id()).telefone())
+                                                         ? 'Telefone não informado' : 'Telefone: ' + detalhesPassageiros.get(passageiro.id()).telefone()}"></div>
+                                            <div th:if="${veiculo.capacidade() == 4 or veiculo.capacidade() == 6}"
+                                                 class="text-muted"
+                                                 th:text="${#strings.isEmpty(detalhesPassageiros.get(passageiro.id()).especificacao())
+                                                         ? 'Especificação não informada' : 'Especificação: ' + detalhesPassageiros.get(passageiro.id()).especificacao()}"></div>
                                             <div class="text-muted" th:text="${detalhesPassageiros.get(passageiro.id()).cidade() + ' · ' + detalhesPassageiros.get(passageiro.id()).destino()}"></div>
                                             <div th:if="${passageiro.buscarNaResidencia()}" class="endereco-busca small text-warning-emphasis fw-semibold">
                                                 <i class="bi bi-house-door-fill me-1"></i>Local de busca:

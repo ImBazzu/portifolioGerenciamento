@@ -507,7 +507,8 @@ class AgendamentoInsercaoWebTest {
         when(carregador.incluirDestinosHistoricos(any(), any())).thenReturn(opcoes);
         when(carregador.incluirDestinosHistoricosCancelados(any(), any())).thenReturn(opcoes);
         when(detalhes.montar(any(), any())).thenReturn(Map.of(passageiro.id(),
-                new PassageiroDetalheView("Ana", "", "111", "Rua A", "", "Cidade A", "Hospital A", 2, "", false)));
+                new PassageiroDetalheView("Ana", "", "111", "Rua A", "", "Cidade A", "Hospital A", 2,
+                        "Especificação Teste", false)));
         when(motoristas.atribuicoes(data)).thenReturn(List.of());
         doAnswer(invocacao -> {
             Model model = invocacao.getArgument(0);
@@ -520,6 +521,8 @@ class AgendamentoInsercaoWebTest {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
         var cartao = html.substring(0, html.indexOf("</article>"));
         assertTrue(cartao.contains(">Ana</strong>"));
+        assertTrue(cartao.contains("Telefone: 111"));
+        assertTrue(cartao.contains("Especificação: Especificação Teste"));
         assertTrue(cartao.contains("Cidade A · Hospital A"));
         assertTrue(cartao.contains("Chegada: 09:00 · Acompanhantes: 2"));
         assertTrue(cartao.contains("Buscar na residência:"));
@@ -537,6 +540,8 @@ class AgendamentoInsercaoWebTest {
         assertTrue(modal.contains("Resumo da viagem"));
         assertTrue(modal.contains("data-bs-target=\"#editarDadosViagem-" + carroId + "\""));
         assertTrue(modal.contains(">Ana</strong>"));
+        assertTrue(modal.contains("Telefone: 111"));
+        assertTrue(modal.contains("Especificação: Especificação Teste"));
         assertFalse(modal.contains("Alterar previsão"));
         assertTrue(editor.contains("Horário previsto de saída"));
         assertTrue(editor.contains(">06:15</strong>"));
@@ -545,6 +550,39 @@ class AgendamentoInsercaoWebTest {
         assertTrue(editor.contains("bg-primary-subtle"));
         assertTrue(editor.contains("bg-success-subtle"));
         assertTrue(editor.contains("bg-info-subtle"));
+    }
+
+    @Test
+    void cartaoDeSeisLugaresMostraTelefoneEEspecificacaoDoPassageiro() throws Exception {
+        var data = LocalDate.of(2026, 12, 1);
+        var carroId = UUID.randomUUID();
+        var tipo = UUID.randomUUID();
+        var passageiro = new AgendamentoResponseDto(UUID.randomUUID(), data, UUID.randomUUID(), UUID.randomUUID(),
+                UUID.randomUUID(), tipo, UUID.randomUUID(), LocalTime.of(9, 0), null, false, 0, carroId, List.of());
+        var carro = new VeiculoAbertoResponseDto(carroId, data, tipo, "Carro", 6, null,
+                LocalTime.of(6, 15), 1, List.of(passageiro));
+        var opcoes = new OpcoesAgendamento(List.of(), List.of(), List.of(), List.of());
+        when(api.buscarDia(data)).thenReturn(new AgendaDiaResponseDto(data, List.of(carro), List.of()));
+        when(carregador.carregarParaUsuario()).thenReturn(opcoes);
+        when(carregador.incluirDestinosHistoricos(any(), any())).thenReturn(opcoes);
+        when(carregador.incluirDestinosHistoricosCancelados(any(), any())).thenReturn(opcoes);
+        when(detalhes.montar(any(), any())).thenReturn(Map.of(passageiro.id(),
+                new PassageiroDetalheView("Bia", "", "11987654321", "", "", "Cidade", "Hospital", 0,
+                        "Acompanhante", false)));
+        when(motoristas.atribuicoes(data)).thenReturn(List.of());
+        doAnswer(invocacao -> {
+            Model model = invocacao.getArgument(0);
+            model.addAttribute("listas", List.of());
+            model.addAttribute("tiposVeiculo", List.of());
+            return null;
+        }).when(carregador).adicionarAoModel(any(), any());
+
+        var html = mvc.perform(get("/agendamentos/carros/veiculos/{id}/cartao", carroId).param("data", data.toString()))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+
+        assertTrue(html.contains("Telefone: 11987654321"));
+        assertTrue(html.contains("Especificação: Acompanhante"));
     }
 
     @Test
