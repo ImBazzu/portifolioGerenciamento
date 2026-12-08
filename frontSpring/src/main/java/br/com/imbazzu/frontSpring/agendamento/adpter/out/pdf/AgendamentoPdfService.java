@@ -451,6 +451,9 @@ public final class AgendamentoPdfService {
                 PdfPTable tabela = construirTabelaBuscasResidencia(
                         veiculosDaFaixa, List.of(), detalhes, estilos, numerosVeiculos);
                 if (tabela != null) {
+                    if (encontrou) {
+                        documento.newPage();
+                    }
                     Paragraph titulo = new Paragraph("BUSCAR NA RESIDÊNCIA — " + faixa.getRotulo(), estilos.getSecao());
                     titulo.setSpacingAfter(8f);
                     documento.add(titulo);
@@ -461,6 +464,9 @@ public final class AgendamentoPdfService {
             PdfPTable pendentes = construirTabelaBuscasResidencia(
                     List.of(), passageirosSemVeiculo, detalhes, estilos, numerosVeiculos);
             if (pendentes != null) {
+                if (encontrou) {
+                    documento.newPage();
+                }
                 Paragraph titulo = new Paragraph("AGUARDANDO ATRIBUIÇÃO", estilos.getSecao());
                 titulo.setSpacingBefore(10f);
                 titulo.setSpacingAfter(8f);

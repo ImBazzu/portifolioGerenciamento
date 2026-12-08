@@ -95,12 +95,17 @@ class AgendamentoPdfServiceTest {
         var leitorBuscas = new PdfReader(AgendamentoPdfService.gerarBuscasResidencia(DATA,
                 List.of(onibus, madrugada, manha), List.of(pendente, semBusca), detalhes));
         try {
-            String busca = new PdfTextExtractor(leitorBuscas).getTextFromPage(1);
-            for (String esperado : List.of("MARIA", "Rua das Flores", "23:00", "Ônibus 1",
-                    "PEDRO", "Rua Pendente", "AGUARDANDO ATRIBUIÇÃO")) {
-                assertTrue(busca.contains(esperado), busca);
+            assertEquals(2, leitorBuscas.getNumberOfPages());
+            var extrator = new PdfTextExtractor(leitorBuscas);
+            String buscaAntes = extrator.getTextFromPage(1);
+            String buscaPendente = extrator.getTextFromPage(2);
+            for (String esperado : List.of("MARIA", "Rua das Flores", "23:00", "Salvador")) {
+                assertTrue(buscaAntes.contains(esperado), buscaAntes);
             }
-            assertTrue(!busca.contains("Rua Central"), busca);
+            assertTrue(!buscaAntes.contains("Rua Central"), buscaAntes);
+            for (String esperado : List.of("PEDRO", "Rua Pendente", "AGUARDANDO ATRIBUIÇÃO")) {
+                assertTrue(buscaPendente.contains(esperado), buscaPendente);
+            }
         } finally {
             leitorBuscas.close();
         }
@@ -112,6 +117,49 @@ class AgendamentoPdfServiceTest {
         try {
             assertTrue(new PdfTextExtractor(reader).getTextFromPage(1)
                     .contains("Nenhuma busca na residência nesta agenda."));
+        } finally {
+            reader.close();
+        }
+    }
+
+    @Test
+    void buscasResidenciaSeparamPaginasAntesEDepoisDasCincoETrinta() throws Exception {
+        var antes = new AgendamentoResponseDto(UUID.randomUUID(), DATA, UUID.randomUUID(), UUID.randomUUID(),
+                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), LocalTime.of(8, 0),
+                LocalTime.of(5, 0), true, 0, null, List.of());
+        var depois = new AgendamentoResponseDto(UUID.randomUUID(), DATA, UUID.randomUUID(), UUID.randomUUID(),
+                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), LocalTime.of(8, 0),
+                LocalTime.of(5, 0), true, 0, null, List.of());
+        var pendente = new AgendamentoResponseDto(UUID.randomUUID(), DATA, UUID.randomUUID(), UUID.randomUUID(),
+                UUID.randomUUID(), UUID.randomUUID(), null, LocalTime.of(8, 0),
+                LocalTime.of(5, 0), true, 0, null, List.of());
+        var veiculoAntes = veiculo("Carro", "Madrugada", LocalTime.of(5, 29), 4, 1, List.of(antes));
+        var veiculoDepois = veiculo("Carro", "Manhã", LocalTime.of(5, 30), 4, 1, List.of(depois));
+        var detalhes = Map.of(
+                antes.id(), new PassageiroDetalheView("Paciente Antes", "", "", "Rua Antes", "",
+                        "Cidade", "Hospital", 0, "", true),
+                depois.id(), new PassageiroDetalheView("Paciente Depois", "", "", "Rua Depois", "",
+                        "Cidade", "Hospital", 0, "", true),
+                pendente.id(), new PassageiroDetalheView("Paciente Pendente", "", "", "Rua Pendente", "",
+                        "Cidade", "Hospital", 0, "", true));
+
+        var reader = new PdfReader(AgendamentoPdfService.gerarBuscasResidencia(DATA,
+                List.of(veiculoAntes, veiculoDepois), List.of(pendente), detalhes));
+        try {
+            assertEquals(3, reader.getNumberOfPages());
+            var extrator = new PdfTextExtractor(reader);
+            String paginaAntes = extrator.getTextFromPage(1);
+            String paginaDepois = extrator.getTextFromPage(2);
+            String paginaPendente = extrator.getTextFromPage(3);
+
+            assertTrue(paginaAntes.contains("ANTES DAS 05:30"), paginaAntes);
+            assertTrue(paginaAntes.contains("PACIENTE ANTES"), paginaAntes);
+            assertTrue(!paginaAntes.contains("PACIENTE DEPOIS"), paginaAntes);
+            assertTrue(paginaDepois.contains("A PARTIR DAS 05:30"), paginaDepois);
+            assertTrue(paginaDepois.contains("PACIENTE DEPOIS"), paginaDepois);
+            assertTrue(!paginaDepois.contains("PACIENTE ANTES"), paginaDepois);
+            assertTrue(paginaPendente.contains("AGUARDANDO ATRIBUIÇÃO"), paginaPendente);
+            assertTrue(paginaPendente.contains("PACIENTE PENDENTE"), paginaPendente);
         } finally {
             reader.close();
         }
