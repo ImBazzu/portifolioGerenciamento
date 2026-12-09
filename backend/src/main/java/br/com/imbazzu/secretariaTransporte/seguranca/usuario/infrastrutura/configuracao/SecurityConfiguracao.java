@@ -73,6 +73,7 @@ public class SecurityConfiguracao {
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .authorizeHttpRequests(r -> r
                         .requestMatchers(HttpMethod.GET, "/health").permitAll()
+                        .requestMatchers("/webhooks/whatsapp").permitAll()
                         .requestMatchers(HttpMethod.POST, "/auth/login", "/auth/atualizarToken").permitAll()
                         .requestMatchers("/auth/registrar", "/auth/registrarAdm").hasRole("ADMIN")
                         .requestMatchers("/usuarios/eu/listas-agendamento").authenticated()
