@@ -65,7 +65,7 @@
                                     </div>
                                 </div>
                                 <div class="card-body">
-                                    <span class="viagem-situacao" th:text="${veiculo.horarioChegada() != null ? 'Chegada registrada' : (veiculo.saidaConfirmadaEm() != null ? 'Saída registrada' : 'Aguardando saída')}"></span>
+                                    <span class="viagem-situacao" th:text="${veiculo.horarioChegada() != null ? 'Chegada registrada' : (veiculo.saidaConfirmadaEm() != null ? 'Saiu' : 'Não saiu')}"></span>
                                     <th:block th:replace="~{agendamento/fragmentos/indicadores-viagem :: indicadores(${veiculo})}"></th:block>
                                     <h4 class="h6 mt-3">Passageiros</h4>
                                     <p th:if="${#lists.isEmpty(veiculo.passageiros())}" class="text-muted small mb-0">Nenhum passageiro atribuído.</p>

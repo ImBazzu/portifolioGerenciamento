@@ -825,9 +825,9 @@
                 const saiu = cartao.dataset.viagemSaiu === "true";
                 cartao.classList.remove("viagem-prevista", "viagem-saiu", "viagem-chegada");
                 cartao.classList.add(horario ? "viagem-chegada" : (saiu ? "viagem-saiu" : "viagem-prevista"));
-                cartao.querySelector(".js-horario-chegada-cartao").textContent = horario || "Não registrada";
+                cartao.querySelector(".js-horario-chegada-cartao").textContent = horario || "—";
                 cartao.querySelector(".viagem-situacao").textContent = horario
-                    ? "Chegada registrada" : (saiu ? "Saída registrada" : "Aguardando saída");
+                    ? "Chegada registrada" : (saiu ? "Saiu" : "Não saiu");
             }
         }
         if (e.detail?.target?.id === "modal-motorista-carro") {

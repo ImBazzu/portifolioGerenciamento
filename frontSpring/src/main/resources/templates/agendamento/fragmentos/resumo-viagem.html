@@ -14,8 +14,8 @@
         <div class="resumo-viagem-grade">
             <div><span class="resumo-viagem-rotulo">Saída prevista</span>
                 <strong th:text="${veiculo.horarioSaida() == null ? 'A definir' : #temporals.format(veiculo.horarioSaida(), 'HH:mm')}"></strong></div>
-            <div><span class="resumo-viagem-rotulo">Saída real</span>
-                <strong th:text="${veiculo.saidaConfirmadaEm() == null ? 'Não registrada' : #temporals.format(veiculo.saidaConfirmadaEm(), 'HH:mm')}"></strong></div>
+            <div><span class="resumo-viagem-rotulo">Situação</span>
+                <strong th:text="${veiculo.saidaConfirmadaEm() == null ? 'Não saiu' : 'Saiu'}"></strong></div>
             <div th:if="${podeGerenciarMotoristas}" class="js-visao-viagem" role="status"
                  th:attr="hx-get=@{/motoristas/selecionar/{id}/visao-geral(id=${veiculo.id()},data=${data})},
                           hx-trigger=${paginaCarros ? 'show.bs.modal from:closest .modal once, chegada-atualizada from:body' : 'show.bs.modal from:closest .modal once, motorista-atualizado from:body, chegada-atualizada from:body'}"

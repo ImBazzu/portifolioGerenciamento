@@ -349,16 +349,66 @@ html, body {
 }
 
 .viagem-situacao {
-    display: inline-block;
-    color: #334155;
-    font-size: 0.8rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.65rem;
+    border-radius: 999px;
+    background: #fff3cd;
+    color: #664d03;
+    font-size: 0.78rem;
     font-weight: 700;
 }
 
+.viagem-situacao::before {
+    content: "";
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.viagem-saiu .viagem-situacao {
+    background: #d1e7dd;
+    color: #0a3622;
+}
+
+.viagem-chegada .viagem-situacao {
+    background: #cfe2ff;
+    color: #052c65;
+}
+
+.viagem-cartao-interativo {
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.viagem-cartao-interativo:hover,
+.viagem-cartao-interativo:focus-within {
+    transform: translateY(-2px);
+    box-shadow: 0 0.5rem 1rem rgba(15, 23, 42, 0.12) !important;
+}
+
+.viagem-cartao [id^="motorista-resumo-"] {
+    margin-top: 0.6rem;
+    font-size: 0.85rem;
+    color: #334155;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .viagem-cartao-interativo {
+        transition: none;
+    }
+
+    .viagem-cartao-interativo:hover,
+    .viagem-cartao-interativo:focus-within {
+        transform: none;
+    }
+}
+
 .viagem-ocupacao {
-    padding: 0.75rem;
+    padding: 0.4rem 0.6rem;
     border: 1px solid #cbd5e1;
-    border-radius: 0.75rem;
+    border-radius: 0.5rem;
     background: rgba(255, 255, 255, 0.8);
 }
 
@@ -370,16 +420,16 @@ html, body {
 }
 
 .viagem-ocupacao-valor {
-    display: block;
+    display: inline;
     color: #0f172a;
-    font-size: 1.65rem;
+    font-size: 1rem;
     line-height: 1.15;
 }
 
 .viagem-vagas {
-    padding: 0.35rem 0.6rem;
-    border-radius: 0.5rem;
-    font-size: 0.8rem;
+    padding: 0.15rem 0.45rem;
+    border-radius: 0.4rem;
+    font-size: 0.72rem;
     font-weight: 700;
 }
 
@@ -394,36 +444,52 @@ html, body {
 }
 
 .viagem-ocupacao-barra {
-    height: 0.5rem;
-    margin-top: 0.65rem;
+    height: 0.35rem;
+    margin-top: 0.4rem;
     background: #e2e8f0;
 }
 
 .viagem-horarios {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
-    gap: 0.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr));
+    gap: 0.35rem;
+}
+
+.viagem-indicadores {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .viagem-horarios > div {
     min-width: 0;
-    padding: 0.5rem 0.65rem;
+    padding: 0.25rem 0.45rem;
     border: 1px solid #cbd5e1;
-    border-radius: 0.5rem;
+    border-radius: 0.4rem;
     background: rgba(255, 255, 255, 0.75);
+}
+
+.viagem-ocupacao-item .viagem-ocupacao-barra {
+    margin-top: 0.25rem;
+}
+
+.viagem-vagas-texto {
+    display: block;
+    margin-top: 0.15rem;
+    font-size: 0.68rem;
+    font-weight: 700;
+    line-height: 1.1;
 }
 
 .viagem-horarios span {
     display: block;
     color: #475569;
-    font-size: 0.75rem;
+    font-size: 0.7rem;
     font-weight: 600;
 }
 
 .viagem-horarios strong {
     display: block;
     color: #0f172a;
-    font-size: 0.95rem;
+    font-size: 0.82rem;
 }
 
 .app-page-header,

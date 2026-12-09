@@ -1,31 +1,24 @@
 <th:block xmlns:th="http://www.thymeleaf.org" th:fragment="indicadores(veiculo)">
-    <div class="viagem-ocupacao mt-3"
+    <div class="viagem-horarios viagem-indicadores mt-2"
          th:with="livres=${veiculo.capacidade() > veiculo.assentosOcupados() ? veiculo.capacidade() - veiculo.assentosOcupados() : 0}">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <div>
-                <span class="viagem-indicador-rotulo">Ocupação</span>
-                <strong class="viagem-ocupacao-valor"
-                        th:text="${veiculo.assentosOcupados() + ' / ' + veiculo.capacidade()}"></strong>
-                <span class="viagem-indicador-rotulo">lugares ocupados</span>
-            </div>
-            <span class="viagem-vagas" th:classappend="${livres > 0 ? ' viagem-vagas-disponiveis' : ' viagem-vagas-esgotadas'}"
-                  th:text="${livres > 0 ? (livres == 1 ? '1 vaga disponível' : livres + ' vagas disponíveis') : 'Sem vagas'}"></span>
-        </div>
-        <div class="progress viagem-ocupacao-barra" role="progressbar"
-             aria-label="Ocupação do veículo"
-             th:attr="aria-valuenow=${veiculo.assentosOcupados() < veiculo.capacidade() ? veiculo.assentosOcupados() : veiculo.capacidade()},aria-valuemax=${veiculo.capacidade()}"
-             aria-valuemin="0">
-            <div class="progress-bar"
-                 th:classappend="${livres > 0 ? ' bg-success' : ' bg-danger'}"
-                 th:style="'width: ' + ${veiculo.capacidade() <= 0 ? 0 : (livres == 0 ? 100 : veiculo.assentosOcupados() * 100 / veiculo.capacidade())} + '%'"></div>
-        </div>
-    </div>
-    <div class="viagem-horarios mt-3">
         <div><span>Saída prevista</span>
             <strong th:text="${veiculo.horarioSaida() == null ? 'A definir' : #temporals.format(veiculo.horarioSaida(), 'HH:mm')}"></strong></div>
-        <div><span>Saída real</span>
-            <strong th:text="${veiculo.saidaConfirmadaEm() == null ? 'Não registrada' : #temporals.format(veiculo.saidaConfirmadaEm(), 'HH:mm')}"></strong></div>
         <div><span>Chegada</span>
-            <strong class="js-horario-chegada-cartao" th:text="${veiculo.horarioChegada() == null ? 'Não registrada' : #temporals.format(veiculo.horarioChegada(), 'HH:mm')}"></strong></div>
+            <strong class="js-horario-chegada-cartao" th:text="${veiculo.horarioChegada() == null ? '—' : #temporals.format(veiculo.horarioChegada(), 'HH:mm')}"></strong></div>
+        <div class="viagem-ocupacao-item"
+             th:title="${livres > 0 ? (livres == 1 ? '1 vaga disponível' : livres + ' vagas disponíveis') : 'Sem vagas'}">
+            <span>Ocupação</span>
+            <strong th:text="${veiculo.assentosOcupados() + ' / ' + veiculo.capacidade()}"></strong>
+            <div class="progress viagem-ocupacao-barra" role="progressbar"
+                 aria-label="Ocupação do veículo"
+                 th:attr="aria-valuenow=${veiculo.assentosOcupados() < veiculo.capacidade() ? veiculo.assentosOcupados() : veiculo.capacidade()},aria-valuemax=${veiculo.capacidade()}"
+                 aria-valuemin="0">
+                <div class="progress-bar"
+                     th:classappend="${livres > 0 ? ' bg-success' : ' bg-danger'}"
+                     th:style="'width: ' + ${veiculo.capacidade() <= 0 ? 0 : (livres == 0 ? 100 : veiculo.assentosOcupados() * 100 / veiculo.capacidade())} + '%'"></div>
+            </div>
+            <small class="viagem-vagas-texto" th:classappend="${livres > 0 ? ' text-success' : ' text-danger'}"
+                   th:text="${livres > 0 ? livres + (livres == 1 ? ' livre' : ' livres') : 'Lotado'}"></small>
+        </div>
     </div>
 </th:block>

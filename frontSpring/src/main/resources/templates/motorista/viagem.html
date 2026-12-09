@@ -135,30 +135,26 @@
 
     <div th:fragment="chegada" class="js-chegada-conteudo"
          th:attr="data-viagem-id=${veiculo},data-horario-chegada=${chegada == null ? '' : #temporals.format(chegada, 'HH:mm')}">
-        <div class="d-flex flex-wrap gap-2 align-items-center">
-            <span th:text="${'Chegada: ' + (chegada == null ? 'Não informada' : #temporals.format(chegada, 'HH:mm'))}"></span>
+        <div class="d-flex flex-wrap justify-content-between gap-2 align-items-center">
+            <h4 class="h6 mb-0" th:text="${'Chegada: ' + (chegada == null ? 'Não informada' : #temporals.format(chegada, 'HH:mm'))}"></h4>
             <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="collapse"
                     th:attr="data-bs-target='#editarChegada-' + ${veiculo}" aria-expanded="false"
-                    th:text="${chegada == null ? 'Registrar chegada' : 'Alterar chegada'}">Alterar chegada</button>
+                    th:text="${chegada == null ? 'Registrar' : 'Alterar'}">Alterar</button>
         </div>
-        <p class="small text-muted mt-2 mb-0">Informe quando o veículo chegou ao destino.</p>
         <div class="collapse mt-2" th:id="'editarChegada-' + ${veiculo}">
             <form method="post" th:action="@{/motoristas/selecionar/{id}/chegada(id=${veiculo})}"
                   th:attr="hx-post=@{/motoristas/selecionar/{id}/chegada(id=${veiculo})},hx-target='closest .js-chegada-viagem'"
-                  hx-swap="innerHTML" class="row g-2 align-items-end">
+                  hx-swap="innerHTML" class="d-flex flex-column gap-2">
                 <input type="hidden" name="data" th:value="${data}">
                 <input type="hidden" name="carros" th:value="${carros}">
-                <div class="col-sm-5">
-                    <label class="form-label" th:for="'horarioChegada-' + ${veiculo}">Horário de chegada</label>
-                    <div class="input-group">
-                        <input class="form-control" type="time" name="horarioChegada"
-                               th:id="'horarioChegada-' + ${veiculo}" th:value="${chegada}">
-                        <button class="btn btn-outline-secondary js-preencher-horario" type="button"
-                                th:attr="data-horario-alvo='horarioChegada-' + ${veiculo}">Agora</button>
-                    </div>
+                <div class="input-group">
+                    <input class="form-control" type="time" name="horarioChegada" aria-label="Horário de chegada"
+                           th:id="'horarioChegada-' + ${veiculo}" th:value="${chegada}">
+                    <button class="btn btn-outline-secondary js-preencher-horario" type="button"
+                            th:attr="data-horario-alvo='horarioChegada-' + ${veiculo}">Agora</button>
                 </div>
-                <div class="col-sm-auto"><button class="btn btn-outline-primary">Salvar chegada</button></div>
-                <div class="form-text">Deixe vazio para limpar a chegada.</div>
+                <button class="btn btn-outline-primary">Salvar chegada</button>
+                <div class="form-text mt-0">Deixe vazio para limpar a chegada.</div>
             </form>
         </div>
         <div class="alert alert-danger mt-2 mb-0 js-erro-chegada" role="alert" hidden></div>
