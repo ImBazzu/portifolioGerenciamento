@@ -51,10 +51,12 @@ public class InvestigacaoController {
     public record Motorista(UUID id, String nome, String categoria, long veiculos, long passageiros, long cidades) {}
     public record Resumo(long motoristas, long veiculos, long passageiros, long cidades) {}
     public record Cidade(String tipo, String cidades, long veiculos) {}
+    public record ViagensPorCidade(String cidade, String estado, long viagens) {}
     public record Passageiro(String nome, String cidade, String destino, LocalTime chegada, int acompanhantes) {}
     public record Veiculo(UUID id, LocalDate data, String motorista, String categoria, String tipo,
             String identificacao, LocalTime saida, boolean saidaCalculada, List<Passageiro> passageiros) {}
-    public record Motoristas(Resumo resumo, Pagina<Motorista> porMotorista, Pagina<Veiculo> veiculos, Pagina<Cidade> cidades) {}
+    public record Motoristas(Resumo resumo, Pagina<Motorista> porMotorista, Pagina<Veiculo> veiculos,
+            Pagina<Cidade> cidades, List<ViagensPorCidade> viagensPorCidade) {}
 
     @GetMapping("/pessoas")
     public ResponseEntity<Pagina<Pessoa>> pessoas(@RequestParam(defaultValue = "") String nome,
@@ -100,6 +102,8 @@ public class InvestigacaoController {
         var cidades = motorista == null ? null : Pagina.de(
                 repositorio.rotasCidadesMotorista(nome, motorista, categoria, inicio, fim, cidade, destino, pagina(cidadePagina)),
                 c -> new Cidade(c.getTipo(), c.getCidades(), c.getVeiculos()));
+        var viagensPorCidade = repositorio.viagensPorCidadeMotorista(nome, motorista, categoria, inicio, fim, cidade, destino)
+                .stream().map(c -> new ViagensPorCidade(c.getCidade(), c.getEstado(), c.getViagens())).toList();
         var ids = veiculos.getContent().stream().map(InvestigacaoRepository.Veiculo::getId).toList();
         Map<UUID, List<InvestigacaoRepository.Passageiro>> passageiros = ids.isEmpty() ? Map.of()
                 : repositorio.passageiros(ids).stream().collect(Collectors.groupingBy(InvestigacaoRepository.Passageiro::getVeiculoId));
@@ -116,7 +120,7 @@ public class InvestigacaoController {
                             v.getIdentificacao(), saida, v.getSaidaCalculada(), ocupantes.stream()
                                     .map(p -> new Passageiro(p.getNome(), p.getCidade(), p.getDestino(),
                                             p.getChegada(), p.getAcompanhantes())).toList());
-                }), cidades));
+                }), cidades, viagensPorCidade));
     }
 
     private static Pessoa pessoa(InvestigacaoRepository.Pessoa p) {

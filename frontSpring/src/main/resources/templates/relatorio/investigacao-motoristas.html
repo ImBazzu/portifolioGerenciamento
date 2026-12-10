@@ -60,12 +60,31 @@
                     </table></div>
                     <th:block th:replace="~{fragmentos/paginacao-links :: paginacao(${resultado.porMotorista()}, @{/relatorios/investigacao/motoristas(nome=${nome},motorista=${motoristaId},categoria=${categoria},inicio=${inicio},fim=${fim},cidade=${cidade},destino=${destino},pagina=${resultado.veiculos().number()},cidadePagina=${resultado.cidades() != null ? resultado.cidades().number() : 0},resumoPagina='')}, 'Páginas do resumo de motoristas')}"></th:block>
                 </div></section>
+                <section class="card shadow-sm mb-3"><div class="card-body">
+                    <h2 class="h5">Viagens por cidade — visão geral</h2>
+                    <p class="text-muted small">Resumo de todos os motoristas que correspondem aos filtros. Cada veículo com passageiros na cidade conta como uma viagem, mesmo quando leva mais de um passageiro para lá.</p>
+                    <section class="chart-container">
+                        <h3 class="chart-title">Viagens atribuídas por cidade</h3>
+                        <p class="text-muted small">Selecione o ícone de download no gráfico e escolha CSV para salvar as cidades e suas quantidades.</p>
+                        <div id="graficoViagensPorCidade" class="grafico-relatorio relatorio-investigacao-grafico"
+                             data-fonte="linhasGraficoViagensPorCidade" data-tipo="cidades"
+                             role="img" aria-label="Gráfico de viagens atribuídas por cidade"></div>
+                    </section>
+                    <p th:if="${#lists.isEmpty(resultado.viagensPorCidade())}">Nenhuma viagem para cidades encontrada neste período e com estes filtros.</p>
+                    <div class="table-responsive" th:unless="${#lists.isEmpty(resultado.viagensPorCidade())}"><table class="table table-striped">
+                        <thead><tr><th>Cidade</th><th>Viagens</th></tr></thead>
+                        <tbody id="linhasGraficoViagensPorCidade"><tr th:each="c : ${resultado.viagensPorCidade()}"
+                            th:attr="data-grafico-categoria=${c.cidade() + ' - ' + c.estado()},data-grafico-valor=${c.viagens()}">
+                            <td th:text="${c.cidade() + ' - ' + c.estado()}"></td><td th:text="${c.viagens()}"></td>
+                        </tr></tbody>
+                    </table></div>
+                </div></section>
                 <section th:if="${resultado.cidades() != null}" class="card shadow-sm mb-3"><div class="card-body">
-                    <h2 class="h5">Cidades do motorista</h2>
+                    <h2 class="h5">Rotas por veículo</h2>
                     <p class="text-muted small">Cada veículo é contado uma vez por combinação de tipo de veículo e cidades com passageiros atribuídos.</p>
                     <p th:if="${#lists.isEmpty(resultado.cidades().content())}">Nenhuma cidade encontrada para os filtros.</p>
                     <div class="table-responsive" th:unless="${#lists.isEmpty(resultado.cidades().content())}"><table class="table table-striped">
-                        <thead><tr><th>Veículo</th><th>Cidade</th><th>Qtd</th></tr></thead>
+                        <thead><tr><th>Veículo</th><th>Cidade</th><th>Veículos</th></tr></thead>
                         <tbody><tr th:each="c : ${resultado.cidades().content()}"><td th:text="${c.tipo()}"></td><td th:text="${c.cidades()}"></td><td th:text="${c.veiculos()}"></td></tr></tbody>
                     </table></div>
                     <th:block th:replace="~{fragmentos/paginacao-links :: paginacao(${resultado.cidades()}, @{/relatorios/investigacao/motoristas(nome=${nome},motorista=${motoristaId},categoria=${categoria},inicio=${inicio},fim=${fim},cidade=${cidade},destino=${destino},pagina=${resultado.veiculos().number()},resumoPagina=${resultado.porMotorista().number()},cidadePagina='')}, 'Páginas de cidades')}"></th:block>

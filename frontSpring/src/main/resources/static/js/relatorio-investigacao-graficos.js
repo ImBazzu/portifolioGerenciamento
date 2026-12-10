@@ -21,12 +21,30 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        const veiculos = elemento.dataset.tipo === 'veiculos';
+        const tipo = elemento.dataset.tipo;
+        const veiculos = tipo === 'veiculos';
+        const cidades = tipo === 'cidades';
         const categorias = Array.from(porCategoria.keys());
         const grafico = new ApexCharts(elemento, {
-            chart: { type: 'bar', height: 360, toolbar: { show: true } },
+            chart: {
+                type: 'bar',
+                height: 360,
+                toolbar: {
+                    show: true,
+                    ...(cidades ? {
+                        export: {
+                            csv: {
+                                filename: 'viagens-por-cidade',
+                                columnDelimiter: ';',
+                                headerCategory: 'Cidade',
+                                headerValue: 'Viagens'
+                            }
+                        }
+                    } : {})
+                }
+            },
             series: [{
-                name: veiculos ? 'Veículos atribuídos' : 'Agendamentos nesta página',
+                name: veiculos ? 'Veículos atribuídos' : cidades ? 'Viagens' : 'Agendamentos nesta página',
                 data: Array.from(porCategoria.values())
             }],
             xaxis: { categories: categorias, labels: { rotate: -35 } },

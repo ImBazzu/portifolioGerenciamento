@@ -61,6 +61,12 @@ public interface InvestigacaoRepository extends JpaRepository<AgendamentoJpa, UU
         long getVeiculos();
     }
 
+    interface ViagensPorCidade {
+        String getCidade();
+        String getEstado();
+        long getViagens();
+    }
+
     interface Veiculo {
         UUID getId();
         LocalDate getData();
@@ -241,6 +247,34 @@ public interface InvestigacaoRepository extends JpaRepository<AgendamentoJpa, UU
     Page<RotaCidadeResumo> rotasCidadesMotorista(@Param("nome") String nome, @Param("motorista") UUID motorista,
             @Param("categoria") String categoria, @Param("inicio") LocalDate inicio, @Param("fim") LocalDate fim,
             @Param("cidade") String cidade, @Param("destino") String destino, Pageable pageable);
+
+    @Query(value = """
+            SELECT c.nome AS cidade, c.estado AS estado, COUNT(DISTINCT v.id) AS viagens
+            FROM veiculos_agendamento v
+            JOIN motoristas m ON m.id = v.motorista_id
+            JOIN categorias_motorista cat ON cat.id = m.categoria_id
+            JOIN agendamentos a ON a.veiculo_agendamento_id = v.id
+            JOIN destinos d ON d.id = a.destino_id
+            JOIN cidades c ON c.id = d.cidade_id
+            WHERE LOWER(m.nome) LIKE LOWER(CONCAT('%', :nome, '%'))
+              AND (:motorista IS NULL OR m.id = :motorista)
+              AND LOWER(cat.nome) LIKE LOWER(CONCAT('%', :categoria, '%'))
+              AND (:inicio IS NULL OR v.data >= :inicio)
+              AND (:fim IS NULL OR v.data <= :fim)
+              AND ((:cidade = '' AND :destino = '') OR EXISTS (
+                  SELECT ag.id FROM agendamentos ag
+                  JOIN destinos fd ON fd.id = ag.destino_id
+                  JOIN cidades fc ON fc.id = fd.cidade_id
+                  WHERE ag.veiculo_agendamento_id = v.id
+                    AND LOWER(fc.nome) LIKE LOWER(CONCAT('%', :cidade, '%'))
+                    AND LOWER(fd.nome) LIKE LOWER(CONCAT('%', :destino, '%'))
+              ))
+            GROUP BY c.id, c.nome, c.estado
+            ORDER BY COUNT(DISTINCT v.id) DESC, c.nome, c.estado
+            """, nativeQuery = true)
+    List<ViagensPorCidade> viagensPorCidadeMotorista(@Param("nome") String nome, @Param("motorista") UUID motorista,
+            @Param("categoria") String categoria, @Param("inicio") LocalDate inicio, @Param("fim") LocalDate fim,
+            @Param("cidade") String cidade, @Param("destino") String destino);
 
     @Query("""
             SELECT a.idVeiculoAberto AS veiculoId, p.nome AS nome, c.nome AS cidade, d.nome AS destino,

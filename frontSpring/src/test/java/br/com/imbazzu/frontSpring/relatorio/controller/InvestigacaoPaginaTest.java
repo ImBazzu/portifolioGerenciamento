@@ -61,7 +61,8 @@ class InvestigacaoPaginaTest {
                 "Van", null, LocalTime.of(7, 0), true, List.of(passageiro));
         var resultado = new InvestigacaoApi.Motoristas(new InvestigacaoApi.Resumo(1, 21, 2, 1),
                 new InvestigacaoApi.Pagina<>(List.of(motorista), 1, 1, 0),
-                new InvestigacaoApi.Pagina<>(List.of(veiculo), 21, 2, 0), null);
+                new InvestigacaoApi.Pagina<>(List.of(veiculo), 21, 2, 0), null,
+                List.of(new InvestigacaoApi.ViagensPorCidade("Cidade", "SP", 1)));
         when(api.motoristas("Ana", null, "Noturno", filtro, 0, 0, 0)).thenReturn(resultado);
         mvc.perform(get("/relatorios/investigacao/motoristas").param("nome", "Ana").param("categoria", "Noturno")
                         .param("inicio", "2030-01-01").param("cidade", "Cidade"))
@@ -70,6 +71,8 @@ class InvestigacaoPaginaTest {
                 .andExpect(content().string(containsString("Beatriz")))
                 .andExpect(content().string(containsString("07:00")))
                 .andExpect(content().string(containsString("id=\"graficoInvestigacaoMotoristas\"")))
+                .andExpect(content().string(containsString("Viagens por cidade — visão geral")))
+                .andExpect(content().string(containsString("Cidade - SP")))
                 .andExpect(content().string(containsString("(calculada)")))
                 .andExpect(content().string(containsString("motorista=" + id)))
                 .andExpect(content().string(containsString("categoria=Noturno")))
@@ -83,14 +86,19 @@ class InvestigacaoPaginaTest {
         var cidades = new InvestigacaoApi.Pagina<>(List.of(
                 new InvestigacaoApi.Cidade("Carro", "Aracaju-SE", 2),
                 new InvestigacaoApi.Cidade("Ônibus", "Aracaju-SE / Itabaiana-SE", 1)), 2, 1, 0);
+        var viagensPorCidade = List.of(new InvestigacaoApi.ViagensPorCidade("Aracaju", "SE", 2),
+                new InvestigacaoApi.ViagensPorCidade("Itabaiana", "SE", 1));
         var resultado = new InvestigacaoApi.Motoristas(new InvestigacaoApi.Resumo(1, 1, 3, 2),
                 new InvestigacaoApi.Pagina<>(List.of(), 0, 0, 0),
-                new InvestigacaoApi.Pagina<>(List.of(), 0, 0, 0), cidades);
+                new InvestigacaoApi.Pagina<>(List.of(), 0, 0, 0), cidades, viagensPorCidade);
         when(api.motoristas("", id, "", filtro, 0, 0, 0)).thenReturn(resultado);
         mvc.perform(get("/relatorios/investigacao/motoristas").param("motorista", id.toString()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("<strong>2</strong> cidades distintas")))
-                .andExpect(content().string(containsString("<th>Veículo</th><th>Cidade</th><th>Qtd</th>")))
+                .andExpect(content().string(containsString("Viagens atribuídas por cidade")))
+                .andExpect(content().string(containsString("Aracaju - SE")))
+                .andExpect(content().string(containsString("data-grafico-valor=\"2\"")))
+                .andExpect(content().string(containsString("<th>Veículo</th><th>Cidade</th><th>Veículos</th>")))
                 .andExpect(content().string(containsString("Aracaju-SE / Itabaiana-SE")))
                 .andExpect(content().string(containsString("Ônibus")));
     }
