@@ -1,10 +1,15 @@
 package br.com.imbazzu.frontSpring.relatorio.controller;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -65,6 +70,42 @@ public class InvestigacaoPaginaController {
                     new InvestigacaoApi.Filtros(inicio, fim, cidade, destino), pagina, resumoPagina, cidadePagina));
         }
         return "relatorio/investigacao-motoristas";
+    }
+
+    @GetMapping(value = "/motoristas/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<byte[]> pdfMotorista(@RequestParam(required = false) UUID motorista,
+            @RequestParam(defaultValue = "") String nome, @RequestParam(defaultValue = "") String categoria,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fim,
+            @RequestParam(defaultValue = "") String cidade, @RequestParam(defaultValue = "") String destino) {
+        if (inicio != null && fim != null && inicio.isAfter(fim)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Data inicial posterior à data final");
+        }
+
+        var filtros = new InvestigacaoApi.Filtros(inicio, fim, cidade, destino);
+        var primeiraPagina = api.motoristas(nome, motorista, categoria, filtros, 0, 0, 0);
+        var veiculos = new ArrayList<>(primeiraPagina.veiculos().content());
+        var rotas = primeiraPagina.cidades() == null ? null : new ArrayList<>(primeiraPagina.cidades().content());
+
+        for (int pagina = 1; pagina < primeiraPagina.veiculos().totalPages(); pagina++) {
+            veiculos.addAll(api.motoristas(nome, motorista, categoria, filtros, pagina, 0, 0).veiculos().content());
+        }
+        if (primeiraPagina.cidades() != null) {
+            for (int pagina = 1; pagina < primeiraPagina.cidades().totalPages(); pagina++) {
+                var resultadoPagina = api.motoristas(nome, motorista, categoria, filtros, 0, 0, pagina);
+                rotas.addAll(resultadoPagina.cidades().content());
+            }
+        }
+
+        var nomeMotorista = motorista == null ? "Todos os motoristas" : primeiraPagina.porMotorista().content().stream()
+                .findFirst().map(InvestigacaoApi.Motorista::nome).orElse(motorista.toString());
+        var pdf = InvestigacaoMotoristaPdf.gerar(nomeMotorista, nome, categoria, filtros, veiculos, rotas);
+        var arquivo = motorista == null ? "historico-motoristas.pdf" : "historico-motorista-" + motorista + ".pdf";
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"" + arquivo + "\"")
+                .body(pdf);
     }
 
     private void preencher(Model model, LocalDate inicio, LocalDate fim, String cidade, String destino) {

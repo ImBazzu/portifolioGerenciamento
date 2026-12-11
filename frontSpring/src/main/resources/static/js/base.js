@@ -522,8 +522,9 @@ window.addEventListener('pageshow', () => {
 
 document.addEventListener('submit', event => {
     const form = event.target;
-    if (!(form instanceof HTMLFormElement) || event.defaultPrevented
-            || (form.target && form.target.toLowerCase() !== '_self')) return;
+    if (!(form instanceof HTMLFormElement) || event.defaultPrevented) return;
+    const destino = event.submitter?.getAttribute('formtarget') ?? form.target;
+    if (destino && destino.toLowerCase() !== '_self') return;
 
     const confirmacao = form.querySelector('.js-confirmar-agendamento');
     if (formulariosEmEnvio.has(form) || (confirmacao && agendamentoEmEnvio)) {

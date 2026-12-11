@@ -30,6 +30,10 @@
                     <div class="col-sm-6 col-lg-3"><label class="form-label" for="destino">Destino</label><input id="destino" class="form-control" name="destino" th:value="${destino}"></div>
                     <div class="col-sm-6 col-lg-2 d-flex align-items-end"><button class="btn btn-primary w-100" type="submit">Filtrar</button></div>
                     <div class="col-sm-6 col-lg-2 d-flex align-items-end"><a class="btn btn-outline-secondary w-100" th:href="@{/relatorios/investigacao/motoristas}">Limpar</a></div>
+                    <div class="col-sm-6 col-lg-3 d-flex align-items-end"><button class="btn btn-outline-primary w-100" type="submit"
+                            th:formaction="@{/relatorios/investigacao/motoristas/pdf}" formtarget="_blank">
+                        <i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i>Baixar histórico em PDF
+                    </button></div>
                 </form>
                 <p th:if="${motoristaId != null}" class="mt-2 mb-0">Um motorista está selecionado. Use <strong>Limpar</strong> para consultar todos novamente.</p>
                 <p class="text-muted small mt-3 mb-0">Cidade e destino selecionam veículos com pelo menos um passageiro correspondente. As contagens e detalhes incluem todos os passageiros desses veículos. Veículos sem passageiros aparecem quando esses filtros estão vazios.</p>
@@ -55,7 +59,7 @@
                         <tbody id="linhasGraficoMotoristas"><tr th:each="m : ${resultado.porMotorista().content()}"
                             th:attr="data-grafico-categoria=${m.nome()},data-grafico-valor=${m.veiculos()}">
                             <td th:text="${m.nome()}"></td><td th:text="${m.categoria()}"></td><td th:text="${m.veiculos()}"></td><td th:text="${m.passageiros()}"></td><td th:text="${m.cidades()}"></td>
-                            <td><a class="btn btn-sm btn-outline-primary" th:href="@{/relatorios/investigacao/motoristas(motorista=${m.id()},inicio=${inicio},fim=${fim},cidade=${cidade},destino=${destino})}">Investigar</a></td>
+                            <td><a class="btn btn-sm btn-outline-primary" th:href="@{/relatorios/investigacao/motoristas(motorista=${m.id()},nome=${nome},categoria=${categoria},inicio=${inicio},fim=${fim},cidade=${cidade},destino=${destino})}">Investigar</a></td>
                         </tr><tr th:if="${#lists.isEmpty(resultado.porMotorista().content())}" id="linhasGraficoMotoristas"></tr></tbody>
                     </table></div>
                     <th:block th:replace="~{fragmentos/paginacao-links :: paginacao(${resultado.porMotorista()}, @{/relatorios/investigacao/motoristas(nome=${nome},motorista=${motoristaId},categoria=${categoria},inicio=${inicio},fim=${fim},cidade=${cidade},destino=${destino},pagina=${resultado.veiculos().number()},cidadePagina=${resultado.cidades() != null ? resultado.cidades().number() : 0},resumoPagina='')}, 'Páginas do resumo de motoristas')}"></th:block>
