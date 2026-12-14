@@ -1,0 +1,198 @@
+.agenda-ui {
+    --agenda-ink: #193449;
+    --agenda-muted: #526979;
+    --agenda-line: #dce7e6;
+    --agenda-accent: #087454;
+}
+
+.agenda-ui .agenda-cabecalho {
+    background: linear-gradient(110deg, #ffffff 40%, #edf8f3 100%);
+    border: 1px solid var(--agenda-line);
+    border-left: 4px solid var(--agenda-accent);
+}
+
+.agenda-eyebrow {
+    display: block;
+    margin-bottom: 0.35rem;
+    color: #356954;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.agenda-acoes,
+.agenda-painel-dia {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem;
+    background: #fff;
+    border: 1px solid var(--agenda-line);
+    border-radius: 1rem;
+    box-shadow: 0 3px 14px rgba(28, 62, 54, 0.05);
+}
+
+.agenda-acoes-principais,
+.agenda-acoes-relatorios {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.agenda-acoes-relatorios .btn {
+    font-size: 0.875rem;
+}
+
+.agenda-ui .card {
+    border-radius: 1rem;
+}
+
+.agenda-ui .viagem-cartao {
+    min-width: 0;
+    box-shadow: 0 4px 16px rgba(24, 53, 48, 0.08) !important;
+}
+
+.agenda-ui .viagem-cartao .card-body,
+.agenda-ui .viagem-cartao .card-header {
+    overflow-wrap: anywhere;
+}
+
+.agenda-ui .viagem-cartao h3 {
+    color: var(--agenda-ink) !important;
+    font-size: 1rem;
+}
+
+.agenda-ui .viagem-indicadores {
+    margin-top: 0.75rem;
+}
+
+.agenda-ui .table-responsive {
+    border-top: 1px solid var(--agenda-line);
+}
+
+.agenda-ui .card-header {
+    padding-inline: 1.25rem;
+}
+
+.agenda-ui .botao-acoes-carro {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    width: auto;
+    height: auto;
+    min-height: 3.25rem;
+    padding: 0.7rem 1.2rem;
+    border-radius: 999px;
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
+.agenda-ui .botao-acoes-carro i {
+    font-size: 1.2rem;
+}
+
+.agenda-modal .modal-content,
+.agenda-pessoa-modal {
+    border-radius: 1rem;
+}
+
+.agenda-modal .modal-header {
+    padding: 1.15rem 1.5rem;
+}
+
+.agenda-modal .modal-body {
+    padding: 1.5rem;
+}
+
+.agenda-modal .modal-footer {
+    gap: 0.5rem;
+    padding: 1rem 1.5rem;
+    background: #f7faf9;
+}
+
+.agenda-modal .form-label,
+.agenda-pessoa-modal .form-label {
+    color: #263f50;
+}
+
+.agenda-modal .form-control,
+.agenda-modal .form-select,
+.agenda-pessoa-modal .form-control {
+    border-color: #b7c9c7;
+}
+
+.agenda-modal .form-control:focus,
+.agenda-modal .form-select:focus,
+.agenda-pessoa-modal .form-control:focus {
+    border-color: #087454;
+    box-shadow: 0 0 0 0.2rem rgba(8, 116, 84, 0.18);
+}
+
+.agenda-etapa {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.8rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid #d5e9df;
+    border-radius: 0.8rem;
+    background: #f1faf5;
+    color: #193f32;
+}
+
+.agenda-etapa-numero {
+    display: inline-flex;
+    flex: 0 0 2rem;
+    align-items: center;
+    justify-content: center;
+    height: 2rem;
+    border-radius: 50%;
+    background: #087454;
+    color: #fff;
+    font-weight: 700;
+}
+
+.agenda-dica {
+    display: grid;
+    gap: 0.2rem;
+    padding: 0.8rem 1rem;
+    border-left: 3px solid #418aa2;
+    border-radius: 0.4rem;
+    background: #f0f7fa;
+    color: #264657;
+    font-size: 0.875rem;
+}
+
+.agenda-form-subtitulo {
+    margin: 0;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #dce7e6;
+    color: #193f32;
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+@media (max-width: 575.98px) {
+    .agenda-acoes-principais,
+    .agenda-acoes-relatorios {
+        width: 100%;
+    }
+
+    .agenda-acoes-principais .btn,
+    .agenda-acoes-relatorios .btn {
+        flex: 1 1 100%;
+    }
+
+    .agenda-modal .modal-header,
+    .agenda-modal .modal-body,
+    .agenda-modal .modal-footer {
+        padding: 1rem;
+    }
+
+    .agenda-ui .botao-acoes-carro {
+        max-width: calc(100vw - 2rem);
+    }
+}

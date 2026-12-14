@@ -1,14 +1,19 @@
 <th:block th:fragment="formPessoa" th:with="edicao=${id != null}">
     <div class="custom-modal-backdrop">
         <section class="custom-modal-card custom-modal-form bg-white rounded shadow-lg p-4"
+                 th:classappend="${contextoAgendamento == true ? 'agenda-pessoa-modal' : ''}"
                  role="dialog" aria-modal="true" aria-labelledby="formPessoaTitulo">
             <header th:replace="~{fragmentos/componentes :: cabecalhoModal(${edicao ? 'Editar Pessoa' : 'Cadastrar Pessoa'}, 'formPessoaTitulo', @{/pessoas/limpar-modal})}"></header>
 
+            <p th:if="${contextoAgendamento == true}" class="text-muted small">Preencha os dados da pessoa para continuar o agendamento. Confira a especificação e a necessidade de busca na residência.</p>
             <form th:object="${pessoa}"
                   hx:post="${!edicao} ? @{/pessoas(contextoAgendamento=${contextoAgendamento})} : null"
                   hx:put="${edicao} ? @{/pessoas/{id}(id=${id}, contextoAgendamento=${contextoAgendamento})} : null"
                   hx-target="#modal" hx-swap="innerHTML">
                 <div class="row g-3">
+                    <div class="col-12" th:if="${contextoAgendamento == true}">
+                        <h3 class="agenda-form-subtitulo">Identificação e contato</h3>
+                    </div>
                     <div class="col-12">
                         <label for="nome" class="form-label fw-bold">Nome</label>
                         <input id="nome" type="text" th:field="*{nome}" class="form-control"
@@ -34,6 +39,9 @@
                                autocomplete="tel" placeholder="(00) 0 0000-0000" required>
                         <div class="invalid-feedback" th:if="${#fields.hasErrors('telefone')}"
                              th:errors="*{telefone}"></div>
+                    </div>
+                    <div class="col-12" th:if="${contextoAgendamento == true}">
+                        <h3 class="agenda-form-subtitulo">Informações para o transporte</h3>
                     </div>
                     <div class="col-12">
                         <label for="endereco" class="form-label fw-bold">Endereço</label>

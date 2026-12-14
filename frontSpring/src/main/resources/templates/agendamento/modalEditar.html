@@ -3,7 +3,7 @@
      xmlns:hx="https://htmx.org"
      th:with="pessoa=${detalhesPassageiros.get(passageiro.id())},
               emCarros=${paginaCarros != null and paginaCarros}"
-     class="modal fade modal-editar-agendamento" th:id="'editarAgendamentoModal-' + ${passageiro.id()}"
+     class="modal fade modal-editar-agendamento agenda-modal" th:id="'editarAgendamentoModal-' + ${passageiro.id()}"
      tabindex="-1"
      th:aria-labelledby="'editarAgendamentoTitulo-' + ${passageiro.id()}"
      aria-hidden="true">
@@ -150,6 +150,7 @@
                                 <h3 class="h6 fw-bold text-dark mb-3">
                                     <i class="bi bi-sliders text-primary me-2"></i>Alterar agendamento
                                 </h3>
+                                <p class="small text-muted">Altere apenas os dados necessários e confira as informações antes de salvar.</p>
 
                                 <div class="row g-3">
 

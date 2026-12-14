@@ -1,5 +1,5 @@
 <th:block xmlns:th="http://www.thymeleaf.org" th:fragment="abrirCarro(modalId, titulo, finalidade, listaEspecial)">
-                <div class="modal fade" th:id="${modalId}" tabindex="-1" th:attr="aria-labelledby=${modalId + '-titulo'}" aria-hidden="true">
+                <div class="modal fade agenda-modal" th:id="${modalId}" tabindex="-1" th:attr="aria-labelledby=${modalId + '-titulo'}" aria-hidden="true">
                     <div class="modal-dialog">
                         <div class="modal-content border-0 shadow">
                         <form method="post" th:action="@{/agendamentos/carros/veiculos}">
@@ -8,7 +8,7 @@
                                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
                             </div>
                             <div class="modal-body">
-                            <p class="text-muted" th:if="${finalidade != 'AJUSTE'}">Informe a saída do veículo.</p>
+                            <p class="text-muted small" th:text="${finalidade != 'AJUSTE' ? 'Defina a capacidade e o horário de saída para este atendimento.' : 'Defina a capacidade do carro para organizar os passageiros desta data.'}"></p>
                             <input type="hidden" name="data" th:value="${data}">
                             <input th:if="${carroQuatroLugares != null}" type="hidden" name="idTipoVeiculo"
                                    th:value="${carroQuatroLugares.id()}">

@@ -8,7 +8,8 @@
     <aside th:replace="~{layout/sidebar :: sidebar}"></aside>
 
     <main th:replace="~{layout/principal :: principal(~{::conteudo})}">
-        <div th:fragment="conteudo" class="app-page pagina-carros">
+        <div th:fragment="conteudo" class="app-page pagina-carros agenda-ui">
+            <link rel="stylesheet" th:href="@{/css/agendamento.css(v=1)}">
 
             <th:block th:replace="~{agendamento/carros/fragmentos/cabecalho :: cabecalho}"></th:block>
             <th:block th:replace="~{agendamento/carros/fragmentos/alertas :: alertas}"></th:block>
@@ -39,7 +40,7 @@
                             id="menuAberturaCarro" data-bs-toggle="dropdown" aria-expanded="false"
                             aria-label="Opções para abrir carro"
                             th:disabled="${carroQuatroLugares == null}">
-                        <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                        <i class="bi bi-plus-lg" aria-hidden="true"></i><span>Abrir atendimento</span>
                     </button>
                     <div class="dropdown-menu dropdown-menu-end menu-acoes-carro shadow" aria-labelledby="menuAberturaCarro">
                         <span class="menu-acoes-titulo">Abrir atendimento</span>

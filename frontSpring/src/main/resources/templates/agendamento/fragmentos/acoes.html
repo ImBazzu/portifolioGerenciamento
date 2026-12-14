@@ -1,14 +1,17 @@
 <th:block th:fragment="acoes" xmlns:th="http://www.thymeleaf.org">
                 <!-- AÇÕES DE ABERTURA E AGENDAMENTO -->
-                <div class="d-flex flex-wrap gap-2 mb-4">
+                <section class="agenda-acoes mb-4" aria-label="Ações da agenda">
+                    <div class="agenda-acoes-principais">
                     <button class="btn btn-primary shadow-sm" type="button"
-                            data-bs-toggle="modal" data-bs-target="#abrirVeiculoModal">
-                        <i class="bi bi-plus-lg me-1"></i>Abrir veículo físico
-                    </button>
-                    <button class="btn btn-success shadow-sm" type="button"
                             data-bs-toggle="modal" data-bs-target="#agendamentoModal">
                         <i class="bi bi-person-plus me-1"></i>Iniciar agendamento
                     </button>
+                    <button class="btn btn-outline-primary" type="button"
+                            data-bs-toggle="modal" data-bs-target="#abrirVeiculoModal">
+                        <i class="bi bi-plus-lg me-1"></i>Abrir veículo físico
+                    </button>
+                    </div>
+                    <div class="agenda-acoes-relatorios" aria-label="Relatórios em PDF">
                     <a class="btn btn-outline-primary shadow-sm"
                        th:href="@{/agendamentos/pdf/carros(data=${data})}" target="_blank" rel="noopener">
                         <i class="bi bi-file-earmark-pdf me-1"></i>PDF geral dos veículos
@@ -17,5 +20,6 @@
                        th:href="@{/agendamentos/pdf/buscas-residencia(data=${data})}" target="_blank" rel="noopener">
                         <i class="bi bi-file-earmark-pdf me-1"></i>PDF de busca na residência
                     </a>
-                </div>
+                    </div>
+                </section>
 </th:block>

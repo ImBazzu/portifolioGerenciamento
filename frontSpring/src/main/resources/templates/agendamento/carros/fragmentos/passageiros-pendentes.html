@@ -2,7 +2,9 @@
                 <!-- SEÇÃO DE PASSAGEIROS PENDENTES -->
                 <section class="card border-0 shadow-sm mb-4 rounded-4 overflow-hidden">
                     <div class="card-header bg-white py-3 border-0">
-                        <h2 class="h5 mb-0 fw-bold text-dark">Passageiros pendentes de carro</h2>
+                        <span class="agenda-eyebrow">Precisam de atribuição</span>
+                        <h2 class="h5 mb-1 fw-bold text-dark">Passageiros pendentes de carro</h2>
+                        <p class="text-muted small mb-0">Abra um carro para inserir passageiros ou use a separação automática.</p>
                     </div>
                     <div th:if="${#lists.isEmpty(passageirosPendentesCarro)}" class="card-body text-muted p-4">
                         Não há passageiros de carro aguardando atribuição.
@@ -56,6 +58,7 @@
                                             <i class="bi bi-pencil-square me-1"></i>Detalhes
                                         </button>
                                         <button class="btn btn-sm btn-outline-danger" type="button"
+                                                th:aria-label="${'Excluir agendamento de ' + detalhesPassageiros.get(passageiro.id()).nome()}"
                                                 data-bs-toggle="modal"
                                                 th:attr="data-bs-target='#excluirPassageiroCarroModal-' + ${passageiro.id()}">
                                             <i class="bi bi-trash"></i>

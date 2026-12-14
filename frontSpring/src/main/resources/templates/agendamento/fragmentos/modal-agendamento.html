@@ -3,7 +3,7 @@
           xmlns:hx="https://htmx.org">
 
     <!-- MODAL AGENDAMENTO -->
-    <div class="modal fade"
+    <div class="modal fade agenda-modal"
          id="agendamentoModal"
          tabindex="-1"
          aria-labelledby="agendamentoModalTitulo"
@@ -27,7 +27,6 @@
 
                     <button type="button"
                             class="btn-close btn-close-white"
-                            tabindex="-1"
                             data-bs-dismiss="modal"
                             aria-label="Fechar">
                     </button>
@@ -47,6 +46,13 @@
                           hx-sync="this:replace"
                           th:hidden="${verificacao != null}"
                           class="row g-3">
+                        <div class="col-12">
+                            <div class="agenda-etapa">
+                                <span class="agenda-etapa-numero">1</span>
+                                <div><h3 class="h6 fw-bold mb-1">Dados do passageiro e da viagem</h3>
+                                    <p class="small text-muted mb-0">Selecione a pessoa e o destino para verificar os veículos.</p></div>
+                            </div>
+                        </div>
 
                         <input type="hidden"
                                name="data"
@@ -120,7 +126,6 @@
                             <button type="button"
                                     class="btn btn-sm btn-outline-secondary mt-2"
                                     id="abrirCadastroPessoa"
-                                    tabindex="-1"
                                     hx:get="@{/pessoas/abrirFormulario(contextoAgendamento=true)}"
                                     hx-target="#modal"
                                     hx-swap="innerHTML">
@@ -130,7 +135,6 @@
                             <button type="button"
                                     class="btn btn-sm btn-outline-primary mt-2"
                                     id="buscarHistoricoPassageiro"
-                                    tabindex="-1"
                                     th:attr="hx-get=@{/pessoas/historico-viagens}"
                                     hx-include="#idPessoaAgendamento"
                                     hx-target="#historico-agendamento-container"
@@ -270,7 +274,6 @@
                             <button type="button"
                                     class="btn btn-sm btn-outline-secondary mt-2"
                                     id="abrirCadastroDestino"
-                                    tabindex="-1"
                                     th:attr="hx-get=@{/localidade/destinos/formulario-agendamento}"
                                     hx-include="#idCidadeAgendamento"
                                     hx-target="#modal" hx-swap="innerHTML" hx-sync="this:replace">
@@ -321,22 +324,24 @@
                             </div>
                         </div>
 
-                        <div class="col-12 form-text">
-                            Campos com fundo verde indicam seleção ou preenchimento confirmado.
-                            A busca na residência é definida no cadastro da pessoa. A quantidade selecionada pode ser menor que o máximo da prioridade.
+                        <div class="col-12">
+                            <div class="agenda-dica">
+                                <strong>Antes de continuar</strong>
+                                <span>A busca na residência é definida no cadastro da pessoa. Você poderá escolher a quantidade de acompanhantes na próxima etapa.</span>
+                            </div>
                         </div>
 
                         <!-- VERIFICAÇÃO -->
                         <div class="col-12">
 
                             <div class="form-text mb-2 text-muted">
-                                Para um tipo ser aprovado, abra um veículo físico para o dia e configure na lista uma regra compatível com a pessoa, cidade e horário, além da tolerância de separação.
+                                Na próxima etapa, confira as regras e escolha entre os veículos permitidos.
                             </div>
 
                             <button class="btn btn-outline-primary shadow-sm"
                                     type="submit">
 
-                                Próxima etapa: escolher veículo
+                                Verificar veículos
                                 <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
 
                             </button>
@@ -369,6 +374,11 @@
                         </div>
 
                         <th:block th:if="${verificacao != null}">
+                            <div class="agenda-etapa mb-3">
+                                <span class="agenda-etapa-numero">2</span>
+                                <div><h3 class="h6 fw-bold mb-1">Confira os dados e escolha o veículo</h3>
+                                    <p class="small text-muted mb-0">Ajuste os acompanhantes e revise as opções disponíveis.</p></div>
+                            </div>
 
                             <div th:if="${agenda != null and agenda.possuiAgendamento(idPessoaSelecionada)}"
                                  class="alert alert-warning" role="alert">

@@ -3,7 +3,11 @@
                 <section>
                     <div th:if="${erroMotoristas != null}" class="alert alert-danger" th:text="${'Não foi possível carregar motoristas: ' + erroMotoristas}"></div>
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                        <h2 class="h5 mb-0 fw-bold text-dark">Carros e passageiros atribuídos</h2>
+                        <div>
+                            <span class="agenda-eyebrow">Viagens do dia</span>
+                            <h2 class="h5 mb-1 fw-bold text-dark">Carros e passageiros atribuídos</h2>
+                            <p class="small text-muted mb-0">Veja a ocupação e gerencie cada viagem.</p>
+                        </div>
                         <div>
                             <label class="form-label fw-semibold mb-1" for="filtroSaidaCarros">Exibir carros</label>
                             <select class="form-select" id="filtroSaidaCarros">
@@ -89,7 +93,7 @@
                                 </div>
                                 <div th:replace="~{agendamento/controlesVeiculo :: modalExcluir(${veiculo}, ${data}, true)}"></div>
                             </article>
-                            <div class="modal fade" th:id="'gerenciarCarroModal-' + ${veiculo.id()}" tabindex="-1" aria-hidden="true"
+                            <div class="modal fade agenda-modal" th:id="'gerenciarCarroModal-' + ${veiculo.id()}" tabindex="-1" aria-hidden="true"
                                  th:attr="aria-labelledby='tituloGerenciarCarro-' + ${veiculo.id()}">
                               <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
                                 <div class="modal-header">

@@ -1,6 +1,6 @@
 <th:block th:fragment="modalAbrirVeiculo" xmlns:th="http://www.thymeleaf.org">
                 <!-- MODAL ABRIR VEÍCULO -->
-                <div class="modal fade" id="abrirVeiculoModal" tabindex="-1" aria-labelledby="abrirVeiculoTitulo" aria-hidden="true">
+                <div class="modal fade agenda-modal" id="abrirVeiculoModal" tabindex="-1" aria-labelledby="abrirVeiculoTitulo" aria-hidden="true">
                     <div class="modal-dialog">
                         <div class="modal-content border-0 shadow">
                             <form method="post" th:action="@{/agendamentos/veiculos}">
@@ -10,6 +10,7 @@
                                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
                                 </div>
                                 <div class="modal-body">
+                                    <p class="text-muted small">Informe os dados da viagem para disponibilizar o veículo nesta data.</p>
                                     <div class="mb-3">
                                         <label class="form-label fw-semibold" for="tipoVeiculo">Tipo de veículo</label>
                                         <select class="form-select" name="idTipoVeiculo" id="tipoVeiculo" required>
@@ -23,6 +24,7 @@
                                         <label class="form-label fw-semibold" for="identificacaoVeiculo">Identificação</label>
                                         <input class="form-control" id="identificacaoVeiculo" name="identificacao"
                                                maxlength="80" placeholder="Ex.: Van 01">
+                                        <div class="form-text">Opcional. Use uma identificação fácil de reconhecer.</div>
                                     </div>
                                     <div>
                                         <label class="form-label fw-semibold" for="horarioSaidaVeiculo">Horário de saída</label>

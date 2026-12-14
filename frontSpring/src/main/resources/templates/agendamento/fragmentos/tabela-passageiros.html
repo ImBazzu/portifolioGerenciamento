@@ -10,7 +10,8 @@
 
                             <div class="col-12">
 
-                                <h2 class="h5 mb-0 fw-bold text-dark">Passageiros Cadastrados</h2>
+                                <span class="agenda-eyebrow">Busca e acompanhamento</span>
+                                <h2 class="h5 mb-0 fw-bold text-dark">Passageiros cadastrados</h2>
                                 <p th:if="${!#lists.isEmpty(passageirosCadastrados)}" class="small text-muted mb-0">Se necessário, role horizontalmente para ver todas as colunas.</p>
 
                             </div>
@@ -27,13 +28,13 @@
 
                                     <div class="col-12 col-sm-6 col-md-2">
 
-                                        <input type="text" id="filtroCidade" class="form-control form-control-sm" placeholder="Filtrar por cidade...">
+                                        <input type="text" id="filtroCidade" class="form-control form-control-sm" aria-label="Filtrar por cidade" placeholder="Filtrar por cidade...">
 
                                     </div>
 
                                     <div class="col-12 col-sm-6 col-md-2">
 
-                                        <select id="filtroStatus" class="form-select form-select-sm">
+                                        <select id="filtroStatus" class="form-select form-select-sm" aria-label="Filtrar por situação">
 
                                             <option value="">Todos os status</option>
 

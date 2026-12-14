@@ -360,6 +360,18 @@ class PessoaFormularioWebTest {
     }
 
     @Test
+    void formularioDePessoaNoAgendamentoAgrupaDadosEConservaEnvio() throws Exception {
+        mvc.perform(get("/pessoas/abrirFormulario").param("contextoAgendamento", "true")
+                        .header("HX-Request", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("agenda-pessoa-modal")))
+                .andExpect(content().string(containsString("Identificação e contato")))
+                .andExpect(content().string(containsString("Informações para o transporte")))
+                .andExpect(content().string(containsString("/pessoas?contextoAgendamento=true")))
+                .andExpect(content().string(containsString("Buscar na residência")));
+    }
+
+    @Test
     void catalogoDeEspecificacoesListaFiltraEPaginaSomenteAtivas() throws Exception {
         var especificacao = new EspecificacaoResponseDto(ESPECIFICACAO_ID, "Padrão", PRIORIDADE_ID, "Alta", null, null);
         when(especificacoes.listar("", false, 0))
@@ -917,6 +929,9 @@ class PessoaFormularioWebTest {
                         .flashAttr("veiculoParaInsercao", idVeiculo))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("data-modal-id=\"atribuirPassageiroCarroModal-" + idVeiculo + "\"")))
+                .andExpect(content().string(containsString("/css/agendamento.css")))
+                .andExpect(content().string(containsString("Carros e passageiros")))
+                .andExpect(content().string(containsString("<span>Abrir atendimento</span>")))
                 .andExpect(content().string(containsString("Cadastrar passageiro")))
                 .andExpect(content().string(containsString("/agendamentos/carros/veiculos/" + idVeiculo + "/modal-agendamento")))
                 .andExpect(content().string(containsString("Sem motorista")))
