@@ -108,12 +108,16 @@ class AgendamentoInsercaoWebTest {
                 "Ônibus", 40, "Noturno", LocalTime.of(4, 0), 0, List.of());
         var aberto = new VeiculoAbertoResponseDto(UUID.randomUUID(), data, UUID.randomUUID(),
                 "Van", 12, "Van", LocalTime.of(8, 0), 0, List.of());
+        var passageiro = new AgendamentoResponseDto(UUID.randomUUID(), data, UUID.randomUUID(), UUID.randomUUID(),
+                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), LocalTime.NOON, null, false, 0, null,
+                List.of());
         var opcoes = new OpcoesAgendamento(List.of(), List.of(), List.of(), List.of());
-        when(api.buscarDia(data)).thenReturn(new AgendaDiaResponseDto(data, List.of(noturno, aberto), List.of()));
+        when(api.buscarDia(data)).thenReturn(new AgendaDiaResponseDto(data, List.of(noturno, aberto), List.of(passageiro)));
         when(carregador.carregarParaUsuario()).thenReturn(opcoes);
         when(carregador.incluirDestinosHistoricos(any(), any())).thenReturn(opcoes);
         when(carregador.incluirDestinosHistoricosCancelados(any(), any())).thenReturn(opcoes);
-        when(detalhes.montarPorAgendamento(anyList(), any())).thenReturn(Map.of());
+        when(detalhes.montarPorAgendamento(anyList(), any())).thenReturn(Map.of(
+                passageiro.id(), new PassageiroDetalheView("Ana", "", "111", "", "", "Cidade", "Destino", 0, "", false)));
         when(motoristas.atribuicoes(data)).thenReturn(List.of());
         doAnswer(invocacao -> {
             Model model = invocacao.getArgument(0);
@@ -128,8 +132,10 @@ class AgendamentoInsercaoWebTest {
                 .andExpect(content().string(containsString("/css/agendamento.css")))
                 .andExpect(content().string(containsString("Agendamentos e viagens")))
                 .andExpect(content().string(containsString("aria-label=\"Filtrar por cidade\"")))
-                .andExpect(content().string(containsString("Nenhum passageiro pendente para esta data.")))
                 .andExpect(content().string(containsString("aria-labelledby=\"atribuirPassageiroTitulo-" + aberto.id() + "\"")))
+                .andExpect(content().string(containsString("type=\"checkbox\" name=\"idAgendamentos\"")))
+                .andExpect(content().string(containsString("data-vagas-disponiveis=\"40\"")))
+                .andExpect(content().string(containsString("Marque um ou mais passageiros pendentes")))
                 .andExpect(content().string(not(containsString("id=\"motorista-resumo-\""))))
                 .andExpect(content().string(containsString("Veículos a partir das 05:30")))
                 .andExpect(content().string(containsString("data-modal-id=\"atribuirPassageiroModal-" + aberto.id() + "\"")))
@@ -491,7 +497,7 @@ class AgendamentoInsercaoWebTest {
         mvc.perform(get("/agendamentos/carros").param("data", data.toString()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js")))
-                .andExpect(content().string(containsString("/js/agendamento-filtros.js?v=1")))
+                .andExpect(content().string(containsString("/js/agendamento-filtros.js?v=2")))
                 .andExpect(content().string(containsString("/js/agendamento-selecao-viagem.js?v=2")))
                 .andExpect(content().string(containsString("/js/agendamento-edicao.js?v=7")))
                 .andExpect(content().string(containsString("id=\"filtroSaidaCarros\"")))
@@ -516,7 +522,7 @@ class AgendamentoInsercaoWebTest {
                 .andExpect(content().string(containsString(">A definir</strong>")));
         mvc.perform(get("/").param("data", data.toString()))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("/js/agendamento-filtros.js?v=1")))
+                .andExpect(content().string(containsString("/js/agendamento-filtros.js?v=2")))
                 .andExpect(content().string(containsString("/js/agendamento-selecao-viagem.js?v=2")))
                 .andExpect(content().string(containsString("/js/agendamento-edicao.js?v=7")))
                 .andExpect(content().string(containsString("Saída prevista")))
@@ -684,6 +690,22 @@ class AgendamentoInsercaoWebTest {
                 .andExpect(redirectedUrl("/agendamentos/carros?data=" + data + "#carro-" + id))
                 .andExpect(flash().attribute("sucesso", "Passageiro inserido no veículo com sucesso."));
         verify(api).atribuir(passageiro, id);
+    }
+
+    @Test
+    void insercaoManualAtribuiVariosPassageirosEmUmaOperacao() throws Exception {
+        var data = LocalDate.of(2026, 12, 1);
+        var idVeiculo = UUID.randomUUID();
+        var primeiro = UUID.randomUUID();
+        var segundo = UUID.randomUUID();
+        mvc.perform(post("/agendamentos/atribuir-direto").param("data", data.toString())
+                        .param("idVeiculo", idVeiculo.toString())
+                        .param("idAgendamentos", primeiro.toString(), segundo.toString())
+                        .param("paginaCarros", "true"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/agendamentos/carros?data=" + data + "#carro-" + idVeiculo))
+                .andExpect(flash().attribute("sucesso", "2 passageiros inseridos no veículo com sucesso."));
+        verify(api).atribuirVarios(List.of(primeiro, segundo), idVeiculo);
     }
 
     @Test

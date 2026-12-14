@@ -34,6 +34,7 @@ import br.com.imbazzu.secretariaTransporte.veiculo.application.command.abrirVeic
 import br.com.imbazzu.secretariaTransporte.veiculo.application.command.confirmarSaida.AgendamentoCommandConfirmarSaida;
 import br.com.imbazzu.secretariaTransporte.veiculo.application.command.confirmarSaida.AgendamentoCommandConfirmarSaidaHandler;
 import br.com.imbazzu.secretariaTransporte.veiculo.application.command.atribuirVeiculo.AgendamentoCommandAtribuirVeiculo;
+import br.com.imbazzu.secretariaTransporte.veiculo.application.command.atribuirVeiculo.AgendamentoCommandAtribuirVeiculos;
 import br.com.imbazzu.secretariaTransporte.veiculo.application.command.atribuirVeiculo.AgendamentoCommandAtribuirVeiculoHandler;
 import br.com.imbazzu.secretariaTransporte.veiculo.application.command.atualizar.AgendamentoCommandAtualizar;
 import br.com.imbazzu.secretariaTransporte.veiculo.application.command.atualizar.AgendamentoCommandAtualizarHandler;
@@ -47,12 +48,16 @@ import br.com.imbazzu.secretariaTransporte.veiculo.application.query.listarVeicu
 import br.com.imbazzu.secretariaTransporte.veiculo.application.query.listarVeiculos.AgendamentoQueryListarVeiculosHandler;
 import br.com.imbazzu.secretariaTransporte.veiculo.core.domain.VeiculoAberto;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/agendamentos")
 @RequiredArgsConstructor
 public class VeiculoController {
+    public record AtribuirPassageirosRequest(@NotEmpty @Size(max = 100) List<@NotNull UUID> idsAgendamentos) {}
 
     private final AgendamentoCommandAbrirVeiculoHandler abrirVeiculoHandler;
     private final AgendamentoCommandConfirmarSaidaHandler confirmarSaidaHandler;
@@ -198,6 +203,18 @@ public class VeiculoController {
         if (!Objects.equals(atual.getIdVeiculoAberto(), idVeiculo)) {
             auditoria.registrar(usuarioId, "AGENDAMENTO", id, "Veículo atribuído ao agendamento", "veículo");
         }
+        return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/veiculos/{id}/passageiros")
+    @Transactional
+    public ResponseEntity<Void> atribuirVariosManualmente(
+            @PathVariable UUID id,
+            @RequestBody @Valid AtribuirPassageirosRequest request,
+            @AuthenticationPrincipal UUID usuarioId) {
+        atribuirVeiculoHandler.handler(new AgendamentoCommandAtribuirVeiculos(request.idsAgendamentos(), id));
+        request.idsAgendamentos().forEach(idAgendamento -> auditoria.registrar(
+                usuarioId, "AGENDAMENTO", idAgendamento, "Veículo atribuído ao agendamento", "veículo"));
         return ResponseEntity.noContent().build();
     }
 

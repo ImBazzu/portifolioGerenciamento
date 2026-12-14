@@ -132,17 +132,35 @@
         if (!modal) return;
         const termo = normalizar(termoBruto).trim();
         let visiveis = 0;
+        let selecionados = 0;
+        let assentosSelecionados = 0;
         modal.querySelectorAll(".item-passageiro").forEach((item) => {
             const combina = !termo || normalizar(item.dataset.busca).includes(termo);
             item.classList.toggle("d-none", !combina);
-            if (!combina) {
-                const radio = item.querySelector("input[type='radio']");
-                if (radio) radio.checked = false;
+            const checkbox = item.querySelector("input[name='idAgendamentos']");
+            if (checkbox?.checked) {
+                selecionados++;
+                assentosSelecionados += Number(checkbox.dataset.pessoas || 1);
             }
             if (combina) visiveis++;
         });
         const botao = modal.querySelector(".js-atribuir-passageiro");
-        if (botao) botao.disabled = visiveis === 0;
+        const vagas = Number(modal.dataset.vagasDisponiveis);
+        const totalPassageiros = modal.querySelectorAll(".item-passageiro").length;
+        if (botao) botao.disabled = totalPassageiros === 0 || selecionados === 0 || assentosSelecionados > vagas;
+        const resumo = modal.querySelector(".agenda-selecao-passageiros");
+        if (resumo) {
+            if (selecionados === 0) {
+                resumo.textContent = `Selecione passageiros. Há ${vagas} vaga(s) disponível(is).`;
+                resumo.classList.remove("text-danger");
+            } else if (assentosSelecionados > vagas) {
+                resumo.textContent = `${selecionados} passageiro(s) selecionado(s), ocupando ${assentosSelecionados} lugares. A viagem tem ${vagas} vaga(s); ajuste a seleção.`;
+                resumo.classList.add("text-danger");
+            } else {
+                resumo.textContent = `${selecionados} passageiro(s) selecionado(s), ocupando ${assentosSelecionados} de ${vagas} vagas.`;
+                resumo.classList.remove("text-danger");
+            }
+        }
         modal.querySelector(".sem-resultados")?.classList.toggle("d-none", visiveis > 0);
     }
 
@@ -171,6 +189,8 @@
             aplicarFiltrosTabela();
         } else if (e.target.matches("#ordenacaoPassageiros, #direcaoOrdenacao")) {
             ordenarPassageiros();
+        } else if (e.target.matches("input[name='idAgendamentos']")) {
+            filtrarModalAtribuicao(e.target.closest(".modal"), e.target.closest(".modal")?.querySelector(".busca-passageiro-input")?.value || "");
         }
     });
 

@@ -2,7 +2,7 @@
                 <!-- MODAIS DE INSERÇÃO DIRETA -->
                 <th:block th:each="veiculo : ${agenda.veiculos()}">
                     <div class="modal fade agenda-modal" th:id="'atribuirPassageiroModal-' + ${veiculo.id()}" tabindex="-1" aria-hidden="true"
-                         th:attr="aria-labelledby='atribuirPassageiroTitulo-' + ${veiculo.id()}">
+                         th:attr="aria-labelledby='atribuirPassageiroTitulo-' + ${veiculo.id()},data-vagas-disponiveis=${veiculo.capacidade() - veiculo.assentosOcupados()}">
                         <div class="modal-dialog modal-lg">
                             <div class="modal-content border-0 shadow">
                                 <form method="post" th:action="@{/agendamentos/atribuir-direto}">
@@ -14,7 +14,7 @@
                                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
                                     </div>
                                     <div class="modal-body">
-                                        <p class="small text-muted">Selecione um passageiro pendente ou cadastre um novo passageiro.</p>
+                                        <p class="small text-muted">Marque um ou mais passageiros pendentes para inserir todos neste veículo.</p>
                                         <label class="form-label fw-semibold" th:for="'buscaPassageiroInput-' + ${veiculo.id()}">
                                             Filtrar qualquer passageiro pendente
                                         </label>
@@ -23,13 +23,16 @@
                                             placeholder="Digite o nome, cidade ou destino..."
                                             autocomplete="off">
 
+                                        <div class="agenda-selecao-passageiros small mb-2" role="status" aria-live="polite">
+                                            Selecione os passageiros que deseja inserir.
+                                        </div>
                                         <div class="list-group border rounded-3 overflow-auto" style="max-height: 320px;">
                                             <label class="list-group-item list-group-item-action item-passageiro py-2 d-flex justify-content-between align-items-center"
                                                 th:each="p : ${agenda.passageirosPendentes()}"
                                                 th:data-busca="${detalhesPassageiros.get(p.id()).nome() + ' ' + detalhesPassageiros.get(p.id()).cidade() + ' ' + detalhesPassageiros.get(p.id()).destino()}">
                                                 <div>
-                                                    <input class="form-check-input me-2" type="radio" name="idAgendamento"
-                                                        th:value="${p.id()}" required>
+                                                    <input class="form-check-input me-2" type="checkbox" name="idAgendamentos"
+                                                        th:value="${p.id()}" th:data-pessoas="${p.acompanhantes() + 1}">
                                                     <strong th:text="${detalhesPassageiros.get(p.id()).nome()}"></strong>
                                                     <span class="text-muted small"
                                                         th:text="${' · ' + detalhesPassageiros.get(p.id()).cidade() + ' · ' + p.acompanhantes() + ' acomp.'}"></span>
@@ -55,7 +58,7 @@
                                     <div class="modal-footer bg-light">
                                         <button class="btn btn-secondary btn-sm" type="button" data-bs-dismiss="modal">Cancelar</button>
                                         <button class="btn btn-primary btn-sm js-atribuir-passageiro" type="submit"
-                                                th:disabled="${#lists.isEmpty(agenda.passageirosPendentes())}">Atribuir ao veículo</button>
+                                                th:disabled="${#lists.isEmpty(agenda.passageirosPendentes())}">Inserir selecionados</button>
                                     </div>
                                 </form>
                             </div>

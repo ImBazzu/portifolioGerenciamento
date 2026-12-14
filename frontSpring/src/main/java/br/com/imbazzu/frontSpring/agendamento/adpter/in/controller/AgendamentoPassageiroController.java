@@ -3,6 +3,7 @@ package br.com.imbazzu.frontSpring.agendamento.adpter.in.controller;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.UUID;
+import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -350,15 +351,29 @@ public class AgendamentoPassageiroController {
     // OBS: /atribuir-direto e /{id}/veiculo fazem a mesma coisa. Veja qual template usa cada um e elimine um.
     @PostMapping("/atribuir-direto")
     public String atribuirDireto(
-            @RequestParam UUID idAgendamento,
+            @RequestParam(required = false) List<UUID> idAgendamentos,
+            @RequestParam(required = false) UUID idAgendamento,
             @RequestParam UUID idVeiculo,
             @RequestParam LocalDate data,
             @RequestParam(defaultValue = "false") boolean paginaCarros,
             RedirectAttributes redirect) {
         redirect.addFlashAttribute("retornarAoVeiculo", idVeiculo);
+        var selecionados = idAgendamentos == null || idAgendamentos.isEmpty()
+                ? (idAgendamento == null ? List.<UUID>of() : List.of(idAgendamento))
+                : idAgendamentos;
+        if (selecionados.isEmpty()) {
+            redirect.addFlashAttribute("erro", "Selecione ao menos um passageiro para inserir no veículo.");
+            return AgendamentoRedirect.retorno(paginaCarros, data);
+        }
         try {
-            agendamentoApi.atribuir(idAgendamento, idVeiculo);
-            redirect.addFlashAttribute("sucesso", "Passageiro inserido no veículo com sucesso.");
+            if (selecionados.size() == 1) {
+                agendamentoApi.atribuir(selecionados.getFirst(), idVeiculo);
+            } else {
+                agendamentoApi.atribuirVarios(selecionados, idVeiculo);
+            }
+            redirect.addFlashAttribute("sucesso", selecionados.size() == 1
+                    ? "Passageiro inserido no veículo com sucesso."
+                    : selecionados.size() + " passageiros inseridos no veículo com sucesso.");
             return AgendamentoRedirect.retorno(paginaCarros, data)
                     + (paginaCarros ? "#carro-" + idVeiculo : "");
         } catch (RestClientResponseException e) {

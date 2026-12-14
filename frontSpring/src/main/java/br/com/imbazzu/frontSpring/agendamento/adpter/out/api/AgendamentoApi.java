@@ -27,6 +27,7 @@ import br.com.imbazzu.frontSpring.controller.dto.ResultadoPaginado;
 
 @Service
 public class AgendamentoApi {
+    public record AtribuirPassageirosRequest(java.util.List<UUID> idsAgendamentos) {}
 
     private static final String PATH = "/agendamentos";
 
@@ -147,6 +148,14 @@ public class AgendamentoApi {
     public void atribuir(UUID idAgendamento, UUID idVeiculo) {
         executar(() -> api.put()
                 .uri(PATH + "/{id}/veiculo/{idVeiculo}", idAgendamento, idVeiculo)
+                .retrieve()
+                .toBodilessEntity());
+    }
+
+    public void atribuirVarios(java.util.List<UUID> idsAgendamentos, UUID idVeiculo) {
+        executar(() -> api.put()
+                .uri(PATH + "/veiculos/{id}/passageiros", idVeiculo)
+                .body(new AtribuirPassageirosRequest(idsAgendamentos))
                 .retrieve()
                 .toBodilessEntity());
     }

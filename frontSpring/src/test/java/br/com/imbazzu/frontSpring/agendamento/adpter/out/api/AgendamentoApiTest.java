@@ -156,6 +156,23 @@ class AgendamentoApiTest {
     }
 
     @Test
+    void atribuirVariosPassageirosEnviaIdsEmUmaUnicaRequisicao() {
+        var veiculo = UUID.randomUUID();
+        var primeiro = UUID.randomUUID();
+        var segundo = UUID.randomUUID();
+        server.expect(requestTo("http://localhost:8080/api/agendamentos/veiculos/" + veiculo + "/passageiros"))
+                .andExpect(method(HttpMethod.PUT))
+                .andExpect(content().json("""
+                        {"idsAgendamentos":["%s","%s"]}
+                        """.formatted(primeiro, segundo)))
+                .andRespond(withSuccess());
+
+        api.atribuirVarios(List.of(primeiro, segundo), veiculo);
+
+        server.verify();
+    }
+
+    @Test
     void atualizarAgendamentoUsaContratoPutDoBackend() {
         var id = UUID.fromString("6b0d3800-2ca7-4e1f-bfb3-36f849104d83");
         var idTipo = UUID.fromString("7b17f241-4e6a-4bdf-b1f9-06fe8760bb11");
