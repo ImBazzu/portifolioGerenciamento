@@ -17,6 +17,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 import br.com.imbazzu.secretariaTransporte.compartilhados.excecoes.gerais.RegraDeNegocioException;
+import br.com.imbazzu.secretariaTransporte.compartilhados.excecoes.gerais.EntidadeNaoEncontradoException;
 import br.com.imbazzu.secretariaTransporte.localidades.adapters.out.entiadeJpa.CidadeJpa;
 import br.com.imbazzu.secretariaTransporte.localidades.adapters.out.repositorio.CidadeRepository;
 import br.com.imbazzu.secretariaTransporte.motorista.MotoristaJpa;
@@ -38,9 +39,10 @@ class FrotaServiceTest {
     private final VeiculoAgendaRepository viagens = org.mockito.Mockito.mock(VeiculoAgendaRepository.class);
     private final TipificacaoRepository tipificacoes = org.mockito.Mockito.mock(TipificacaoRepository.class);
     private final AgendamentoQueryPorta agenda = org.mockito.Mockito.mock(AgendamentoQueryPorta.class);
+    private final ObservacaoVeiculoRepository observacoes = org.mockito.Mockito.mock(ObservacaoVeiculoRepository.class);
     private final FrotaService service = new FrotaService(
             veiculos, vinculos, multas, motoristas, cidades, tiposVeiculo, viagens,
-            tipificacoes, agenda);
+            tipificacoes, agenda, observacoes);
 
     @Test
     void relatorioMostraSaidaCalculadaERealSeparadamente() {
@@ -322,6 +324,54 @@ class FrotaServiceTest {
         service.arquivarVeiculo(veiculoId, true);
 
         org.junit.jupiter.api.Assertions.assertNotNull(veiculo.getDataArquivado());
+    }
+
+    @Test
+    void registraObservacaoDeManutencaoComDataETextoNormalizado() {
+        var id = UUID.randomUUID();
+        var veiculo = new VeiculoFrotaJpa();
+        veiculo.setId(id);
+        when(veiculos.findById(id)).thenReturn(Optional.of(veiculo));
+        when(observacoes.save(any(ObservacaoVeiculoJpa.class))).thenAnswer(i -> i.getArgument(0));
+        var data = LocalDate.of(2035, 6, 10);
+
+        var observacao = service.adicionarObservacao(id, data, " Troca de óleo realizada ");
+
+        assertEquals(data, observacao.data());
+        assertEquals("Troca de óleo realizada", observacao.observacao());
+        verify(observacoes).save(any(ObservacaoVeiculoJpa.class));
+    }
+
+    @Test
+    void rejeitaObservacaoEmVeiculoArquivadoOuSemTexto() {
+        var id = UUID.randomUUID();
+        var veiculo = new VeiculoFrotaJpa();
+        veiculo.setId(id);
+        veiculo.setDataArquivado(java.time.LocalDateTime.now());
+        when(veiculos.findById(id)).thenReturn(Optional.of(veiculo));
+
+        assertThrows(RegraDeNegocioException.class,
+                () -> service.adicionarObservacao(id, LocalDate.now(), "Pneus trocados"));
+        veiculo.setDataArquivado(null);
+        assertThrows(RegraDeNegocioException.class,
+                () -> service.adicionarObservacao(id, LocalDate.now(), " "));
+    }
+
+    @Test
+    void exclusaoDeObservacaoExigeVeiculoAtivoERegistroPertencente() {
+        var id = UUID.randomUUID();
+        var registroId = UUID.randomUUID();
+        var veiculo = new VeiculoFrotaJpa();
+        veiculo.setId(id);
+        when(veiculos.findById(id)).thenReturn(Optional.of(veiculo));
+        assertThrows(EntidadeNaoEncontradoException.class, () -> service.excluirObservacao(id, registroId));
+        var registro = new ObservacaoVeiculoJpa();
+        when(observacoes.findByIdAndVeiculoId(registroId, id)).thenReturn(Optional.of(registro));
+        veiculo.setDataArquivado(java.time.LocalDateTime.now());
+        assertThrows(RegraDeNegocioException.class, () -> service.excluirObservacao(id, registroId));
+        veiculo.setDataArquivado(null);
+        service.excluirObservacao(id, registroId);
+        verify(observacoes).delete(registro);
     }
 
     @Test

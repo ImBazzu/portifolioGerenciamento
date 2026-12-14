@@ -80,6 +80,7 @@ class InvestigacaoPaginaTest {
                 .andExpect(content().string(containsString("(calculada)")))
                 .andExpect(content().string(containsString("motorista=" + id)))
                 .andExpect(content().string(containsString("categoria=Noturno")))
+                .andExpect(content().string(containsString("Visualizar histórico em PDF")))
                 .andExpect(content().string(containsString("formaction=\"/relatorios/investigacao/motoristas/pdf\" formtarget=\"_blank\"")))
                 .andExpect(content().string(containsString("pagina=1")));
     }
@@ -120,17 +121,21 @@ class InvestigacaoPaginaTest {
                 "Bia", "Noturno", "Carro", "DEF-5678", null, false, List.of());
         var resumo = new InvestigacaoApi.Resumo(2, 2, 0, 0);
         var motoristas = new InvestigacaoApi.Pagina<>(List.of(motorista), 2, 1, 0);
-        when(api.motoristas("", null, "Noturno", filtro, 0, 0, 0)).thenReturn(
-                new InvestigacaoApi.Motoristas(resumo, motoristas, new InvestigacaoApi.Pagina<>(List.of(primeiro), 2, 2, 0), null, List.of()));
-        when(api.motoristas("", null, "Noturno", filtro, 1, 0, 0)).thenReturn(
-                new InvestigacaoApi.Motoristas(resumo, motoristas, new InvestigacaoApi.Pagina<>(List.of(segundo), 2, 2, 1), null, List.of()));
+        var rotasPrimeira = new InvestigacaoApi.Pagina<>(List.of(new InvestigacaoApi.Cidade("Van", "Cidade-SP", 2)), 2, 2, 0);
+        var rotasSegunda = new InvestigacaoApi.Pagina<>(List.of(new InvestigacaoApi.Cidade("Carro", "Outra-SP", 1)), 2, 2, 1);
+        when(api.motoristas("", null, "Noturno", filtro, 0, 0, 0, true)).thenReturn(
+                new InvestigacaoApi.Motoristas(resumo, motoristas, new InvestigacaoApi.Pagina<>(List.of(primeiro), 2, 2, 0), rotasPrimeira, List.of()));
+        when(api.motoristas("", null, "Noturno", filtro, 1, 0, 0, true)).thenReturn(
+                new InvestigacaoApi.Motoristas(resumo, motoristas, new InvestigacaoApi.Pagina<>(List.of(segundo), 2, 2, 1), rotasPrimeira, List.of()));
+        when(api.motoristas("", null, "Noturno", filtro, 0, 0, 1, true)).thenReturn(
+                new InvestigacaoApi.Motoristas(resumo, motoristas, new InvestigacaoApi.Pagina<>(List.of(primeiro), 2, 2, 0), rotasSegunda, List.of()));
 
         var resposta = mvc.perform(get("/relatorios/investigacao/motoristas/pdf")
                         .param("categoria", "Noturno").param("inicio", "2030-01-01").param("fim", "2030-01-31")
                         .param("cidade", "Cidade").param("destino", "Hospital"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType("application/pdf"))
-                .andExpect(header().string("Content-Disposition", "attachment; filename=\"historico-motoristas.pdf\""))
+                .andExpect(header().string("Content-Disposition", "inline; filename=\"historico-motoristas.pdf\""))
                 .andReturn();
         var reader = new PdfReader(resposta.getResponse().getContentAsByteArray());
         var extrator = new PdfTextExtractor(reader);
@@ -143,8 +148,27 @@ class InvestigacaoPaginaTest {
         org.junit.jupiter.api.Assertions.assertTrue(texto.toString().contains("ABC-1234"));
         org.junit.jupiter.api.Assertions.assertTrue(texto.toString().contains("DEF-5678"));
         org.junit.jupiter.api.Assertions.assertTrue(texto.toString().contains("Noturno"));
-        org.junit.jupiter.api.Assertions.assertFalse(texto.toString().contains("ROTAS POR VEÍCULO"));
-        verify(api).motoristas("", null, "Noturno", filtro, 1, 0, 0);
+        var primeiraPagina = extrairPagina(resposta.getResponse().getContentAsByteArray(), 1);
+        org.junit.jupiter.api.Assertions.assertTrue(primeiraPagina.contains("ROTAS POR VEÍCULO"));
+        org.junit.jupiter.api.Assertions.assertTrue(primeiraPagina.contains("Cidade-SP"));
+        org.junit.jupiter.api.Assertions.assertTrue(primeiraPagina.contains("Outra-SP"));
+        verify(api).motoristas("", null, "Noturno", filtro, 1, 0, 0, true);
+        verify(api).motoristas("", null, "Noturno", filtro, 0, 0, 1, true);
+    }
+
+    @Test
+    void pdfGeralSemRotasExibeMensagem() throws Exception {
+        var filtro = new InvestigacaoApi.Filtros(null, null, "", "");
+        var resultado = new InvestigacaoApi.Motoristas(new InvestigacaoApi.Resumo(0, 0, 0, 0),
+                new InvestigacaoApi.Pagina<>(List.of(), 0, 0, 0),
+                new InvestigacaoApi.Pagina<>(List.of(), 0, 0, 0),
+                new InvestigacaoApi.Pagina<>(List.of(), 0, 0, 0), List.of());
+        when(api.motoristas("", null, "", filtro, 0, 0, 0, true)).thenReturn(resultado);
+        var resposta = mvc.perform(get("/relatorios/investigacao/motoristas/pdf"))
+                .andExpect(status().isOk()).andReturn();
+        var primeiraPagina = extrairPagina(resposta.getResponse().getContentAsByteArray(), 1);
+        org.junit.jupiter.api.Assertions.assertTrue(primeiraPagina.contains("ROTAS POR VEÍCULO"));
+        org.junit.jupiter.api.Assertions.assertTrue(primeiraPagina.contains("Nenhuma rota encontrada"));
     }
 
     @Test
@@ -159,11 +183,11 @@ class InvestigacaoPaginaTest {
                 "Ana", "Noturno", "Carro", "DEF-5678", LocalTime.of(8, 0), false, List.of());
         var rotaPrimeiraPagina = new InvestigacaoApi.Cidade("Van", "Cidade-SP", 2);
         var rotaPaginaSeguinte = new InvestigacaoApi.Cidade("Carro", "Itabaiana-SE", 1);
-        when(api.motoristas("Ana", id, "Noturno", filtro, 0, 0, 0))
+        when(api.motoristas("Ana", id, "Noturno", filtro, 0, 0, 0, true))
                 .thenReturn(relatorioMotorista(motorista, veiculoPrimeiraPagina, rotaPrimeiraPagina, 2, 2));
-        when(api.motoristas("Ana", id, "Noturno", filtro, 1, 0, 0))
+        when(api.motoristas("Ana", id, "Noturno", filtro, 1, 0, 0, true))
                 .thenReturn(relatorioMotorista(motorista, veiculoPaginaSeguinte, null, 2, 2));
-        when(api.motoristas("Ana", id, "Noturno", filtro, 0, 0, 1))
+        when(api.motoristas("Ana", id, "Noturno", filtro, 0, 0, 1, true))
                 .thenReturn(relatorioMotorista(motorista, null, rotaPaginaSeguinte, 2, 2));
 
         var resposta = mvc.perform(get("/relatorios/investigacao/motoristas/pdf")
@@ -172,7 +196,7 @@ class InvestigacaoPaginaTest {
                 .andExpect(status().isOk())
                 .andExpect(content().contentType("application/pdf"))
                 .andExpect(header().string("Content-Disposition",
-                        "attachment; filename=\"historico-motorista-" + id + ".pdf\""))
+                        "inline; filename=\"historico-motorista-" + id + ".pdf\""))
                 .andReturn();
 
         var reader = new PdfReader(resposta.getResponse().getContentAsByteArray());
@@ -182,13 +206,55 @@ class InvestigacaoPaginaTest {
             texto.append(extrator.getTextFromPage(pagina));
         }
         reader.close();
+        var primeiraPagina = extrairPagina(resposta.getResponse().getContentAsByteArray(), 1);
+        org.junit.jupiter.api.Assertions.assertTrue(primeiraPagina.contains("ROTAS POR VEÍCULO"));
+        org.junit.jupiter.api.Assertions.assertTrue(primeiraPagina.contains("Cidade-SP"));
+        org.junit.jupiter.api.Assertions.assertTrue(primeiraPagina.indexOf("ROTAS POR VEÍCULO")
+                < primeiraPagina.indexOf("VEÍCULOS E PASSAGEIROS"));
         org.junit.jupiter.api.Assertions.assertTrue(texto.toString().contains("VEÍCULOS E PASSAGEIROS"));
         org.junit.jupiter.api.Assertions.assertTrue(texto.toString().contains("Beatriz"));
         org.junit.jupiter.api.Assertions.assertTrue(texto.toString().contains("DEF-5678"));
         org.junit.jupiter.api.Assertions.assertTrue(texto.toString().contains("ROTAS POR VEÍCULO"));
         org.junit.jupiter.api.Assertions.assertTrue(texto.toString().contains("Itabaiana-SE"));
-        verify(api).motoristas("Ana", id, "Noturno", filtro, 1, 0, 0);
-        verify(api).motoristas("Ana", id, "Noturno", filtro, 0, 0, 1);
+        verify(api).motoristas("Ana", id, "Noturno", filtro, 1, 0, 0, true);
+        verify(api).motoristas("Ana", id, "Noturno", filtro, 0, 0, 1, true);
+    }
+
+    @Test
+    void pdfComMuitasRotasComecaNaPrimeiraPaginaEContinuaAntesDosDetalhes() throws Exception {
+        var rotas = java.util.stream.IntStream.range(0, 80)
+                .mapToObj(i -> new InvestigacaoApi.Cidade("Van", "Cidade-" + i, 1))
+                .toList();
+        var veiculo = new InvestigacaoApi.Veiculo(UUID.randomUUID(), LocalDate.of(2030, 1, 3),
+                "Ana", "Noturno", "Van", "ABC-1234", null, false, List.of());
+        var pdf = InvestigacaoMotoristaPdf.gerar("Ana", "", "",
+                new InvestigacaoApi.Filtros(null, null, "", ""), List.of(veiculo), rotas);
+        var reader = new PdfReader(pdf);
+        try {
+            var extrator = new PdfTextExtractor(reader);
+            org.junit.jupiter.api.Assertions.assertTrue(reader.getNumberOfPages() > 1);
+            var primeira = extrator.getTextFromPage(1);
+            org.junit.jupiter.api.Assertions.assertTrue(primeira.contains("ROTAS POR VEÍCULO"));
+            org.junit.jupiter.api.Assertions.assertTrue(primeira.contains("Cidade-0"));
+            var todoTexto = new StringBuilder();
+            for (int pagina = 1; pagina <= reader.getNumberOfPages(); pagina++) {
+                todoTexto.append(extrator.getTextFromPage(pagina));
+            }
+            org.junit.jupiter.api.Assertions.assertTrue(todoTexto.toString().contains("Cidade-79"));
+            org.junit.jupiter.api.Assertions.assertTrue(todoTexto.indexOf("Cidade-79")
+                    < todoTexto.indexOf("VEÍCULOS E PASSAGEIROS"));
+        } finally {
+            reader.close();
+        }
+    }
+
+    @Test
+    void pdfSemRotasMostraAvisoNaPrimeiraPagina() throws Exception {
+        var pdf = InvestigacaoMotoristaPdf.gerar("Ana", "", "",
+                new InvestigacaoApi.Filtros(null, null, "", ""), List.of(), List.of());
+        var primeiraPagina = extrairPagina(pdf, 1);
+        org.junit.jupiter.api.Assertions.assertTrue(primeiraPagina.contains("ROTAS POR VEÍCULO"));
+        org.junit.jupiter.api.Assertions.assertTrue(primeiraPagina.contains("Nenhuma rota encontrada"));
     }
 
     private static InvestigacaoApi.Motoristas relatorioMotorista(InvestigacaoApi.Motorista motorista,
@@ -199,6 +265,15 @@ class InvestigacaoPaginaTest {
                 new InvestigacaoApi.Pagina<>(List.of(motorista), 1, 1, 0),
                 new InvestigacaoApi.Pagina<>(veiculos, 21, paginasVeiculos, 0),
                 new InvestigacaoApi.Pagina<>(rotas, 21, paginasRotas, 0), List.of());
+    }
+
+    private static String extrairPagina(byte[] pdf, int pagina) throws Exception {
+        var reader = new PdfReader(pdf);
+        try {
+            return new PdfTextExtractor(reader).getTextFromPage(pagina);
+        } finally {
+            reader.close();
+        }
     }
 
     @Test

@@ -32,7 +32,7 @@
                     <div class="col-sm-6 col-lg-2 d-flex align-items-end"><a class="btn btn-outline-secondary w-100" th:href="@{/relatorios/investigacao/motoristas}">Limpar</a></div>
                     <div class="col-sm-6 col-lg-3 d-flex align-items-end"><button class="btn btn-outline-primary w-100" type="submit"
                             th:formaction="@{/relatorios/investigacao/motoristas/pdf}" formtarget="_blank">
-                        <i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i>Baixar histórico em PDF
+                        <i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i>Visualizar histórico em PDF
                     </button></div>
                 </form>
                 <p th:if="${motoristaId != null}" class="mt-2 mb-0">Um motorista está selecionado. Use <strong>Limpar</strong> para consultar todos novamente.</p>

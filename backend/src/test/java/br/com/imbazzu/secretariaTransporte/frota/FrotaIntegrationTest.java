@@ -3,6 +3,10 @@ package br.com.imbazzu.secretariaTransporte.frota;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDate;
 import java.util.UUID;
@@ -14,6 +18,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -21,6 +26,7 @@ import org.testcontainers.mysql.MySQLContainer;
 
 import br.com.imbazzu.secretariaTransporte.motorista.MotoristaService;
 import br.com.imbazzu.secretariaTransporte.compartilhados.excecoes.gerais.RegraDeNegocioException;
+import br.com.imbazzu.secretariaTransporte.compartilhados.excecoes.gerais.EntidadeNaoEncontradoException;
 
 @Testcontainers(disabledWithoutDocker = true)
 @SpringBootTest(properties = {
@@ -44,6 +50,7 @@ class FrotaIntegrationTest {
     @Autowired private MotoristaService motoristas;
     @Autowired private ViagemFrotaService viagensFrota;
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private MockMvc mvc;
 
     @Test
     @Transactional
@@ -94,6 +101,82 @@ class FrotaIntegrationTest {
         frota.vincularMotorista(veiculo.id(), motorista.id(), LocalDate.of(2037, 1, 1));
 
         assertThrows(RegraDeNegocioException.class, () -> motoristas.excluirMotorista(motorista.id()));
+    }
+
+    @Test
+    @Transactional
+    void observacoesDeManutencaoSaoListadasEPreservadasComoHistorico() throws Exception {
+        var veiculo = frota.salvarVeiculo(null, "OBS1A23", "82345678901", "Carro teste", true);
+        var outro = frota.salvarVeiculo(null, "OBS2A23", "92345678901", "Outro veículo", true);
+        var data = LocalDate.of(2037, 3, 5);
+        for (int i = 0; i < 12; i++) {
+            frota.adicionarObservacao(veiculo.id(), data.plusDays(i), "Manutenção " + i);
+        }
+        frota.adicionarObservacao(outro.id(), data, "Outro veículo");
+
+        var primeira = frota.listarObservacoes(veiculo.id(), 0, 5, "", null, null);
+        var terceira = frota.listarObservacoes(veiculo.id(), 2, 5, "", null, null);
+        assertEquals(12, primeira.totalElementos());
+        assertEquals(3, primeira.totalPaginas());
+        assertEquals(5, primeira.conteudo().size());
+        assertEquals("Manutenção 11", primeira.conteudo().getFirst().observacao());
+        assertEquals(2, terceira.conteudo().size());
+        assertEquals("Manutenção 0", terceira.conteudo().getLast().observacao());
+        mvc.perform(get("/frota/veiculos/{id}/observacoes", veiculo.id())
+                        .param("pagina", "2").param("tamanho", "5"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElementos").value(12))
+                .andExpect(jsonPath("$.totalPaginas").value(3))
+                .andExpect(jsonPath("$.conteudo.length()").value(2))
+                .andExpect(jsonPath("$.conteudo[1].observacao").value("Manutenção 0"));
+        frota.arquivarVeiculo(veiculo.id(), true);
+        assertEquals(12, frota.listarObservacoes(veiculo.id(), 0, 5, "", null, null).totalElementos());
+        assertThrows(RegraDeNegocioException.class, () -> frota.excluirVeiculo(veiculo.id()));
+    }
+
+    @Test
+    @Transactional
+    void filtraHistoricoPorTextoEPeriodoSemMisturarVeiculos() throws Exception {
+        var veiculo = frota.salvarVeiculo(null, "FIL1A23", "11345678901", null, true);
+        var outro = frota.salvarVeiculo(null, "FIL2A23", "21345678901", null, true);
+        var data = LocalDate.of(2037, 3, 5);
+        frota.adicionarObservacao(veiculo.id(), data.minusDays(1), "Troca de óleo");
+        frota.adicionarObservacao(veiculo.id(), data, "Troca de óleo 100%");
+        frota.adicionarObservacao(veiculo.id(), data.plusDays(1), "TROCA DE ÓLEO");
+        frota.adicionarObservacao(veiculo.id(), data.plusDays(1), "Troca de pneus");
+        frota.adicionarObservacao(outro.id(), data, "Troca de óleo");
+
+        mvc.perform(get("/frota/veiculos/{id}/observacoes", veiculo.id())
+                        .param("busca", "ÓLEO").param("inicio", data.toString())
+                        .param("fim", data.plusDays(1).toString()).param("tamanho", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElementos").value(2))
+                .andExpect(jsonPath("$.totalPaginas").value(2))
+                .andExpect(jsonPath("$.conteudo[0].observacao").value("TROCA DE ÓLEO"));
+        assertEquals(1, frota.listarObservacoes(veiculo.id(), 0, 5, "%", null, null).totalElementos());
+        assertThrows(RegraDeNegocioException.class,
+                () -> frota.listarObservacoes(veiculo.id(), 0, 5, "", data.plusDays(1), data));
+    }
+
+    @Test
+    @Transactional
+    void excluiSomenteObservacaoDoVeiculoAtivo() throws Exception {
+        var veiculo = frota.salvarVeiculo(null, "EXC1A23", "31345678901", null, true);
+        var outro = frota.salvarVeiculo(null, "EXC2A23", "41345678901", null, true);
+        var registro = frota.adicionarObservacao(veiculo.id(), LocalDate.of(2037, 3, 5), "Troca de pneus");
+        var registroOutro = frota.adicionarObservacao(outro.id(), LocalDate.of(2037, 3, 5), "Outro veículo");
+
+        assertThrows(EntidadeNaoEncontradoException.class,
+                () -> frota.excluirObservacao(veiculo.id(), registroOutro.id()));
+        assertThrows(EntidadeNaoEncontradoException.class,
+                () -> frota.excluirObservacao(veiculo.id(), UUID.randomUUID()));
+        frota.arquivarVeiculo(veiculo.id(), true);
+        assertThrows(RegraDeNegocioException.class, () -> frota.excluirObservacao(veiculo.id(), registro.id()));
+        frota.arquivarVeiculo(veiculo.id(), false);
+        mvc.perform(delete("/frota/veiculos/{id}/observacoes/{observacaoId}", veiculo.id(), registro.id()))
+                .andExpect(status().isOk());
+        assertEquals(0, frota.listarObservacoes(veiculo.id(), 0, 5, "", null, null).totalElementos());
+        assertEquals(1, frota.listarObservacoes(outro.id(), 0, 5, "", null, null).totalElementos());
     }
 
     @Test

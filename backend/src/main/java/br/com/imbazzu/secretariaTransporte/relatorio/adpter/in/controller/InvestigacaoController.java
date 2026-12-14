@@ -90,7 +90,8 @@ public class InvestigacaoController {
             @RequestParam(required = false) LocalDate inicio, @RequestParam(required = false) LocalDate fim,
             @RequestParam(defaultValue = "") String cidade, @RequestParam(defaultValue = "") String destino,
             @RequestParam(defaultValue = "0") int pagina, @RequestParam(defaultValue = "0") int resumoPagina,
-            @RequestParam(defaultValue = "0") int cidadePagina) {
+            @RequestParam(defaultValue = "0") int cidadePagina,
+            @RequestParam(defaultValue = "false") boolean incluirRotas) {
         validar(inicio, fim);
         nome = nome.strip();
         categoria = categoria.strip();
@@ -99,7 +100,7 @@ public class InvestigacaoController {
         var resumo = repositorio.resumoGeral(nome, motorista, categoria, inicio, fim, cidade, destino);
         var motoristas = repositorio.resumoMotoristas(nome, motorista, categoria, inicio, fim, cidade, destino, pagina(resumoPagina));
         var veiculos = repositorio.veiculos(nome, motorista, categoria, inicio, fim, cidade, destino, pagina(pagina));
-        var cidades = motorista == null ? null : Pagina.de(
+        var cidades = motorista == null && !incluirRotas ? null : Pagina.de(
                 repositorio.rotasCidadesMotorista(nome, motorista, categoria, inicio, fim, cidade, destino, pagina(cidadePagina)),
                 c -> new Cidade(c.getTipo(), c.getCidades(), c.getVeiculos()));
         var viagensPorCidade = repositorio.viagensPorCidadeMotorista(nome, motorista, categoria, inicio, fim, cidade, destino)

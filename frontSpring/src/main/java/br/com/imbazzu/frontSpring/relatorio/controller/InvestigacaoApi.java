@@ -59,12 +59,18 @@ public class InvestigacaoApi {
     }
 
     public Motoristas motoristas(String nome, UUID motorista, String categoria, Filtros filtros, int pagina, int resumoPagina, int cidadePagina) {
+        return motoristas(nome, motorista, categoria, filtros, pagina, resumoPagina, cidadePagina, false);
+    }
+
+    public Motoristas motoristas(String nome, UUID motorista, String categoria, Filtros filtros, int pagina,
+            int resumoPagina, int cidadePagina, boolean incluirRotas) {
         var resultado = retry.executar(() -> api.get().uri(uri -> {
             var builder = filtros(uri.path("/relatorios/investigacao/motoristas"), filtros);
             if (motorista != null) builder.queryParam("motorista", motorista);
             return builder
                 .queryParam("nome", "{nome}").queryParam("categoria", "{categoria}")
                 .queryParam("pagina", pagina).queryParam("resumoPagina", resumoPagina).queryParam("cidadePagina", cidadePagina)
+                .queryParam("incluirRotas", incluirRotas)
                 .build(Map.of("nome", nome, "categoria", categoria, "cidade", filtros.cidade(), "destino", filtros.destino()));
         })
                 .retrieve().body(Motoristas.class));

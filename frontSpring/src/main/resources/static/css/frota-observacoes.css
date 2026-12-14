@@ -1,0 +1,15 @@
+.observacoes-vazio {
+    background: #f8fafc;
+    border: 1px dashed #b8c5d1;
+}
+
+.observacao-item {
+    background: #f8fafc;
+    border: 1px solid #e0e7ed;
+    border-left: 3px solid #0d6efd;
+}
+
+.observacao-texto {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}

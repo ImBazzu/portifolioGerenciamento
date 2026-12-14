@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/head :: head('Observações do veículo')}"></head>
+<body class="bg-light">
+<div class="d-flex min-vh-100">
+    <aside th:replace="~{layout/sidebar :: sidebar}"></aside>
+    <main th:replace="~{layout/principal :: principal(~{::conteudo})}">
+        <div th:fragment="conteudo" class="app-page">
+            <link rel="stylesheet" th:href="@{/css/frota-observacoes.css}">
+            <nav aria-label="Navegação" class="mb-3">
+                <a class="text-decoration-none" th:href="@{/frota(arquivados=${arquivados})}">
+                    <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Voltar para a frota
+                </a>
+            </nav>
+            <header class="mb-4">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                    <span class="badge text-bg-primary" th:text="${veiculo.placa()}"></span>
+                    <span th:if="${arquivados}" class="badge text-bg-secondary">Arquivado</span>
+                </div>
+                <h1 class="h3 mb-1">Observações e manutenção</h1>
+                <p class="text-muted mb-0">
+                    <span th:text="${veiculo.identificacao() == null ? 'Veículo' : veiculo.identificacao()}"></span>
+                    <span th:if="${veiculo.tipoVeiculoNome() != null}" th:text="${' · ' + veiculo.tipoVeiculoNome()}"></span>
+                </p>
+            </header>
+
+            <div th:fragment="conteudoObservacoes" id="observacoes-conteudo">
+                <div th:if="${sucesso != null}" class="alert alert-success" role="status" th:text="${sucesso}"></div>
+                <div th:if="${erro != null}" class="alert alert-danger" role="alert" th:text="${erro}"></div>
+                <div th:if="${arquivados}" class="alert alert-info">
+                    Este veículo está arquivado. O histórico permanece disponível para consulta; reative-o para adicionar ou excluir observações.
+                </div>
+                <div class="row g-4 align-items-start">
+                    <div class="col-lg-5" th:unless="${arquivados}">
+                        <section class="card border-0 shadow-sm">
+                            <div class="card-body p-4">
+                                <h2 class="h5 mb-2">Registrar observação</h2>
+                                <p class="text-muted small">Registre serviços, reparos ou outras informações importantes sobre este veículo.</p>
+                                <form method="post" th:action="@{/frota/veiculos/{id}/observacoes(id=${veiculo.id()})}"
+                                      th:attr="hx-post=@{/frota/veiculos/{id}/observacoes(id=${veiculo.id()})}"
+                                      hx-target="#observacoes-conteudo" hx-swap="outerHTML"
+                                      hx-sync="this:drop" hx-disabled-elt="find button[type=submit]">
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold" for="data-observacao">Data da ocorrência</label>
+                                        <input class="form-control" id="data-observacao" name="data" type="date"
+                                               th:value="${dataObservacao}" required>
+                                        <div class="form-text">Informe a data em que o serviço ou fato ocorreu.</div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold" for="texto-observacao">O que aconteceu?</label>
+                                        <textarea class="form-control" id="texto-observacao" name="observacao" rows="4"
+                                                  maxlength="1000" required aria-describedby="ajuda-observacao"
+                                                  placeholder="Ex.: troca de óleo e filtro realizada aos 20.000 km."
+                                                  th:text="${textoObservacao}"></textarea>
+                                        <div id="ajuda-observacao" class="form-text">Até 1.000 caracteres. Inclua detalhes úteis, como quilometragem.</div>
+                                    </div>
+                                    <button class="btn btn-primary w-100" type="submit">
+                                        <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Registrar observação
+                                    </button>
+                                </form>
+                            </div>
+                        </section>
+                    </div>
+                    <div th:class="${arquivados ? 'col-12' : 'col-lg-7'}">
+                        <section th:fragment="historico" id="historico-observacoes" class="card border-0 shadow-sm" aria-live="polite">
+                            <div class="card-body p-4">
+                                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                                    <div>
+                                        <h2 class="h5 mb-1">Histórico de observações</h2>
+                                        <p class="text-muted small mb-0">Registros mais recentes primeiro.</p>
+                                    </div>
+                                    <span th:if="${observacoes != null}" class="badge rounded-pill text-bg-light border text-dark"
+                                          th:text="${observacoes.totalElementos() + ' registro(s)'}"></span>
+                                </div>
+                                <form id="filtro-observacoes" method="get"
+                                      th:action="@{/frota/veiculos/{id}/observacoes(id=${veiculo.id()})}"
+                                      th:attr="hx-get=@{/frota/veiculos/{id}/observacoes(id=${veiculo.id()})}"
+                                      hx-target="#historico-observacoes" hx-swap="outerHTML" class="row g-2 mb-3">
+                                    <input type="hidden" name="arquivados" th:value="${arquivados}">
+                                    <input type="hidden" name="somenteHistorico" value="true">
+                                    <div class="col-12">
+                                        <label class="form-label small fw-semibold" for="busca-observacoes">Buscar no histórico</label>
+                                        <input id="busca-observacoes" class="form-control" type="search" name="busca"
+                                               th:value="${filtros.busca()}" placeholder="Ex.: troca de óleo">
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <label class="form-label small fw-semibold" for="inicio-observacoes">De</label>
+                                        <input id="inicio-observacoes" class="form-control" type="date" name="inicio" th:value="${filtros.inicio()}">
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <label class="form-label small fw-semibold" for="fim-observacoes">Até</label>
+                                        <input id="fim-observacoes" class="form-control" type="date" name="fim" th:value="${filtros.fim()}">
+                                    </div>
+                                    <div class="col-12 d-flex gap-2">
+                                        <button type="submit" class="btn btn-sm btn-primary">Filtrar</button>
+                                        <a class="btn btn-sm btn-outline-secondary"
+                                           th:href="@{/frota/veiculos/{id}/observacoes(id=${veiculo.id()},arquivados=${arquivados})}"
+                                           th:attr="hx-get=@{/frota/veiculos/{id}/observacoes(id=${veiculo.id()},arquivados=${arquivados},somenteHistorico=true)}"
+                                           hx-target="#historico-observacoes" hx-swap="outerHTML">Limpar filtros</a>
+                                    </div>
+                                </form>
+                                <div th:if="${erroFiltro != null}" class="alert alert-danger" role="alert" th:text="${erroFiltro}"></div>
+                                <div th:if="${sucessoHistorico != null}" class="alert alert-success" role="status" th:text="${sucessoHistorico}"></div>
+                                <div th:if="${erroHistorico != null}" class="alert alert-danger" role="alert" th:text="${erroHistorico}"></div>
+                                <div th:if="${observacoes != null and observacoes.totalElementos() == 0}" class="observacoes-vazio text-center rounded p-4">
+                                    <i class="bi bi-journal-text fs-2 text-secondary" aria-hidden="true"></i>
+                                    <h3 class="h6 mt-2">Nenhuma observação encontrada</h3>
+                                    <p th:if="${!filtros.busca().isEmpty() or filtros.inicio() != null or filtros.fim() != null}"
+                                       class="text-muted small mb-0">Experimente ajustar ou limpar os filtros.</p>
+                                    <p th:unless="${!filtros.busca().isEmpty() or filtros.inicio() != null or filtros.fim() != null}"
+                                       class="text-muted small mb-0"
+                                       th:text="${arquivados ? 'Este veículo ainda não possui registros.' : 'Use o formulário para registrar a primeira manutenção ou observação.'}"></p>
+                                </div>
+                                <ol th:if="${observacoes != null and !#lists.isEmpty(observacoes.conteudo())}" class="list-unstyled mb-0">
+                                    <li th:each="item : ${observacoes.conteudo()}" class="observacao-item rounded p-3 mb-2">
+                                        <div class="d-flex justify-content-between align-items-start gap-2">
+                                            <time class="small fw-semibold text-primary"
+                                                  th:datetime="${item.data()}"
+                                                  th:text="${#temporals.format(item.data(), 'dd/MM/yyyy')}"></time>
+                                            <form th:unless="${arquivados}" method="post"
+                                                  th:action="@{/frota/veiculos/{id}/observacoes/{observacaoId}/excluir(id=${veiculo.id()},observacaoId=${item.id()})}"
+                                                  th:attr="hx-post=@{/frota/veiculos/{id}/observacoes/{observacaoId}/excluir(id=${veiculo.id()},observacaoId=${item.id()})}"
+                                                  hx-target="#historico-observacoes" hx-swap="outerHTML"
+                                                  hx-sync="this:drop" hx-disabled-elt="find button[type=submit]"
+                                                  hx-confirm="Excluir esta observação definitivamente?"
+                                                  onsubmit="if (!window.htmx) return confirm('Excluir esta observação definitivamente?')">
+                                                <input type="hidden" name="pagina" th:value="${observacoes.paginaAtual()}">
+                                                <input type="hidden" name="busca" th:value="${filtros.busca()}">
+                                                <input type="hidden" name="inicio" th:value="${filtros.inicio()}">
+                                                <input type="hidden" name="fim" th:value="${filtros.fim()}">
+                                                <noscript><label class="small"><input type="checkbox" required> Confirmo a exclusão definitiva</label></noscript>
+                                                <button type="submit" class="btn btn-sm btn-outline-danger"
+                                                        th:attr="aria-label=${'Excluir observação de ' + #temporals.format(item.data(), 'dd/MM/yyyy')}">Excluir</button>
+                                            </form>
+                                        </div>
+                                        <p class="observacao-texto mb-0 mt-2" th:text="${item.observacao()}"></p>
+                                    </li>
+                                </ol>
+                                <nav th:if="${observacoes != null and observacoes.totalPaginas() > 1}" aria-label="Páginas de observações"
+                                     class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
+                                    <span class="small text-muted"
+                                          th:text="${'Página ' + (observacoes.paginaAtual() + 1) + ' de ' + observacoes.totalPaginas()}"></span>
+                                    <div class="d-flex gap-2">
+                                        <a th:if="${observacoes.paginaAtual() > 0}" class="btn btn-sm btn-outline-secondary"
+                                           th:href="@{/frota/veiculos/{id}/observacoes(id=${veiculo.id()},arquivados=${arquivados},pagina=${observacoes.paginaAtual() - 1},busca=${filtros.busca()},inicio=${filtros.inicio()},fim=${filtros.fim()})}"
+                                           th:attr="hx-get=@{/frota/veiculos/{id}/observacoes(id=${veiculo.id()},arquivados=${arquivados},pagina=${observacoes.paginaAtual() - 1},busca=${filtros.busca()},inicio=${filtros.inicio()},fim=${filtros.fim()},somenteHistorico=true)}"
+                                           hx-target="#historico-observacoes" hx-swap="outerHTML">Anterior</a>
+                                        <a th:if="${observacoes.paginaAtual() + 1 < observacoes.totalPaginas()}" class="btn btn-sm btn-outline-secondary"
+                                           th:href="@{/frota/veiculos/{id}/observacoes(id=${veiculo.id()},arquivados=${arquivados},pagina=${observacoes.paginaAtual() + 1},busca=${filtros.busca()},inicio=${filtros.inicio()},fim=${filtros.fim()})}"
+                                           th:attr="hx-get=@{/frota/veiculos/{id}/observacoes(id=${veiculo.id()},arquivados=${arquivados},pagina=${observacoes.paginaAtual() + 1},busca=${filtros.busca()},inicio=${filtros.inicio()},fim=${filtros.fim()},somenteHistorico=true)}"
+                                           hx-target="#historico-observacoes" hx-swap="outerHTML">Próxima</a>
+                                    </div>
+                                </nav>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+<div th:fragment="modal" th:if="${modalHtmx == true}" class="custom-modal-backdrop">
+    <section class="custom-modal-card bg-white rounded shadow-lg p-4" role="dialog" aria-modal="true"
+             aria-labelledby="observacoes-titulo">
+        <header class="d-flex justify-content-between align-items-start gap-3 border-bottom pb-3 mb-3">
+            <div>
+                <h2 id="observacoes-titulo" class="h5 mb-1">Observações e manutenção</h2>
+                <p class="text-muted small mb-0">
+                    <strong th:text="${veiculo.placa()}"></strong>
+                    <span th:if="${veiculo.identificacao() != null}" th:text="${' · ' + veiculo.identificacao()}"></span>
+                    <span th:if="${arquivados}" class="badge text-bg-secondary ms-1">Arquivado</span>
+                </p>
+            </div>
+            <button type="button" class="btn-close" aria-label="Fechar"
+                    th:attr="hx-get=@{/frota/observacoes/fechar}" hx-target="#modal" hx-swap="innerHTML"></button>
+        </header>
+        <div class="modal-body">
+            <div th:replace="~{frota/observacoes :: conteudoObservacoes}"></div>
+        </div>
+    </section>
+</div>
+</body>
+</html>

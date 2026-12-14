@@ -7,6 +7,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -23,6 +25,11 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.client.HttpClientErrorException;
+import java.nio.charset.StandardCharsets;
+import br.com.imbazzu.frontSpring.controller.dto.ResultadoPaginado;
 
 @SpringBootTest
 @AutoConfigureMockMvc(addFilters = false)
@@ -30,6 +37,7 @@ class FrotaPaginaTest {
     @Autowired private MockMvc mvc;
     @MockitoBean private FrotaApi frota;
     @MockitoBean private MultaApi multas;
+    private static final FrotaApi.FiltrosObservacoes SEM_FILTROS = new FrotaApi.FiltrosObservacoes("", null, null);
 
     @Test
     void renderizaVeiculosEVinculosNaPaginaDaFrota() throws Exception {
@@ -45,6 +53,9 @@ class FrotaPaginaTest {
                 .andExpect(content().string(containsString("Cadastrar veículo")))
                 .andExpect(content().string(containsString("ABC1D23")))
                 .andExpect(content().string(containsString("Ana Motorista")))
+                .andExpect(content().string(containsString("Ver observações")))
+                .andExpect(content().string(containsString("/frota/veiculos/" + veiculoId + "/observacoes")))
+                .andExpect(content().string(containsString("hx-target=\"#modal\"")))
                 .andReturn().getResponse().getContentAsString();
         int fimCartao = html.indexOf("</article>");
         int inicioModal = html.indexOf("id=\"veiculoModal-" + veiculoId + "\"");
@@ -106,6 +117,182 @@ class FrotaPaginaTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(flash().attribute("sucesso", containsString("histórico foi preservado")));
         verify(frota).encerrar(veiculo, motorista, inicio, LocalDate.now());
+    }
+
+    @Test
+    void registraObservacaoDeManutencao() throws Exception {
+        var veiculo = UUID.randomUUID();
+        var data = LocalDate.of(2035, 6, 10);
+        mvc.perform(post("/frota/veiculos/{id}/observacoes", veiculo)
+                        .param("data", data.toString())
+                        .param("observacao", "Troca de óleo realizada"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/frota/veiculos/" + veiculo + "/observacoes"))
+                .andExpect(flash().attribute("sucesso", "Observação registrada."));
+        verify(frota).adicionarObservacao(veiculo, data, "Troca de óleo realizada");
+    }
+
+    @Test
+    void mostraHistoricoEFormularioDeObservacoesEPermiteConsultarArquivado() throws Exception {
+        var id = UUID.randomUUID();
+        var observacao = new FrotaApi.Observacao(UUID.randomUUID(), LocalDate.of(2035, 6, 10),
+                "Troca de óleo realizada");
+        var veiculo = new FrotaApi.Veiculo(id, "ABC1234", "12345678901",
+                "Van branca", true, null, "Van", null, List.of());
+        when(frota.veiculos(false)).thenReturn(List.of(veiculo));
+        when(frota.veiculos(true)).thenReturn(List.of(veiculo));
+        when(frota.observacoes(id, 0, SEM_FILTROS)).thenReturn(new ResultadoPaginado<>(List.of(observacao), 0, 5, 6, 2));
+        when(frota.observacoes(id, 1, SEM_FILTROS)).thenReturn(new ResultadoPaginado<>(
+                List.of(new FrotaApi.Observacao(UUID.randomUUID(), LocalDate.of(2035, 6, 1), "Troca de pneus")),
+                1, 5, 6, 2));
+
+        mvc.perform(get("/frota/veiculos/{id}/observacoes", id).header("HX-Request", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("role=\"dialog\"")))
+                .andExpect(content().string(containsString("Troca de óleo realizada")))
+                .andExpect(content().string(containsString("10/06/2035")))
+                .andExpect(content().string(containsString("Registrar observação")))
+                .andExpect(content().string(containsString("Página 1 de 2")))
+                .andExpect(content().string(containsString("Próxima")))
+                .andExpect(content().string(containsString("hx-confirm=\"Excluir esta observação definitivamente?\"")))
+                .andExpect(content().string(containsString("hx-post=\"/frota/veiculos/" + id + "/observacoes\"")));
+        mvc.perform(get("/frota/veiculos/{id}/observacoes", id).header("HX-Request", "true")
+                        .param("pagina", "1").param("somenteHistorico", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Troca de pneus")))
+                .andExpect(content().string(not(containsString("Troca de óleo realizada"))))
+                .andExpect(content().string(containsString("Página 2 de 2")))
+                .andExpect(content().string(containsString("Anterior")))
+                .andExpect(content().string(not(containsString("Registrar observação"))));
+        verify(frota).observacoes(id, 1, SEM_FILTROS);
+        mvc.perform(get("/frota/veiculos/{id}/observacoes", id).param("arquivados", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("O histórico permanece disponível para consulta")))
+                .andExpect(content().string(containsString("Troca de óleo realizada")))
+                .andExpect(content().string(not(containsString("role=\"dialog\""))))
+                .andExpect(content().string(not(containsString("Registrar observação"))))
+                .andExpect(content().string(not(containsString("hx-confirm=\"Excluir esta observação"))));
+    }
+
+    @Test
+    void filtrosSaoPreservadosNaPaginacaoEExclusao() throws Exception {
+        var id = UUID.randomUUID();
+        var registro = new FrotaApi.Observacao(UUID.randomUUID(), LocalDate.of(2035, 6, 10), "Troca de pneus");
+        var filtros = new FrotaApi.FiltrosObservacoes("pneus", LocalDate.of(2035, 6, 1), LocalDate.of(2035, 6, 30));
+        when(frota.veiculos(false)).thenReturn(List.of(new FrotaApi.Veiculo(id, "ABC1234",
+                "12345678901", null, true, null, null, null, List.of())));
+        when(frota.observacoes(id, 0, filtros)).thenReturn(new ResultadoPaginado<>(List.of(registro), 0, 5, 6, 2));
+        mvc.perform(get("/frota/veiculos/{id}/observacoes", id).header("HX-Request", "true")
+                        .param("somenteHistorico", "true").param("busca", "pneus")
+                        .param("inicio", "2035-06-01").param("fim", "2035-06-30"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("busca=pneus")))
+                .andExpect(content().string(containsString("inicio=2035-06-01")))
+                .andExpect(content().string(containsString("name=\"busca\" value=\"pneus\"")))
+                .andExpect(content().string(containsString(registro.id() + "/excluir")))
+                .andExpect(content().string(not(containsString("Registrar observação"))));
+        verify(frota).observacoes(id, 0, filtros);
+    }
+
+    @Test
+    void exclusaoHtmxVoltaParaPaginaValidaEMantemFiltro() throws Exception {
+        var id = UUID.randomUUID();
+        var registroId = UUID.randomUUID();
+        var filtros = new FrotaApi.FiltrosObservacoes("pneus", null, null);
+        when(frota.veiculos(false)).thenReturn(List.of(new FrotaApi.Veiculo(id, "ABC1234",
+                "12345678901", null, true, null, null, null, List.of())));
+        when(frota.observacoes(id, 1, filtros)).thenReturn(new ResultadoPaginado<>(List.of(), 1, 5, 5, 1));
+        when(frota.observacoes(id, 0, filtros)).thenReturn(new ResultadoPaginado<>(
+                List.of(new FrotaApi.Observacao(UUID.randomUUID(), LocalDate.of(2035, 6, 1), "Pneus restantes")),
+                0, 5, 5, 1));
+        mvc.perform(post("/frota/veiculos/{id}/observacoes/{observacaoId}/excluir", id, registroId)
+                        .header("HX-Request", "true").param("pagina", "1").param("busca", "pneus"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Observação excluída.")))
+                .andExpect(content().string(containsString("Pneus restantes")))
+                .andExpect(content().string(containsString("name=\"busca\" value=\"pneus\"")))
+                .andExpect(content().string(not(containsString("Registrar observação"))));
+        verify(frota).excluirObservacao(id, registroId);
+        verify(frota).observacoes(id, 0, filtros);
+    }
+
+    @Test
+    void exclusaoSemHtmxRedirecionaComFiltrosEFalhaHtmxExibeErro() throws Exception {
+        var id = UUID.randomUUID();
+        var registroId = UUID.randomUUID();
+        var filtros = new FrotaApi.FiltrosObservacoes("pneus", null, null);
+        when(frota.veiculos(false)).thenReturn(List.of(new FrotaApi.Veiculo(id, "ABC1234",
+                "12345678901", null, true, null, null, null, List.of())));
+        when(frota.observacoes(id, 0, filtros)).thenReturn(new ResultadoPaginado<>(List.of(), 0, 5, 0, 0));
+        doThrow(HttpClientErrorException.create(HttpStatus.BAD_REQUEST, "Bad Request", HttpHeaders.EMPTY,
+                "{\"message\":\"Não foi possível excluir\"}".getBytes(StandardCharsets.UTF_8), StandardCharsets.UTF_8))
+                .when(frota).excluirObservacao(id, registroId);
+        mvc.perform(post("/frota/veiculos/{id}/observacoes/{observacaoId}/excluir", id, registroId)
+                        .header("HX-Request", "true").param("busca", "pneus"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Não foi possível excluir")))
+                .andExpect(content().string(not(containsString("Observação excluída."))));
+        mvc.perform(post("/frota/veiculos/{id}/observacoes/{observacaoId}/excluir", id, registroId)
+                        .param("busca", "pneus").param("pagina", "1"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/frota/veiculos/" + id + "/observacoes?pagina=1&busca=pneus"))
+                .andExpect(flash().attribute("erroHistorico", "Não foi possível excluir"));
+    }
+
+    @Test
+    void intervaloDeFiltroInvalidoExibeErroSemConsultarApi() throws Exception {
+        var id = UUID.randomUUID();
+        when(frota.veiculos(false)).thenReturn(List.of(new FrotaApi.Veiculo(id, "ABC1234",
+                "12345678901", null, true, null, null, null, List.of())));
+        mvc.perform(get("/frota/veiculos/{id}/observacoes", id).header("HX-Request", "true")
+                        .param("somenteHistorico", "true").param("inicio", "2035-06-30").param("fim", "2035-06-01"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("A data inicial não pode ser posterior à data final.")));
+        verify(frota).veiculos(false);
+        org.mockito.Mockito.verifyNoMoreInteractions(frota);
+    }
+
+    @Test
+    void falhaNoRegistroHtmxPreservaTextoEExibeErroNoFormulario() throws Exception {
+        var id = UUID.randomUUID();
+        var data = LocalDate.of(2035, 6, 10);
+        when(frota.veiculos(false)).thenReturn(List.of(new FrotaApi.Veiculo(id, "ABC1234",
+                "12345678901", null, true, null, null, null, List.of())));
+        when(frota.observacoes(id, 0, SEM_FILTROS)).thenReturn(new ResultadoPaginado<>(List.of(), 0, 5, 0, 0));
+        doThrow(HttpClientErrorException.create(HttpStatus.BAD_REQUEST, "Bad Request", HttpHeaders.EMPTY,
+                "{\"message\":\"Não foi possível registrar\"}".getBytes(StandardCharsets.UTF_8), StandardCharsets.UTF_8))
+                .when(frota).adicionarObservacao(id, data, "Troca de pneus");
+        mvc.perform(post("/frota/veiculos/{id}/observacoes", id)
+                        .header("HX-Request", "true").param("data", data.toString())
+                        .param("observacao", "Troca de pneus"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Não foi possível registrar")))
+                .andExpect(content().string(containsString("Troca de pneus")))
+                .andExpect(content().string(containsString("2035-06-10")));
+        mvc.perform(post("/frota/veiculos/{id}/observacoes", id)
+                        .param("data", data.toString()).param("observacao", "Troca de pneus"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/frota/veiculos/" + id + "/observacoes"))
+                .andExpect(flash().attribute("textoObservacao", "Troca de pneus"))
+                .andExpect(flash().attribute("dataObservacao", data))
+                .andExpect(flash().attribute("erro", "Não foi possível registrar"));
+    }
+
+    @Test
+    void registroHtmxAtualizaHistoricoComConfirmacao() throws Exception {
+        var id = UUID.randomUUID();
+        var data = LocalDate.of(2035, 6, 10);
+        var observacao = new FrotaApi.Observacao(UUID.randomUUID(), data, "Troca de pneus");
+        when(frota.veiculos(false)).thenReturn(List.of(new FrotaApi.Veiculo(id, "ABC1234",
+                "12345678901", null, true, null, null, null, List.of())));
+        when(frota.observacoes(id, 0, SEM_FILTROS)).thenReturn(new ResultadoPaginado<>(List.of(observacao), 0, 5, 1, 1));
+        mvc.perform(post("/frota/veiculos/{id}/observacoes", id)
+                        .header("HX-Request", "true").param("data", data.toString())
+                        .param("observacao", "Troca de pneus"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Observação registrada.")))
+                .andExpect(content().string(containsString("Troca de pneus")));
+        verify(frota).adicionarObservacao(id, data, "Troca de pneus");
     }
 
     @Test

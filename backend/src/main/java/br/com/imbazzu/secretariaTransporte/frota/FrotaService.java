@@ -11,9 +11,12 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import br.com.imbazzu.secretariaTransporte.compartilhados.adapter.outbound.persistence.mapper.PageMapper;
+import br.com.imbazzu.secretariaTransporte.compartilhados.domain.pagination.ResultadoPaginado;
 import br.com.imbazzu.secretariaTransporte.compartilhados.excecoes.gerais.EntidadeDuplicadaException;
 import br.com.imbazzu.secretariaTransporte.compartilhados.excecoes.gerais.EntidadeNaoEncontradoException;
 import br.com.imbazzu.secretariaTransporte.compartilhados.excecoes.gerais.RegraDeNegocioException;
@@ -34,6 +37,7 @@ public class FrotaService {
     public record Veiculo(UUID id, String placa, String renavam, String identificacao, boolean daFrota,
             UUID tipoVeiculoId, String tipoVeiculoNome, LocalDateTime dataArquivado,
             List<Vinculo> motoristas) {}
+    public record Observacao(UUID id, LocalDate data, String observacao) {}
     public record Vinculo(UUID motoristaId, String motoristaNome, UUID veiculoId, String placa,
             LocalDate inicioVigencia, LocalDate fimVigencia) {}
     public record MotoristaSugestao(UUID id, String nome) {}
@@ -58,12 +62,14 @@ public class FrotaService {
     private final VeiculoAgendaRepository viagens;
     private final TipificacaoRepository tipificacoes;
     private final AgendamentoQueryPorta agenda;
+    private final ObservacaoVeiculoRepository observacoes;
 
     @Autowired
     public FrotaService(VeiculoFrotaRepository veiculos, MotoristaVeiculoRepository vinculos,
             MultaRepository multas, MotoristaRepository motoristas, CidadeRepository cidades,
             TipoVeiculoQueryRepository tiposVeiculo, VeiculoAgendaRepository viagens,
-            TipificacaoRepository tipificacoes, AgendamentoQueryPorta agenda) {
+            TipificacaoRepository tipificacoes, AgendamentoQueryPorta agenda,
+            ObservacaoVeiculoRepository observacoes) {
         this.veiculos = veiculos;
         this.vinculos = vinculos;
         this.multas = multas;
@@ -73,11 +79,20 @@ public class FrotaService {
         this.viagens = viagens;
         this.tipificacoes = tipificacoes;
         this.agenda = agenda;
+        this.observacoes = observacoes;
+    }
+
+    public FrotaService(VeiculoFrotaRepository veiculos, MotoristaVeiculoRepository vinculos,
+            MultaRepository multas, MotoristaRepository motoristas, CidadeRepository cidades,
+            TipoVeiculoQueryRepository tiposVeiculo, VeiculoAgendaRepository viagens,
+            TipificacaoRepository tipificacoes, AgendamentoQueryPorta agenda) {
+        this(veiculos, vinculos, multas, motoristas, cidades, tiposVeiculo, viagens,
+                tipificacoes, agenda, null);
     }
 
     public FrotaService(VeiculoFrotaRepository veiculos, MotoristaVeiculoRepository vinculos,
             MultaRepository multas, MotoristaRepository motoristas) {
-        this(veiculos, vinculos, multas, motoristas, null, null, null, null, null);
+        this(veiculos, vinculos, multas, motoristas, null, null, null, null, null, null);
     }
 
     @Transactional(readOnly = true)
@@ -94,6 +109,22 @@ public class FrotaService {
                         .filter(id -> id != null).distinct().toList()).stream()
                         .collect(Collectors.toMap(TipoVeiculoJpa::getId, TipoVeiculoJpa::getNome));
         return registros.stream().map(v -> respostaVeiculo(v, tipos.get(v.getTipoVeiculoId()))).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public ResultadoPaginado<Observacao> listarObservacoes(UUID veiculoId, int pagina, int tamanho,
+            String busca, LocalDate inicio, LocalDate fim) {
+        if (pagina < 0 || tamanho < 1 || tamanho > 100) {
+            throw new RegraDeNegocioException("Página ou tamanho de página inválido.");
+        }
+        if (inicio != null && fim != null && inicio.isAfter(fim)) {
+            throw new RegraDeNegocioException("A data inicial não pode ser posterior à data final.");
+        }
+        if (!veiculos.existsById(veiculoId)) {
+            throw new EntidadeNaoEncontradoException("Veículo não encontrado.");
+        }
+        return PageMapper.toDomain(observacoes.buscar(veiculoId, busca == null ? "" : busca.trim(),
+                inicio, fim, PageRequest.of(pagina, tamanho)).map(FrotaService::respostaObservacao));
     }
 
     @Transactional(readOnly = true)
@@ -170,6 +201,37 @@ public class FrotaService {
     }
 
     @Transactional
+    public Observacao adicionarObservacao(UUID veiculoId, LocalDate data, String observacao) {
+        var veiculo = veiculos.findById(veiculoId)
+                .orElseThrow(() -> new EntidadeNaoEncontradoException("Veículo não encontrado."));
+        if (veiculo.getDataArquivado() != null) {
+            throw new RegraDeNegocioException("Reative o veículo antes de registrar observações.");
+        }
+        if (data == null) {
+            throw new RegraDeNegocioException("Informe a data da observação.");
+        }
+        validarTexto(observacao, 1000, "A observação deve ter até 1000 caracteres.", false);
+        var registro = new ObservacaoVeiculoJpa();
+        registro.setId(UUID.randomUUID());
+        registro.setVeiculoId(veiculoId);
+        registro.setData(data);
+        registro.setObservacao(observacao.trim());
+        return respostaObservacao(observacoes.save(registro));
+    }
+
+    @Transactional
+    public void excluirObservacao(UUID veiculoId, UUID observacaoId) {
+        var veiculo = veiculos.findById(veiculoId)
+                .orElseThrow(() -> new EntidadeNaoEncontradoException("Veículo não encontrado."));
+        if (veiculo.getDataArquivado() != null) {
+            throw new RegraDeNegocioException("Reative o veículo antes de excluir observações.");
+        }
+        var registro = observacoes.findByIdAndVeiculoId(observacaoId, veiculoId)
+                .orElseThrow(() -> new EntidadeNaoEncontradoException("Observação não encontrada."));
+        observacoes.delete(registro);
+    }
+
+    @Transactional
     public void arquivarVeiculo(UUID id, boolean arquivar) {
         var veiculo = veiculos.findById(id)
                 .orElseThrow(() -> new EntidadeNaoEncontradoException("Veículo não encontrado."));
@@ -181,9 +243,10 @@ public class FrotaService {
         var veiculo = veiculos.findById(id)
                 .orElseThrow(() -> new EntidadeNaoEncontradoException("Veículo não encontrado."));
         if (vinculos.existsByVeiculo_Id(id) || multas.existsByVeiculoId(id)
+                || (observacoes != null && observacoes.existsByVeiculoId(id))
                 || (viagens != null && viagens.existsByIdVeiculoFrota(id))) {
             throw new RegraDeNegocioException(
-                    "Veículo com histórico de motoristas ou multas não pode ser excluído; arquive-o.");
+                    "Veículo com histórico de motoristas, observações ou multas não pode ser excluído; arquive-o.");
         }
         try {
             veiculos.delete(veiculo);
@@ -499,6 +562,10 @@ public class FrotaService {
         return new Veiculo(veiculo.getId(), veiculo.getPlaca(), veiculo.getRenavam(),
                 veiculo.getIdentificacao(), veiculo.isDaFrota(), veiculo.getTipoVeiculoId(),
                 tipoVeiculoNome, veiculo.getDataArquivado(), motoristasVinculados);
+    }
+
+    private static Observacao respostaObservacao(ObservacaoVeiculoJpa observacao) {
+        return new Observacao(observacao.getId(), observacao.getData(), observacao.getObservacao());
     }
 
     private static Vinculo respostaVinculo(MotoristaVeiculoJpa vinculo) {

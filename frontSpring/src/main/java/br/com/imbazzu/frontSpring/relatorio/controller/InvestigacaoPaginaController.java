@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -83,18 +84,22 @@ public class InvestigacaoPaginaController {
         }
 
         var filtros = new InvestigacaoApi.Filtros(inicio, fim, cidade, destino);
-        var primeiraPagina = api.motoristas(nome, motorista, categoria, filtros, 0, 0, 0);
+        var primeiraPagina = api.motoristas(nome, motorista, categoria, filtros, 0, 0, 0, true);
         var veiculos = new ArrayList<>(primeiraPagina.veiculos().content());
-        var rotas = primeiraPagina.cidades() == null ? null : new ArrayList<>(primeiraPagina.cidades().content());
+        if (primeiraPagina.cidades() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "A API não retornou as rotas do relatório.");
+        }
+        var rotas = new ArrayList<>(primeiraPagina.cidades().content());
 
         for (int pagina = 1; pagina < primeiraPagina.veiculos().totalPages(); pagina++) {
-            veiculos.addAll(api.motoristas(nome, motorista, categoria, filtros, pagina, 0, 0).veiculos().content());
+            veiculos.addAll(api.motoristas(nome, motorista, categoria, filtros, pagina, 0, 0, true).veiculos().content());
         }
-        if (primeiraPagina.cidades() != null) {
-            for (int pagina = 1; pagina < primeiraPagina.cidades().totalPages(); pagina++) {
-                var resultadoPagina = api.motoristas(nome, motorista, categoria, filtros, 0, 0, pagina);
-                rotas.addAll(resultadoPagina.cidades().content());
+        for (int pagina = 1; pagina < primeiraPagina.cidades().totalPages(); pagina++) {
+            var resultadoPagina = api.motoristas(nome, motorista, categoria, filtros, 0, 0, pagina, true);
+            if (resultadoPagina.cidades() == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "A API não retornou as rotas do relatório.");
             }
+            rotas.addAll(resultadoPagina.cidades().content());
         }
 
         var nomeMotorista = motorista == null ? "Todos os motoristas" : primeiraPagina.porMotorista().content().stream()
@@ -103,8 +108,7 @@ public class InvestigacaoPaginaController {
         var arquivo = motorista == null ? "historico-motoristas.pdf" : "historico-motorista-" + motorista + ".pdf";
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CACHE_CONTROL, "no-store")
-                .header(HttpHeaders.CONTENT_DISPOSITION,
-                        "attachment; filename=\"" + arquivo + "\"")
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.inline().filename(arquivo).build().toString())
                 .body(pdf);
     }
 

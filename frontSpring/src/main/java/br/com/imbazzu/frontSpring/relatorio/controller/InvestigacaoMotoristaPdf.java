@@ -29,7 +29,6 @@ final class InvestigacaoMotoristaPdf {
     private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
     private static final Color VERDE = new Color(0, 92, 63);
-    private static final Color VERDE_CLARO = new Color(234, 245, 238);
     private static final Color BORDA = new Color(218, 226, 232);
     private static final Color TEXTO = new Color(38, 48, 56);
     private static final Font SECAO = new Font(Font.HELVETICA, 10.5f, Font.BOLD, VERDE);
@@ -38,7 +37,8 @@ final class InvestigacaoMotoristaPdf {
 
     private InvestigacaoMotoristaPdf() {}
 
-    static byte[] gerar(String motorista, String nome, String categoria, Filtros filtros, List<Veiculo> veiculos, List<Cidade> rotas) {
+    static byte[] gerar(String motorista, String nome, String categoria, Filtros filtros,
+            List<Veiculo> veiculos, List<Cidade> rotas) {
         var buffer = new ByteArrayOutputStream();
         var documento = new Document(PageSize.A4.rotate(), 28, 28, 28, 38);
         try {
@@ -52,6 +52,15 @@ final class InvestigacaoMotoristaPdf {
             identificacao.setSpacingBefore(7);
             identificacao.setSpacingAfter(5);
             documento.add(identificacao);
+            if (rotas != null) {
+                adicionarSecao(documento, "ROTAS POR VEÍCULO");
+                if (rotas.isEmpty()) {
+                    documento.add(new Paragraph("Nenhuma rota encontrada para os filtros selecionados.", NORMAL));
+                } else {
+                    adicionarRotas(documento, rotas);
+                }
+            }
+
             documento.add(new Paragraph("Nome: " + texto(nome) + "    Categoria: " + texto(categoria), NORMAL));
             documento.add(new Paragraph("Período: " + data(filtros.inicio()) + " a " + data(filtros.fim())
                     + "    Cidade: " + texto(filtros.cidade()) + "    Destino: " + texto(filtros.destino()), NORMAL));
@@ -66,15 +75,6 @@ final class InvestigacaoMotoristaPdf {
                 documento.add(new Paragraph("Nenhum veículo encontrado para os filtros selecionados.", NORMAL));
             } else {
                 for (var veiculo : veiculos) adicionarVeiculo(documento, veiculo);
-            }
-
-            if (rotas != null) {
-                adicionarSecao(documento, "ROTAS POR VEÍCULO");
-                if (rotas.isEmpty()) {
-                    documento.add(new Paragraph("Nenhuma rota encontrada para os filtros selecionados.", NORMAL));
-                } else {
-                    adicionarRotas(documento, rotas);
-                }
             }
 
             documento.close();

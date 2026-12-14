@@ -146,6 +146,30 @@ class RelatorioJpaIntegrationTest {
                 .andExpect(jsonPath("$.cidades.content.length()").value(1))
                 .andExpect(jsonPath("$.cidades.content[0].cidades").value("Cidade A-SP / Cidade B-SP"))
                 .andExpect(jsonPath("$.cidades.content[0].veiculos").value(1));
+        jdbc.update("INSERT INTO agendamentos (id,data,pessoa_id,lista_id,regra_cadastro_id,tipo_veiculo_id,destino_id,"
+                + "tempo_viagem_segundos,tempo_viagem_nanos,tolerancia_segundos,tolerancia_nanos,hora_chegada,buscar_na_residencia,acompanhantes,veiculo_agendamento_id) "
+                + "SELECT UNHEX('00000000000000000000000000000045'),'2030-01-02',pessoa_id,lista_id,regra_cadastro_id,tipo_veiculo_id,destino_id,"
+                + "tempo_viagem_segundos,tempo_viagem_nanos,tolerancia_segundos,tolerancia_nanos,hora_chegada,buscar_na_residencia,acompanhantes,UNHEX('00000000000000000000000000000033') "
+                + "FROM agendamentos WHERE id=UNHEX('00000000000000000000000000000041')");
+        jdbc.update("INSERT INTO agendamentos (id,data,pessoa_id,lista_id,regra_cadastro_id,tipo_veiculo_id,destino_id,"
+                + "tempo_viagem_segundos,tempo_viagem_nanos,tolerancia_segundos,tolerancia_nanos,hora_chegada,buscar_na_residencia,acompanhantes,veiculo_agendamento_id) "
+                + "SELECT UNHEX('00000000000000000000000000000046'),'2030-01-02',pessoa_id,lista_id,regra_cadastro_id,tipo_veiculo_id,destino_id,"
+                + "tempo_viagem_segundos,tempo_viagem_nanos,tolerancia_segundos,tolerancia_nanos,hora_chegada,buscar_na_residencia,acompanhantes,UNHEX('00000000000000000000000000000032') "
+                + "FROM agendamentos WHERE id=UNHEX('00000000000000000000000000000041')");
+        mvc.perform(get(base + "/motoristas").contextPath("/api").param("incluirRotas", "true")
+                        .param("categoria", "Plantão").param("cidade", "Cidade A"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cidades.totalElements").value(2))
+                .andExpect(jsonPath("$.cidades.content[0].tipo").value("Van"))
+                .andExpect(jsonPath("$.cidades.content[0].cidades").value("Cidade A-SP"))
+                .andExpect(jsonPath("$.cidades.content[0].veiculos").value(2))
+                .andExpect(jsonPath("$.cidades.content[1].cidades").value("Cidade A-SP / Cidade B-SP"));
+        mvc.perform(get(base + "/motoristas").contextPath("/api").param("incluirRotas", "true")
+                        .param("nome", "Bia").param("inicio", "2030-01-02"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cidades.totalElements").value(1))
+                .andExpect(jsonPath("$.cidades.content[0].cidades").value("Cidade A-SP"))
+                .andExpect(jsonPath("$.cidades.content[0].veiculos").value(1));
     }
 
     @Test

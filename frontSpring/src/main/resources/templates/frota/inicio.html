@@ -6,6 +6,7 @@
     <aside th:replace="~{layout/sidebar :: sidebar}"></aside>
     <main th:replace="~{layout/principal :: principal(~{::conteudo})}">
         <div th:fragment="conteudo" class="app-page">
+            <link rel="stylesheet" th:href="@{/css/frota-observacoes.css}">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
                 <div>
                     <h1 class="h3 mb-1">Frota</h1>
@@ -74,6 +75,18 @@
                                     <span class="fw-medium" th:text="${vinculo.motoristaNome()}"></span>
                                 </li>
                             </ul>
+                            <div class="border-top pt-3 mt-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                <div>
+                                    <div class="fw-semibold small">Observações e manutenção</div>
+                                    <div class="text-muted small">Histórico de serviços e reparos</div>
+                                </div>
+                                <a class="btn btn-sm btn-outline-primary"
+                                   th:href="@{/frota/veiculos/{id}/observacoes(id=${v.id()},arquivados=${arquivados})}"
+                                   th:attr="hx-get=@{/frota/veiculos/{id}/observacoes(id=${v.id()},arquivados=${arquivados})},aria-label=${'Observações e manutenção do veículo ' + v.placa()}"
+                                   hx-target="#modal" hx-swap="innerHTML">
+                                    <i class="bi bi-journal-text me-1" aria-hidden="true"></i>Ver observações
+                                </a>
+                            </div>
                         </div>
                     </article>
 
@@ -154,7 +167,7 @@
                                             <button class="btn btn-outline-danger">Arquivar veículo</button>
                                         </form>
                                         <form method="post" th:action="@{/frota/veiculos/{id}/situacao/excluir(id=${v.id()})}"
-                                              onsubmit="return confirm('Excluir definitivamente este veículo? A operação só será possível sem histórico ou multas.')">
+                                              onsubmit="return confirm('Excluir definitivamente este veículo? A operação só será possível sem histórico, observações ou multas.')">
                                             <button class="btn btn-danger">Excluir veículo</button>
                                         </form>
                                     </div>

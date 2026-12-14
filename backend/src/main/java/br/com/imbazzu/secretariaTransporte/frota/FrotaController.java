@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
+import br.com.imbazzu.secretariaTransporte.compartilhados.domain.pagination.ResultadoPaginado;
 
 @RestController
 @RequestMapping("/frota")
@@ -23,6 +24,7 @@ import lombok.RequiredArgsConstructor;
 public class FrotaController {
     public record VeiculoRequest(String placa, String renavam, String identificacao,
             boolean daFrota, UUID tipoVeiculoId) {}
+    public record ObservacaoRequest(LocalDate data, String observacao) {}
     public record VinculoRequest(UUID veiculoId, UUID motoristaId, LocalDate inicioVigencia) {}
     public record EncerrarVinculoRequest(UUID veiculoId, UUID motoristaId, LocalDate inicioVigencia, LocalDate fimVigencia) {}
 
@@ -32,6 +34,25 @@ public class FrotaController {
     public List<FrotaService.Veiculo> listarVeiculos(
             @RequestParam(defaultValue = "false") boolean arquivados) {
         return service.listarVeiculos(arquivados);
+    }
+
+    @GetMapping("/veiculos/{id}/observacoes")
+    public ResultadoPaginado<FrotaService.Observacao> listarObservacoes(@PathVariable UUID id,
+            @RequestParam(defaultValue = "0") int pagina, @RequestParam(defaultValue = "5") int tamanho,
+            @RequestParam(defaultValue = "") String busca,
+            @RequestParam(required = false) LocalDate inicio, @RequestParam(required = false) LocalDate fim) {
+        return service.listarObservacoes(id, pagina, tamanho, busca, inicio, fim);
+    }
+
+    @PostMapping("/veiculos/{id}/observacoes")
+    public FrotaService.Observacao adicionarObservacao(
+            @PathVariable UUID id, @RequestBody ObservacaoRequest request) {
+        return service.adicionarObservacao(id, request.data(), request.observacao());
+    }
+
+    @DeleteMapping("/veiculos/{id}/observacoes/{observacaoId}")
+    public void excluirObservacao(@PathVariable UUID id, @PathVariable UUID observacaoId) {
+        service.excluirObservacao(id, observacaoId);
     }
 
     @GetMapping("/tipos")
