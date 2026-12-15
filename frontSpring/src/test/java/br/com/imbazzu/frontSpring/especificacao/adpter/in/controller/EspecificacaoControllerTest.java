@@ -25,6 +25,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.client.HttpClientErrorException;
 
@@ -70,14 +71,30 @@ class EspecificacaoControllerTest {
     }
 
     @Test
+    @WithMockUser(roles = "GESTAO")
     void paginaIniciaCarregamentoDaTabela() throws Exception {
         mvc.perform(get("/especificacoes"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("<h1>Especificações</h1>")))
+                .andExpect(content().string(containsString("id=\"nav-group-cadastros\" open=\"open\"")))
+                .andExpect(content().string(containsString("href=\"/especificacoes\" class=\"nav-link text-white active\"")))
+                .andExpect(content().string(not(containsString("area-subnavegacao"))))
+                .andExpect(content().string(containsString("href=\"/prioridades\"")))
                 .andExpect(content().string(containsString("hx-get=\"/especificacoes/abrirFormulario\"")))
                 .andExpect(content().string(matchesPattern(
                         "(?s).*hx-get=\"/especificacoes/listar\\?arquivadas=true\"\\s+hx-target=\"#modal\".*")))
                 .andExpect(content().string(containsString("hx-get=\"/especificacoes/listar\"")));
+    }
+
+    @Test
+    @WithMockUser(roles = "GESTAO")
+    void paginaDePrioridadesUsaNavegacaoLateralDaAreaDeCadastros() throws Exception {
+        mvc.perform(get("/prioridades"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"nav-group-cadastros\" open=\"open\"")))
+                .andExpect(content().string(containsString("href=\"/prioridades\" class=\"nav-link text-white active\"")))
+                .andExpect(content().string(not(containsString("area-subnavegacao"))))
+                .andExpect(content().string(containsString("href=\"/especificacoes\"")));
     }
 
     @Test

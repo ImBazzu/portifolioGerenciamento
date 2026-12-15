@@ -33,67 +33,165 @@
     </div>
 
     <!-- MENU DE NAVEGAÇÃO -->
-    <nav class="nav nav-pills flex-column gap-1" id="sidebar-menu">
-        <a th:if="${podeGerenciarOperacao}" th:href="@{/relatorios}" class="nav-link text-white" title="Relatórios" aria-label="Relatórios"
-           th:classappend="${pagina == 'relatorios' ? 'active' : ''}">
-            <i class="bi bi-graph-up"></i><span class="sidebar-label">Relatórios</span>
-        </a>
-        <a th:if="${podeGerenciarOperacao}" th:href="@{/auditoria}" class="nav-link text-white" title="Histórico de auditoria" aria-label="Histórico de auditoria"
-           th:classappend="${pagina == 'auditoria' ? 'active' : ''}">
-            <i class="bi bi-clock-history"></i><span class="sidebar-label">Histórico de auditoria</span>
-        </a>
-        
-        <a th:href="@{/}" class="nav-link text-white" title="Agendamentos" aria-label="Agendamentos"
-           th:classappend="${pagina == 'agendamentos' ? 'active' : ''}">
-            <i class="bi bi-calendar2-check"></i><span class="sidebar-label">Agendamentos</span>
-        </a>
-        <a th:href="@{/pessoas}" class="nav-link text-white" title="Pessoas" aria-label="Pessoas"
-           th:classappend="${pagina == 'pessoas' ? 'active' : ''}">
-            <i class="bi bi-person"></i><span class="sidebar-label">Pessoas</span>
-        </a>
-        <a th:if="${podeGerenciarMotoristas}" th:href="@{/motoristas}" class="nav-link text-white" title="Motoristas" aria-label="Motoristas"
-           th:classappend="${pagina == 'motoristas' ? 'active' : ''}">
-            <i class="bi bi-person-badge"></i><span class="sidebar-label">Motoristas</span>
-        </a>
-        <a th:if="${podeGerenciarOperacao}" th:href="@{/frota}" class="nav-link text-white" title="Frota" aria-label="Frota"
-           th:classappend="${pagina == 'frota' ? 'active' : ''}">
-            <i class="bi bi-truck"></i><span class="sidebar-label">Frota</span>
-        </a>
-        <a th:if="${podeGerenciarOperacao}" th:href="@{/multas}" class="nav-link text-white" title="Multas" aria-label="Multas"
-           th:classappend="${pagina == 'multas' ? 'active' : ''}">
-            <i class="bi bi-receipt"></i><span class="sidebar-label">Multas</span>
-        </a>
-        <a th:href="@{/especificacoes}" class="nav-link text-white" title="Especificações" aria-label="Especificações"
-           th:classappend="${pagina == 'especificacoes' ? 'active' : ''}">
-            <i class="bi bi-card-checklist"></i><span class="sidebar-label">Especificações</span>
-        </a>
-        <a th:if="${podeGerenciarOperacao}" th:href="@{/prioridades}" class="nav-link text-white" title="Prioridades" aria-label="Prioridades"
-           th:classappend="${pagina == 'prioridades' ? 'active' : ''}">
-            <i class="bi bi-flag"></i><span class="sidebar-label">Prioridades</span>
-        </a>
-        
-        <a th:if="${podeGerenciarOperacao}" th:href="@{/localidade}" class="nav-link text-white" title="Cidades e destinos" aria-label="Cidades e destinos"
-           th:classappend="${pagina == 'localidade' ? 'active' : ''}">
-            <i class="bi bi-geo-alt"></i><span class="sidebar-label">Cidades e destinos</span>
-        </a>
+    <nav class="nav flex-column gap-1" id="sidebar-menu" aria-label="Navegação principal">
+        <details class="sidebar-nav-group" id="nav-group-agendamentos"
+                 th:attr="open=${pagina == 'agendamentos' ? 'open' : null}">
+            <summary class="sidebar-nav-group-toggle" aria-label="Agendamentos" title="Agendamentos">
+                <i class="bi bi-calendar2-check" aria-hidden="true"></i>
+                <span class="sidebar-label">Agendamentos</span>
+                <i class="bi bi-chevron-down sidebar-nav-chevron" aria-hidden="true"></i>
+            </summary>
+            <div class="sidebar-nav-items">
+                <a th:href="@{/}" class="nav-link text-white" title="Agenda do dia" aria-label="Agenda do dia"
+                   th:classappend="${pagina == 'agendamentos' and paginaCarros != true ? 'active' : ''}"
+                   th:attr="aria-current=${pagina == 'agendamentos' and paginaCarros != true ? 'page' : null}">
+                    <i class="bi bi-calendar2-week" aria-hidden="true"></i><span class="sidebar-label">Agenda do dia</span>
+                </a>
+                <a th:href="@{/agendamentos/carros}" class="nav-link text-white" title="Carros" aria-label="Carros"
+                   th:classappend="${pagina == 'agendamentos' and paginaCarros == true ? 'active' : ''}"
+                   th:attr="aria-current=${pagina == 'agendamentos' and paginaCarros == true ? 'page' : null}">
+                    <i class="bi bi-car-front" aria-hidden="true"></i><span class="sidebar-label">Carros</span>
+                </a>
+            </div>
+        </details>
 
-        <a th:if="${podeGerenciarOperacao}" th:href="@{/listas}" class="nav-link text-white" title="Listas" aria-label="Listas"
-           th:classappend="${pagina == 'listas' ? 'active' : ''}">
-            <i class="bi bi-list-ul"></i><span class="sidebar-label">Listas</span>
-        </a>
+        <details class="sidebar-nav-group" id="nav-group-cadastros"
+                 th:attr="open=${pagina == 'pessoas' or pagina == 'motoristas' or pagina == 'especificacoes' or pagina == 'prioridades' or pagina == 'localidade' or pagina == 'listas' ? 'open' : null}">
+            <summary class="sidebar-nav-group-toggle" aria-label="Cadastros" title="Cadastros">
+                <i class="bi bi-card-list" aria-hidden="true"></i>
+                <span class="sidebar-label">Cadastros</span>
+                <i class="bi bi-chevron-down sidebar-nav-chevron" aria-hidden="true"></i>
+            </summary>
+            <div class="sidebar-nav-items">
+                <a th:href="@{/pessoas}" class="nav-link text-white" title="Pessoas" aria-label="Pessoas"
+                   th:classappend="${pagina == 'pessoas' ? 'active' : ''}"
+                   th:attr="aria-current=${pagina == 'pessoas' ? 'page' : null}">
+                    <i class="bi bi-person" aria-hidden="true"></i><span class="sidebar-label">Pessoas</span>
+                </a>
+                <a th:if="${podeGerenciarMotoristas}" th:href="@{/motoristas}" class="nav-link text-white" title="Motoristas" aria-label="Motoristas"
+                   th:classappend="${pagina == 'motoristas' ? 'active' : ''}"
+                   th:attr="aria-current=${pagina == 'motoristas' ? 'page' : null}">
+                    <i class="bi bi-person-badge" aria-hidden="true"></i><span class="sidebar-label">Motoristas</span>
+                </a>
+                <a th:if="${podeGerenciarOperacao}" th:href="@{/listas}" class="nav-link text-white" title="Listas" aria-label="Listas"
+                   th:classappend="${pagina == 'listas' ? 'active' : ''}"
+                   th:attr="aria-current=${pagina == 'listas' ? 'page' : null}">
+                    <i class="bi bi-list-ul" aria-hidden="true"></i><span class="sidebar-label">Listas</span>
+                </a>
+                <a th:if="${podeGerenciarOperacao}" th:href="@{/localidade}" class="nav-link text-white" title="Cidades e destinos" aria-label="Cidades e destinos"
+                   th:classappend="${pagina == 'localidade' ? 'active' : ''}"
+                   th:attr="aria-current=${pagina == 'localidade' ? 'page' : null}">
+                    <i class="bi bi-geo-alt" aria-hidden="true"></i><span class="sidebar-label">Cidades e destinos</span>
+                </a>
+                <a th:href="@{/especificacoes}" class="nav-link text-white" title="Especificações" aria-label="Especificações"
+                   th:classappend="${pagina == 'especificacoes' ? 'active' : ''}"
+                   th:attr="aria-current=${pagina == 'especificacoes' ? 'page' : null}">
+                    <i class="bi bi-card-checklist" aria-hidden="true"></i><span class="sidebar-label">Especificações</span>
+                </a>
+                <a th:if="${podeGerenciarOperacao}" th:href="@{/prioridades}" class="nav-link text-white" title="Prioridades" aria-label="Prioridades"
+                   th:classappend="${pagina == 'prioridades' ? 'active' : ''}"
+                   th:attr="aria-current=${pagina == 'prioridades' ? 'page' : null}">
+                    <i class="bi bi-flag" aria-hidden="true"></i><span class="sidebar-label">Prioridades</span>
+                </a>
+            </div>
+        </details>
 
-        <a th:if="${podeGerenciarOperacao}" th:href="@{/veiculo}" class="nav-link text-white" title="Tipos de veículos" aria-label="Tipos de veículos"
-           th:classappend="${pagina == 'veiculos' ? 'active' : ''}">
-            <i class="bi bi-bus-front"></i><span class="sidebar-label">Tipos de veículos</span>
-        </a>
-        <a th:if="${podeGerenciarOperacao}" th:href="@{/usuarios}" class="nav-link text-white" title="Usuários" aria-label="Usuários"
-           th:classappend="${pagina == 'usuarios' ? 'active' : ''}">
-            <i class="bi bi-people"></i><span class="sidebar-label">Usuários</span>
-        </a>
-        <a th:href="@{/minha-conta}" class="nav-link text-white" title="Minha conta" aria-label="Minha conta"
-           th:classappend="${pagina == 'minha-conta' ? 'active' : ''}">
-            <i class="bi bi-person-gear"></i><span class="sidebar-label">Minha conta</span>
-        </a>
+        <details th:if="${podeGerenciarOperacao}" class="sidebar-nav-group" id="nav-group-frota"
+                 th:attr="open=${pagina == 'frota' or pagina == 'multas' or pagina == 'veiculos' ? 'open' : null}">
+            <summary class="sidebar-nav-group-toggle" aria-label="Frota" title="Frota">
+                <i class="bi bi-truck" aria-hidden="true"></i>
+                <span class="sidebar-label">Frota</span>
+                <i class="bi bi-chevron-down sidebar-nav-chevron" aria-hidden="true"></i>
+            </summary>
+            <div class="sidebar-nav-items">
+                <a th:href="@{/frota}" class="nav-link text-white" title="Veículos da frota" aria-label="Veículos da frota"
+                   th:classappend="${pagina == 'frota' ? 'active' : ''}"
+                   th:attr="aria-current=${pagina == 'frota' ? 'page' : null}">
+                    <i class="bi bi-truck" aria-hidden="true"></i><span class="sidebar-label">Veículos</span>
+                </a>
+                <a th:href="@{/veiculo}" class="nav-link text-white" title="Tipos de veículos" aria-label="Tipos de veículos"
+                   th:classappend="${pagina == 'veiculos' ? 'active' : ''}"
+                   th:attr="aria-current=${pagina == 'veiculos' ? 'page' : null}">
+                    <i class="bi bi-bus-front" aria-hidden="true"></i><span class="sidebar-label">Tipos de veículos</span>
+                </a>
+                <a th:href="@{/multas}" class="nav-link text-white" title="Multas" aria-label="Multas"
+                   th:classappend="${pagina == 'multas' ? 'active' : ''}"
+                   th:attr="aria-current=${pagina == 'multas' ? 'page' : null}">
+                    <i class="bi bi-receipt" aria-hidden="true"></i><span class="sidebar-label">Multas</span>
+                </a>
+            </div>
+        </details>
+
+        <details th:if="${podeGerenciarOperacao}" class="sidebar-nav-group" id="nav-group-gestao"
+                 th:attr="open=${pagina == 'relatorios' or pagina == 'auditoria' or pagina == 'usuarios' ? 'open' : null}">
+            <summary class="sidebar-nav-group-toggle" aria-label="Gestão" title="Gestão">
+                <i class="bi bi-gear" aria-hidden="true"></i>
+                <span class="sidebar-label">Gestão</span>
+                <i class="bi bi-chevron-down sidebar-nav-chevron" aria-hidden="true"></i>
+            </summary>
+            <div class="sidebar-nav-items">
+                <details class="sidebar-nav-subgroup" id="nav-subgroup-relatorios"
+                         th:attr="open=${pagina == 'relatorios' ? 'open' : null}">
+                    <summary class="sidebar-nav-subgroup-toggle" aria-label="Relatórios" title="Relatórios">
+                        <i class="bi bi-graph-up" aria-hidden="true"></i>
+                        <span class="sidebar-label">Relatórios</span>
+                        <i class="bi bi-chevron-down sidebar-nav-subgroup-chevron" aria-hidden="true"></i>
+                    </summary>
+                    <div class="sidebar-nav-subgroup-items">
+                        <a th:href="@{/relatorios}" class="nav-link text-white" title="Visão geral" aria-label="Visão geral dos relatórios"
+                           th:classappend="${pagina == 'relatorios' and relatorioSecao == null ? 'active' : ''}"
+                           th:attr="aria-current=${pagina == 'relatorios' and relatorioSecao == null ? 'page' : null}">
+                            <i class="bi bi-grid" aria-hidden="true"></i><span class="sidebar-label">Visão geral</span>
+                        </a>
+                        <a th:href="@{/relatorios/painel}" class="nav-link text-white" title="Painel geral" aria-label="Painel geral"
+                           th:classappend="${relatorioSecao == 'painel' ? 'active' : ''}"
+                           th:attr="aria-current=${relatorioSecao == 'painel' ? 'page' : null}">
+                            <i class="bi bi-bar-chart" aria-hidden="true"></i><span class="sidebar-label">Painel geral</span>
+                        </a>
+                        <a th:href="@{/relatorios/investigacao/motoristas}" class="nav-link text-white" title="Motoristas" aria-label="Relatório de motoristas"
+                           th:classappend="${relatorioSecao == 'motoristas' ? 'active' : ''}"
+                           th:attr="aria-current=${relatorioSecao == 'motoristas' ? 'page' : null}">
+                            <i class="bi bi-person-badge" aria-hidden="true"></i><span class="sidebar-label">Motoristas</span>
+                        </a>
+                        <a th:href="@{/relatorios/investigacao/pessoas}" class="nav-link text-white" title="Pessoas" aria-label="Relatório de pessoas"
+                           th:classappend="${relatorioSecao == 'pessoas' ? 'active' : ''}"
+                           th:attr="aria-current=${relatorioSecao == 'pessoas' ? 'page' : null}">
+                            <i class="bi bi-person" aria-hidden="true"></i><span class="sidebar-label">Pessoas</span>
+                        </a>
+                        <a th:href="@{/relatorios/listas}" class="nav-link text-white" title="Listas" aria-label="Relatório de listas"
+                           th:classappend="${relatorioSecao == 'listas' ? 'active' : ''}"
+                           th:attr="aria-current=${relatorioSecao == 'listas' ? 'page' : null}">
+                            <i class="bi bi-list-check" aria-hidden="true"></i><span class="sidebar-label">Listas</span>
+                        </a>
+                        <a th:href="@{/relatorios/cidades-destinos}" class="nav-link text-white" title="Cidades e destinos" aria-label="Relatório de cidades e destinos"
+                           th:classappend="${relatorioSecao == 'cidades-destinos' ? 'active' : ''}"
+                           th:attr="aria-current=${relatorioSecao == 'cidades-destinos' ? 'page' : null}">
+                            <i class="bi bi-geo-alt" aria-hidden="true"></i><span class="sidebar-label">Cidades e destinos</span>
+                        </a>
+                        <a th:href="@{/relatorios/agendamentos}" class="nav-link text-white" title="Agendamentos" aria-label="Relatório de agendamentos"
+                           th:classappend="${relatorioSecao == 'agendamentos' ? 'active' : ''}"
+                           th:attr="aria-current=${relatorioSecao == 'agendamentos' ? 'page' : null}">
+                            <i class="bi bi-calendar2-week" aria-hidden="true"></i><span class="sidebar-label">Agendamentos</span>
+                        </a>
+                        <a th:href="@{/relatorios/pdf-passageiros}" class="nav-link text-white" title="PDF de passageiros" aria-label="PDF de passageiros"
+                           th:classappend="${relatorioSecao == 'pdf' ? 'active' : ''}"
+                           th:attr="aria-current=${relatorioSecao == 'pdf' ? 'page' : null}">
+                            <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i><span class="sidebar-label">PDF de passageiros</span>
+                        </a>
+                    </div>
+                </details>
+                <a th:href="@{/auditoria}" class="nav-link text-white" title="Histórico de auditoria" aria-label="Histórico de auditoria"
+                   th:classappend="${pagina == 'auditoria' ? 'active' : ''}"
+                   th:attr="aria-current=${pagina == 'auditoria' ? 'page' : null}">
+                    <i class="bi bi-clock-history" aria-hidden="true"></i><span class="sidebar-label">Histórico de auditoria</span>
+                </a>
+                <a th:href="@{/usuarios}" class="nav-link text-white" title="Usuários" aria-label="Usuários"
+                   th:classappend="${pagina == 'usuarios' ? 'active' : ''}"
+                   th:attr="aria-current=${pagina == 'usuarios' ? 'page' : null}">
+                    <i class="bi bi-people" aria-hidden="true"></i><span class="sidebar-label">Usuários</span>
+                </a>
+            </div>
+        </details>
     </nav>
 
     <div class="flex-grow-1"></div>
@@ -109,6 +207,11 @@
                 <div class="small text-white-50" style="font-size: 0.75rem;">Online</div>
             </div>
         </div>
+        <a th:href="@{/minha-conta}" class="nav-link text-white" title="Minha conta" aria-label="Minha conta"
+           th:classappend="${pagina == 'minha-conta' ? 'active' : ''}"
+           th:attr="aria-current=${pagina == 'minha-conta' ? 'page' : null}">
+            <i class="bi bi-person-gear" aria-hidden="true"></i><span class="sidebar-label">Minha conta</span>
+        </a>
         <form th:action="@{/logout}" method="post">
             <button type="submit" class="sidebar-logout btn btn-outline-light btn-sm w-100 rounded-3" aria-label="Sair" title="Sair">
                 <i class="bi bi-box-arrow-right me-2"></i><span class="sidebar-label">Sair</span>

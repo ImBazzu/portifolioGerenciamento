@@ -19,7 +19,6 @@
                     <a class="btn btn-outline-secondary" th:href="@{/relatorios}">Visão geral</a>
                 </div>
                 <div id="erroRelatorio" class="alert alert-danger" role="alert" hidden></div>
-                <th:block th:replace="~{relatorio/fragmentos/subnavegacao :: subnavegacao}"></th:block>
                 <div class="alert alert-info" role="note">Os indicadores mostram registros de agendamento e atribuições atuais, não viagens comprovadamente realizadas.</div>
                 <th:block th:replace="~{relatorio/fragmentos/filtros :: filtros}"></th:block>
                 <th:block th:replace="~{relatorio/fragmentos/navegacao :: navegacao}"></th:block>

@@ -15,7 +15,6 @@
                     </div>
                     <a class="btn btn-outline-secondary" th:href="@{/relatorios}">Visão geral</a>
                 </div>
-                <th:block th:replace="~{relatorio/fragmentos/subnavegacao :: subnavegacao}"></th:block>
                 <div class="alert alert-info" role="note">O PDF inclui agendamentos sem veículo atribuído e não confirma que a viagem ocorreu. Os filtros incluem cadastros arquivados.</div>
                 <section id="pdf-passageiros" class="filter-panel" aria-labelledby="tituloPdfPassageiros">
                     <h2 id="tituloPdfPassageiros" class="filter-title">Gerar PDF por período</h2>

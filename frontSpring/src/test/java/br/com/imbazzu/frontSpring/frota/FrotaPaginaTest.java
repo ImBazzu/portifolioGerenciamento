@@ -25,6 +25,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.client.HttpClientErrorException;
@@ -40,6 +41,7 @@ class FrotaPaginaTest {
     private static final FrotaApi.FiltrosObservacoes SEM_FILTROS = new FrotaApi.FiltrosObservacoes("", null, null);
 
     @Test
+    @WithMockUser(roles = "GESTAO")
     void renderizaVeiculosEVinculosNaPaginaDaFrota() throws Exception {
         var veiculoId = UUID.randomUUID();
         var motoristaId = UUID.randomUUID();
@@ -52,6 +54,10 @@ class FrotaPaginaTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Cadastrar veículo")))
                 .andExpect(content().string(containsString("ABC1D23")))
+                .andExpect(content().string(containsString("id=\"nav-group-frota\" open=\"open\"")))
+                .andExpect(content().string(containsString("href=\"/frota\" class=\"nav-link text-white active\"")))
+                .andExpect(content().string(not(containsString("area-subnavegacao"))))
+                .andExpect(content().string(containsString("href=\"/multas\"")))
                 .andExpect(content().string(containsString("Ana Motorista")))
                 .andExpect(content().string(containsString("Ver observações")))
                 .andExpect(content().string(containsString("/frota/veiculos/" + veiculoId + "/observacoes")))
@@ -65,6 +71,18 @@ class FrotaPaginaTest {
         assertTrue(fimCartao >= 0 && fimCartao < inicioModal);
         assertTrue(inicioModal < fimFormularioVeiculo && fimFormularioVeiculo < formularioVinculo
                 && formularioVinculo < inicioHistorico);
+    }
+
+    @Test
+    @WithMockUser(roles = "GESTAO")
+    void tiposDeVeiculoFicamNaAreaDeFrota() throws Exception {
+        mvc.perform(get("/veiculo"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"nav-group-frota\" open=\"open\"")))
+                .andExpect(content().string(containsString("href=\"/veiculo\" class=\"nav-link text-white active\"")))
+                .andExpect(content().string(not(containsString("area-subnavegacao"))))
+                .andExpect(content().string(containsString("href=\"/frota\"")))
+                .andExpect(content().string(containsString("href=\"/multas\"")));
     }
 
     @Test
@@ -92,10 +110,15 @@ class FrotaPaginaTest {
     }
 
     @Test
+    @WithMockUser(roles = "GESTAO")
     void formularioDeMultaECatalogoTemFormulariosIndependentes() throws Exception {
         when(multas.tipificacoes()).thenReturn(List.of(new MultaApi.Tipificacao("745-5/0", "Excesso de velocidade")));
         String html = mvc.perform(get("/multas")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("data-descricao=\"Excesso de velocidade\"")))
+                .andExpect(content().string(containsString("id=\"nav-group-frota\" open=\"open\"")))
+                .andExpect(content().string(containsString("href=\"/multas\" class=\"nav-link text-white active\"")))
+                .andExpect(content().string(not(containsString("area-subnavegacao"))))
+                .andExpect(content().string(containsString("href=\"/frota\"")))
                 .andExpect(content().string(containsString("/js/multas.js")))
                 .andReturn().getResponse().getContentAsString();
         int inicioMulta = html.indexOf("id=\"novaMultaModal\"");

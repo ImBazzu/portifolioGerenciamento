@@ -6,7 +6,7 @@
     <aside th:replace="~{layout/sidebar :: sidebar}"></aside>
     <main th:replace="~{layout/principal :: principal(~{::conteudo})}">
         <div th:fragment="conteudo" class="app-page relatorios">
-            <link rel="stylesheet" th:href="@{/css/relatorios.css}">
+            <link rel="stylesheet" th:href="@{/css/relatorios.css(v=2)}">
             <div class="page-header">
                 <div class="container-custom">
                     <h1>📊 Relatórios e análises</h1>
