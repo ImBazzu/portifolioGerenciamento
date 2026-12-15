@@ -34,26 +34,11 @@
 
     <!-- MENU DE NAVEGAÇÃO -->
     <nav class="nav flex-column gap-1" id="sidebar-menu" aria-label="Navegação principal">
-        <details class="sidebar-nav-group" id="nav-group-agendamentos"
-                 th:attr="open=${pagina == 'agendamentos' ? 'open' : null}">
-            <summary class="sidebar-nav-group-toggle" aria-label="Agendamentos" title="Agendamentos">
-                <i class="bi bi-calendar2-check" aria-hidden="true"></i>
-                <span class="sidebar-label">Agendamentos</span>
-                <i class="bi bi-chevron-down sidebar-nav-chevron" aria-hidden="true"></i>
-            </summary>
-            <div class="sidebar-nav-items">
-                <a th:href="@{/}" class="nav-link text-white" title="Agenda do dia" aria-label="Agenda do dia"
-                   th:classappend="${pagina == 'agendamentos' and paginaCarros != true ? 'active' : ''}"
-                   th:attr="aria-current=${pagina == 'agendamentos' and paginaCarros != true ? 'page' : null}">
-                    <i class="bi bi-calendar2-week" aria-hidden="true"></i><span class="sidebar-label">Agenda do dia</span>
-                </a>
-                <a th:href="@{/agendamentos/carros}" class="nav-link text-white" title="Carros" aria-label="Carros"
-                   th:classappend="${pagina == 'agendamentos' and paginaCarros == true ? 'active' : ''}"
-                   th:attr="aria-current=${pagina == 'agendamentos' and paginaCarros == true ? 'page' : null}">
-                    <i class="bi bi-car-front" aria-hidden="true"></i><span class="sidebar-label">Carros</span>
-                </a>
-            </div>
-        </details>
+        <a th:href="@{/}" class="nav-link text-white" title="Agendamentos" aria-label="Agendamentos"
+           th:classappend="${pagina == 'agendamentos' ? 'active' : ''}"
+           th:attr="aria-current=${pagina == 'agendamentos' ? 'page' : null}">
+            <i class="bi bi-calendar2-check" aria-hidden="true"></i><span class="sidebar-label">Agendamentos</span>
+        </a>
 
         <details class="sidebar-nav-group" id="nav-group-cadastros"
                  th:attr="open=${pagina == 'pessoas' or pagina == 'motoristas' or pagina == 'especificacoes' or pagina == 'prioridades' or pagina == 'localidade' or pagina == 'listas' ? 'open' : null}">
