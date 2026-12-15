@@ -356,7 +356,11 @@ class PessoaFormularioWebTest {
                 .andExpect(content().string(containsString("hx-get=\"/pessoas/buscar-especificacoes\"")))
                 .andExpect(content().string(containsString("data-abrir-catalogo-especificacoes")))
                 .andExpect(content().string(containsString("id=\"catalogoEspecificacao\"")))
-                .andExpect(content().string(containsString("Buscar na residência")));
+                .andExpect(content().string(containsString("Buscar na residência")))
+                .andExpect(content().string(containsString("id=\"endereco\"")))
+                .andExpect(content().string(matchesPattern("(?s).*id=\"endereco\"[^>]*data-endereco-residencia[^>]*disabled=\"disabled\".*")))
+                .andExpect(content().string(containsString("data-endereco-preservado")))
+                .andExpect(content().string(containsString("O endereço fica bloqueado enquanto a busca na residência estiver desativada.")));
     }
 
     @Test
@@ -364,11 +368,14 @@ class PessoaFormularioWebTest {
         mvc.perform(get("/pessoas/abrirFormulario").param("contextoAgendamento", "true")
                         .header("HX-Request", "true"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("agenda-pessoa-modal")))
+                .andExpect(content().string(not(containsString("agenda-pessoa-modal"))))
+                .andExpect(content().string(containsString("Preencha os dados de identificação, atendimento e transporte da pessoa.")))
                 .andExpect(content().string(containsString("Identificação e contato")))
                 .andExpect(content().string(containsString("Informações para o transporte")))
                 .andExpect(content().string(containsString("/pessoas?contextoAgendamento=true")))
-                .andExpect(content().string(containsString("Buscar na residência")));
+                .andExpect(content().string(containsString("Buscar na residência")))
+                .andExpect(content().string(containsString("id=\"endereco\"")))
+                .andExpect(content().string(containsString("data-endereco-preservado")));
     }
 
     @Test

@@ -1,17 +1,16 @@
 <th:block th:fragment="formPessoa" th:with="edicao=${id != null}">
     <div class="custom-modal-backdrop">
         <section class="custom-modal-card custom-modal-form bg-white rounded shadow-lg p-4"
-                 th:classappend="${contextoAgendamento == true ? 'agenda-pessoa-modal' : ''}"
                  role="dialog" aria-modal="true" aria-labelledby="formPessoaTitulo">
             <header th:replace="~{fragmentos/componentes :: cabecalhoModal(${edicao ? 'Editar Pessoa' : 'Cadastrar Pessoa'}, 'formPessoaTitulo', @{/pessoas/limpar-modal})}"></header>
 
-            <p th:if="${contextoAgendamento == true}" class="text-muted small">Preencha os dados da pessoa para continuar o agendamento. Confira a especificação e a necessidade de busca na residência.</p>
+            <p class="text-muted small">Preencha os dados de identificação, atendimento e transporte da pessoa.</p>
             <form th:object="${pessoa}"
                   hx:post="${!edicao} ? @{/pessoas(contextoAgendamento=${contextoAgendamento})} : null"
                   hx:put="${edicao} ? @{/pessoas/{id}(id=${id}, contextoAgendamento=${contextoAgendamento})} : null"
                   hx-target="#modal" hx-swap="innerHTML">
                 <div class="row g-3">
-                    <div class="col-12" th:if="${contextoAgendamento == true}">
+                    <div class="col-12">
                         <h3 class="agenda-form-subtitulo">Identificação e contato</h3>
                     </div>
                     <div class="col-12">
@@ -40,16 +39,8 @@
                         <div class="invalid-feedback" th:if="${#fields.hasErrors('telefone')}"
                              th:errors="*{telefone}"></div>
                     </div>
-                    <div class="col-12" th:if="${contextoAgendamento == true}">
-                        <h3 class="agenda-form-subtitulo">Informações para o transporte</h3>
-                    </div>
                     <div class="col-12">
-                        <label for="endereco" class="form-label fw-bold">Endereço</label>
-                        <input id="endereco" type="text" th:field="*{endereco}" class="form-control"
-                               th:classappend="${#fields.hasErrors('endereco')} ? 'is-invalid'"
-                               maxlength="249" autocomplete="street-address">
-                        <div class="invalid-feedback" th:if="${#fields.hasErrors('endereco')}"
-                             th:errors="*{endereco}"></div>
+                        <h3 class="agenda-form-subtitulo">Informações para o transporte</h3>
                     </div>
                     <div class="col-md-6 position-relative js-especificacao-grupo">
                         <label for="especificacaoBusca" class="form-label fw-bold">Especificação</label>
@@ -87,10 +78,34 @@
                         </div>
                     </div>
                     <div class="col-12">
-                        <label class="form-check">
-                            <input class="form-check-input" type="checkbox" th:field="*{buscarNaResidencia}">
-                            <span class="form-check-label fw-bold">Buscar na residência</span>
-                        </label>
+                        <div class="border rounded-3 bg-light p-3">
+                            <div class="form-check form-switch mb-3">
+                                <input id="buscarNaResidencia" class="form-check-input" type="checkbox"
+                                       th:field="*{buscarNaResidencia}" data-busca-residencia
+                                       aria-controls="endereco">
+                                <label class="form-check-label fw-bold" for="buscarNaResidencia">
+                                    Buscar na residência
+                                </label>
+                                <div class="form-text">Ative esta opção para informar ou alterar o endereço de busca.</div>
+                            </div>
+                            <input id="enderecoPreservado" type="hidden" name="endereco"
+                                   th:value="${pessoa != null ? pessoa.endereco : ''}"
+                                   data-endereco-preservado
+                                   th:disabled="${pessoa != null and pessoa.buscarNaResidencia == true}">
+                            <label for="endereco" class="form-label fw-bold">Endereço para busca</label>
+                            <input id="endereco" type="text" th:field="*{endereco}" class="form-control"
+                                   th:classappend="${#fields.hasErrors('endereco')} ? 'is-invalid'"
+                                   maxlength="249" autocomplete="street-address"
+                                   aria-describedby="enderecoResidenciaAjuda"
+                                   data-endereco-residencia
+                                   th:disabled="${pessoa == null or pessoa.buscarNaResidencia != true}">
+                            <div id="enderecoResidenciaAjuda" class="form-text">
+                                <span th:if="${pessoa != null and pessoa.buscarNaResidencia == true}">Endereço opcional para a busca na residência.</span>
+                                <span th:unless="${pessoa != null and pessoa.buscarNaResidencia == true}">O endereço fica bloqueado enquanto a busca na residência estiver desativada.</span>
+                            </div>
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('endereco')}"
+                                 th:errors="*{endereco}"></div>
+                        </div>
                     </div>
                     <div class="col-12">
                         <label for="observacao" class="form-label fw-bold">Observação</label>

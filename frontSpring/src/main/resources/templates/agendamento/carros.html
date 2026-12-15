@@ -9,7 +9,7 @@
 
     <main th:replace="~{layout/principal :: principal(~{::conteudo})}">
         <div th:fragment="conteudo" class="app-page pagina-carros agenda-ui">
-            <link rel="stylesheet" th:href="@{/css/agendamento.css(v=1)}">
+            <link rel="stylesheet" th:href="@{/css/agendamento.css(v=2)}">
 
             <th:block th:replace="~{agendamento/carros/fragmentos/cabecalho :: cabecalho}"></th:block>
             <th:block th:replace="~{agendamento/carros/fragmentos/alertas :: alertas}"></th:block>

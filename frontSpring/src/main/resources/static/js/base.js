@@ -195,6 +195,18 @@ document.addEventListener('click', function (event) {
 
 document.addEventListener('change', function (event) {
     const input = event.target;
+    if (input instanceof HTMLInputElement && input.matches('[data-busca-residencia]')) {
+        const formulario = input.closest('form');
+        const endereco = formulario?.querySelector('[data-endereco-residencia]');
+        const enderecoPreservado = formulario?.querySelector('[data-endereco-preservado]');
+        if (!(endereco instanceof HTMLInputElement) || !(enderecoPreservado instanceof HTMLInputElement)) return;
+
+        if (!input.checked) enderecoPreservado.value = endereco.value;
+        endereco.disabled = !input.checked;
+        enderecoPreservado.disabled = input.checked;
+        return;
+    }
+
     if (input instanceof HTMLInputElement && input.matches('[data-filtrar-residencia]')) {
         const filtrar = input.checked;
         const itens = Array.from(document.querySelectorAll('[data-residencia-item]'));

@@ -95,8 +95,7 @@
     font-size: 1.2rem;
 }
 
-.agenda-modal .modal-content,
-.agenda-pessoa-modal {
+.agenda-modal .modal-content {
     border-radius: 1rem;
 }
 
@@ -114,20 +113,17 @@
     background: #f7faf9;
 }
 
-.agenda-modal .form-label,
-.agenda-pessoa-modal .form-label {
+.agenda-modal .form-label {
     color: #263f50;
 }
 
 .agenda-modal .form-control,
-.agenda-modal .form-select,
-.agenda-pessoa-modal .form-control {
+.agenda-modal .form-select {
     border-color: #b7c9c7;
 }
 
 .agenda-modal .form-control:focus,
-.agenda-modal .form-select:focus,
-.agenda-pessoa-modal .form-control:focus {
+.agenda-modal .form-select:focus {
     border-color: #087454;
     box-shadow: 0 0 0 0.2rem rgba(8, 116, 84, 0.18);
 }
