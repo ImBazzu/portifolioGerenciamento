@@ -4,7 +4,8 @@
                     <div class="modal fade" th:id="'excluirPassageiroCarroModal-' + ${passageiro.id()}" tabindex="-1" aria-hidden="true">
                         <div class="modal-dialog">
                             <div class="modal-content border-0 shadow">
-                                <form method="post" th:action="@{/agendamentos/{id}/cancelar(id=${passageiro.id()})}">
+                                <form method="post" th:action="@{/agendamentos/{id}/cancelar(id=${passageiro.id()})}"
+                                      hx-boost="true" hx-target="#conteudo-principal" hx-select="#conteudo-principal" hx-swap="outerHTML">
                                     <input type="hidden" name="data" th:value="${data}">
                                     <input type="hidden" name="paginaCarros" value="true">
                                     <div class="modal-header bg-danger text-white">

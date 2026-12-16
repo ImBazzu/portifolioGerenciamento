@@ -9,7 +9,8 @@
             <link rel="stylesheet" th:href="@{/css/relatorios.css}">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <h1 class="h3 mb-0">Investigação de pessoas</h1>
-                <a class="btn btn-outline-secondary" th:href="@{/relatorios}">Voltar aos relatórios</a>
+                <a class="btn btn-outline-secondary" th:href="@{/relatorios}" hx-boost="true"
+                   hx-target="#conteudo-principal" hx-select="#conteudo-principal" hx-swap="outerHTML">Voltar aos relatórios</a>
             </div>
             <div class="alert alert-info">O histórico mostra agendamentos registrados, não viagens comprovadamente realizadas. Alterações e exclusões não são preservadas como histórico de auditoria.</div>
             <div th:if="${erro != null}" class="alert alert-danger" role="alert" th:text="${erro}"></div>
@@ -74,8 +75,6 @@
                 </table></div>
                 <th:block th:replace="~{fragmentos/paginacao-links :: paginacao(${detalhe.agendamentos()}, @{/relatorios/investigacao/pessoas(nome=${nome},pessoa=${pessoaId},pessoaPagina=${pessoas.number()},inicio=${inicio},fim=${fim},cidade=${cidade},destino=${destino},situacao=${situacao},pagina='')}, 'Páginas do histórico')}"></th:block>
             </div></section>
-            <script src="https://cdn.jsdelivr.net/npm/apexcharts@latest/dist/apexcharts.min.js" defer></script>
-            <script th:src="@{/js/relatorio-investigacao-graficos.js(v=1)}" defer></script>
         </div>
     </main>
 </div>

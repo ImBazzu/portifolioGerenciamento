@@ -35,7 +35,7 @@
                             </div>
                         </div>
                         <div class="col-12 col-md-6" th:fragment="carro" th:id="'carro-' + ${veiculo.id()}"
-                             th:attr="data-saida-confirmada=${veiculo.saidaConfirmadaEm() != null},data-faixa-horario=${veiculo.faixaHorarioSaida()}">
+                             th:attr="data-saida-confirmada=${veiculo.saidaConfirmadaEm() != null},data-faixa-horario=${veiculo.faixaHorarioSaida()},hx-swap-oob=${atualizacaoOob == true ? 'outerHTML' : null}">
                             <article class="card border shadow h-100 rounded-4 viagem-cartao"
                                      th:attr="data-viagem-id=${veiculo.id()},data-viagem-saiu=${veiculo.saidaConfirmadaEm() != null}"
                                      th:classappend="${(veiculo.capacidade() > 4 and veiculo.assentosOcupados() > 4 ? 'border-info border-3' : (motoristasPorVeiculo == null ? 'border-secondary' : (motoristasPorVeiculo.containsKey(veiculo.id()) ? 'border-success border-2' : 'border-warning border-2'))) + (veiculo.horarioChegada() != null ? ' viagem-chegada' : (veiculo.saidaConfirmadaEm() != null ? ' viagem-saiu' : ' viagem-prevista'))}">

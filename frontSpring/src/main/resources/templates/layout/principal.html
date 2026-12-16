@@ -28,7 +28,7 @@
     <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
     <!-- Conteúdo Principal Dinâmico (HTMX) -->
-    <div id="conteudo-principal" class="container-fluid px-3 px-md-4 py-3 py-md-4">
+    <div id="conteudo-principal" class="container-fluid px-3 px-md-4 py-3 py-md-4" hx-history-elt>
         <th:block th:replace="${conteudo}"></th:block>
     </div>
 
@@ -37,8 +37,16 @@
 
     <script src="https://unpkg.com/htmx.org@2.0.8"></script>
     <script th:src="@{/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js}"></script>
-    <script th:src="@{/js/base.js(v=6)}"></script>
+    <script th:src="@{/js/base.js(v=8)}"></script>
     <script th:src="@{/js/pwa.js}"></script>
+    <script th:src="@{/js/agendamento-filtros.js(v=3)}" defer></script>
+    <script th:src="@{/js/agendamento-selecao-viagem.js(v=2)}" defer></script>
+    <script th:src="@{/js/agendamento-edicao.js(v=10)}" defer></script>
+    <script th:src="@{/js/paginacao-tabelas.js(v=2)}" defer></script>
+    <script th:src="@{/js/relatorios.js(v=6)}" defer></script>
+    <script th:src="@{/js/relatorio-analise.js(v=4)}" defer></script>
+    <script th:src="@{/js/relatorio-investigacao-graficos.js(v=2)}" defer></script>
+    <script th:src="@{/js/multas.js(v=2)}" defer></script>
 </main>
 
 </body>

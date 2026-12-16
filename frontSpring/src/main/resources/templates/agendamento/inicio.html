@@ -22,24 +22,31 @@
 
                 <th:block th:if="${agenda != null}">
                     <th:block th:replace="~{agendamento/fragmentos/acoes :: acoes}"></th:block>
-                    <th:block th:replace="~{agendamento/fragmentos/resumo-veiculos :: resumoVeiculos}"></th:block>
+                    <div id="agenda-veiculos" th:fragment="veiculos"
+                         th:attr="hx-swap-oob=${atualizacaoOob == true ? 'outerHTML' : null}">
+                        <th:block th:replace="~{agendamento/fragmentos/resumo-veiculos :: resumoVeiculos}"></th:block>
+                    </div>
                     <span th:if="${retornarAoVeiculo != null}" id="abrirPassageirosAposEdicao"
                           th:attr="data-modal-id='passageirosVeiculoModal-' + ${retornarAoVeiculo}" hidden></span>
-                    <th:block th:replace="~{agendamento/fragmentos/modais-insercao :: modaisInsercao}"></th:block>
+                    <div id="agenda-insercao" th:fragment="insercao"
+                         th:attr="hx-swap-oob=${atualizacaoOob == true ? 'outerHTML' : null}">
+                        <th:block th:replace="~{agendamento/fragmentos/modais-insercao :: modaisInsercao}"></th:block>
+                    </div>
                     <span th:if="${veiculoParaInsercao != null}" id="abrirInsercaoAposCriacao"
                           th:attr="data-modal-id='atribuirPassageiroModal-' + ${veiculoParaInsercao}" hidden></span>
                     <th:block th:replace="~{agendamento/fragmentos/modal-abrir-veiculo :: modalAbrirVeiculo}"></th:block>
                     <th:block th:replace="~{agendamento/fragmentos/modal-agendamento :: modalAgendamento}"></th:block>
-                    <th:block th:replace="~{agendamento/fragmentos/tabela-passageiros :: tabelaPassageiros}"></th:block>
+                    <div id="agenda-passageiros" th:fragment="passageiros"
+                         th:attr="hx-swap-oob=${atualizacaoOob == true ? 'outerHTML' : null}">
+                        <th:block th:replace="~{agendamento/fragmentos/tabela-passageiros :: tabelaPassageiros}"></th:block>
+                    </div>
                     <th:block th:replace="~{agendamento/fragmentos/passageiros-cancelados :: passageirosCancelados}"></th:block>
                     <th:block th:replace="~{agendamento/fragmentos/modais-exclusao :: modaisExclusao}"></th:block>
                     <div id="modal-motorista-carro"></div>
+                    <div id="agenda-atualizacao-htmx" hidden></div>
                 </th:block>
             </th:block>
 
-            <script th:src="@{/js/agendamento-filtros.js(v=2)}" defer></script>
-            <script th:src="@{/js/agendamento-selecao-viagem.js(v=2)}" defer></script>
-            <script th:src="@{/js/agendamento-edicao.js(v=7)}" defer></script>
         </div>
     </main>
 </div>

@@ -22,11 +22,11 @@
 
     const $ = (id) => document.getElementById(id);
     const chaveRolagemCarros = "agendamentos-carros-rolagem";
-    const paginaCarros = window.location.pathname.endsWith("/agendamentos/carros");
+    const paginaCarros = () => Boolean(document.querySelector(".pagina-carros"));
     const chaveRetornoPessoa = "agendamentos-retorno-passageiros";
     let retornoEdicaoPessoa = null;
 
-    if (paginaCarros) {
+    if (paginaCarros()) {
         const rolagemSalva = sessionStorage.getItem(chaveRolagemCarros);
         if (rolagemSalva !== null) {
             sessionStorage.removeItem(chaveRolagemCarros);
@@ -635,7 +635,7 @@
 
     document.addEventListener("click", (e) => {
         if (
-            paginaCarros &&
+            paginaCarros() &&
             e.target instanceof Element &&
             e.target.closest("[data-preservar-rolagem-carros]")
         ) {
@@ -653,10 +653,11 @@
     }, true);
 
     document.addEventListener("submit", (e) => {
-        if (paginaCarros && e.target instanceof HTMLFormElement && e.target.method === "post") {
+        if (paginaCarros() && e.target instanceof HTMLFormElement && e.target.method === "post"
+                && !e.target.hasAttribute("hx-post") && e.target.getAttribute("hx-boost") !== "true") {
             sessionStorage.setItem(chaveRolagemCarros, String(window.scrollY));
         }
-        if (!ehElemento(e, "#formPdfPassageiros")) return;
+        if (!ehElemento(e, ".agenda-ui #formPdfPassageiros")) return;
         const ids = $("idsPdfPassageiros");
         const linhas = document.querySelectorAll(".linha-passageiro:not(.d-none)");
         if (!linhas.length) {
@@ -752,6 +753,16 @@
     /* ------------------------------------------------------------------ */
     /* 9. Eventos HTMX                                                    */
     /* ------------------------------------------------------------------ */
+
+    document.addEventListener("htmx:beforeSwap", (e) => {
+        if (!paginaCarros() || !e.detail?.shouldSwap || e.detail.target?.id !== "conteudo-principal") return;
+        const modal = document.querySelector(".modal.show");
+        if (modal && window.bootstrap) {
+            delete modal.dataset.modalRetorno;
+            modal.classList.remove("fade");
+            window.bootstrap.Modal.getOrCreateInstance(modal).hide();
+        }
+    });
 
     document.addEventListener("htmx:beforeRequest", (e) => {
         if (e.detail?.elt?.matches?.(".js-editar-agendamento-form")) {
@@ -854,7 +865,37 @@
         }
     });
 
-    function atualizarCartaoCarro(e, modalId) {
+    function posicionarCartaoCarro(cartao, faixaAnterior) {
+        const linha = cartao.parentElement;
+        const ordem = faixa => faixa === "ANTES_0530" ? 0 : faixa === "DEPOIS_0530" ? 1 : 2;
+        if (cartao.dataset.faixaHorario !== faixaAnterior) {
+            const proximo = Array.from(linha.querySelectorAll(":scope > [data-faixa-horario]"))
+                .find(outro => outro !== cartao
+                    && ordem(outro.dataset.faixaHorario) > ordem(cartao.dataset.faixaHorario));
+            linha.insertBefore(cartao, proximo || null);
+        }
+
+        linha.querySelector("[data-divisor-horario-carros]")?.remove();
+        const carros = Array.from(linha.querySelectorAll(":scope > [data-faixa-horario]"));
+        const primeiroDepois = carros.find(item => item.dataset.faixaHorario === "DEPOIS_0530");
+        if (primeiroDepois && carros.some(item => item.dataset.faixaHorario === "ANTES_0530")) {
+            const divisor = document.createElement("div");
+            divisor.className = "col-12 py-2";
+            divisor.dataset.divisorHorarioCarros = "";
+            const conteudo = document.createElement("div");
+            conteudo.className = "d-flex align-items-center gap-3 text-primary fw-semibold";
+            const titulo = document.createElement("span");
+            titulo.textContent = "Veículos a partir das 05:30";
+            const linhaHorizontal = document.createElement("hr");
+            linhaHorizontal.className = "flex-grow-1 border-primary border-2 opacity-50";
+            conteudo.append(titulo, linhaHorizontal);
+            divisor.append(conteudo);
+            linha.insertBefore(divisor, primeiroDepois);
+        }
+        $("filtroSaidaCarros")?.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+
+    function atualizarAgendaOob(e, carros, modalId) {
         const indicado = modalId && $(modalId);
         const modal = indicado?.classList.contains("show") ? indicado : document.querySelector(".modal.show");
         const id = e.detail.veiculo;
@@ -864,28 +905,53 @@
         if (retorno) delete modal.dataset.modalRetorno;
         const atualizar = () => {
             const cartaoId = `carro-${id}`;
-            const reabrir = (evento) => {
-                if (evento.detail?.target?.id !== cartaoId) return;
-                document.removeEventListener("htmx:afterSettle", reabrir);
-                document.removeEventListener("htmx:afterRequest", falha);
-                const atualizado = $(retorno);
-                if (atualizado) window.bootstrap.Modal.getOrCreateInstance(atualizado).show();
-            };
-            const falha = (evento) => {
-                if (evento.detail?.target?.id !== cartaoId || evento.detail.successful) return;
-                document.removeEventListener("htmx:afterSettle", reabrir);
-                document.removeEventListener("htmx:afterRequest", falha);
-                window.alert("Não foi possível atualizar o cartão da viagem. Recarregue a página.");
-                const anterior = $(retorno);
-                if (anterior) window.bootstrap.Modal.getOrCreateInstance(anterior).show();
-            };
-            if (retorno) {
-                document.addEventListener("htmx:afterSettle", reabrir);
-                document.addEventListener("htmx:afterRequest", falha);
+            const faixaAnterior = carros && $(cartaoId)?.dataset.faixaHorario;
+            const fonte = $("agenda-atualizacao-htmx");
+            if (!fonte) {
+                window.alert("Não foi possível atualizar a agenda. Recarregue a página.");
+                return;
             }
-            window.htmx.ajax("GET",
-                `/agendamentos/carros/veiculos/${encodeURIComponent(id)}/cartao?data=${encodeURIComponent(data)}`,
-                { target: `#${cartaoId}`, swap: "outerHTML" });
+            const idsAtualizados = carros
+                ? (e.detail.pendencias ? ["pendencias-carros", cartaoId] : [cartaoId])
+                : ["agenda-veiculos", "agenda-insercao", "agenda-passageiros"];
+            const anteriores = idsAtualizados.map(idAtualizado => $(idAtualizado));
+            const filtros = carros ? [] : [
+                "filtroTexto", "filtroCidade", "filtroStatus", "filtroTipoVeiculo", "filtroResidencia",
+                "ordenacaoPassageiros", "direcaoOrdenacao"
+            ].map(campo => [campo, $(campo)?.value]).filter(([, valor]) => valor !== undefined);
+            const restaurarFiltros = (evento) => {
+                if (evento.detail?.elt?.id !== "agenda-passageiros") return;
+                document.removeEventListener("htmx:load", restaurarFiltros);
+                filtros.forEach(([campo, valor]) => {
+                    const elemento = $(campo);
+                    if (!elemento) return;
+                    elemento.value = valor;
+                    elemento.dispatchEvent(new Event(elemento.tagName === "SELECT" ? "change" : "input", { bubbles: true }));
+                });
+            };
+            if (!carros) document.addEventListener("htmx:load", restaurarFiltros);
+            const concluir = (evento) => {
+                if (evento.detail?.elt !== fonte) return;
+                document.removeEventListener("htmx:afterRequest", concluir);
+                const atualizado = evento.detail.successful && idsAtualizados.every((idAtualizado, indice) => {
+                    const atual = $(idAtualizado);
+                    return atual && atual !== anteriores[indice];
+                });
+                if (atualizado) {
+                    const cartao = carros && $(cartaoId);
+                    if (cartao) posicionarCartaoCarro(cartao, faixaAnterior);
+                } else {
+                    document.removeEventListener("htmx:load", restaurarFiltros);
+                    window.alert("Não foi possível atualizar a agenda. Recarregue a página.");
+                }
+                const modalAtualizado = retorno && $(retorno);
+                if (modalAtualizado) window.bootstrap.Modal.getOrCreateInstance(modalAtualizado).show();
+            };
+            document.addEventListener("htmx:afterRequest", concluir);
+            const url = carros
+                ? `/agendamentos/carros/atualizacao-oob?data=${encodeURIComponent(data)}&idVeiculo=${encodeURIComponent(id)}&pendencias=${!!e.detail.pendencias}`
+                : `/agendamentos/atualizacao-oob?data=${encodeURIComponent(data)}`;
+            window.htmx.ajax("GET", url, { source: fonte, target: fonte, swap: "none" });
         };
         if (modal && modal.classList.contains("show")) {
             modal.addEventListener("hidden.bs.modal", atualizar, { once: true });
@@ -895,8 +961,8 @@
         }
     }
     document.addEventListener("motorista-atualizado", (e) => {
-        if (paginaCarros) {
-            atualizarCartaoCarro(e, "selecionarMotoristaModal");
+        if (paginaCarros()) {
+            atualizarAgendaOob(e, true, "selecionarMotoristaModal");
             return;
         }
         const modal = $("selecionarMotoristaModal");
@@ -912,8 +978,9 @@
             atualizar();
         }
     });
-    document.addEventListener("passageiro-agendado-carro", (e) => atualizarCartaoCarro(e, "agendamentoModal"));
-    document.addEventListener("carro-atualizado", (e) => atualizarCartaoCarro(e));
+    document.addEventListener("passageiro-agendado-carro", (e) => atualizarAgendaOob(e, true, "agendamentoModal"));
+    document.addEventListener("carro-atualizado", (e) => atualizarAgendaOob(e, true));
+    document.addEventListener("agenda-atualizada", (e) => atualizarAgendaOob(e, false));
 
     document.addEventListener("htmx:beforeRequest", (e) => {
         if (e.detail?.elt?.id !== "abrirCadastroDestino") return;
@@ -974,6 +1041,8 @@
                 aviso.textContent = texto || "Não foi possível salvar o agendamento. Tente novamente.";
                 aviso.hidden = false;
             }
+        } else if (elemento?.matches?.(".js-atribuir-form")) {
+            window.alert("Não foi possível inserir os passageiros. Verifique a seleção e tente novamente.");
         } else if (elemento?.matches?.(".js-editar-pessoa-agendamento") && retornoEdicaoPessoa) {
             const retorno = $(retornoEdicaoPessoa);
             retornoEdicaoPessoa = null;
@@ -996,9 +1065,10 @@
         } else if (e.detail?.target?.id === "modal-motorista-carro"
                 || e.detail?.target?.id?.startsWith("motorista-resumo-")) {
             window.alert("Não foi possível atualizar o motorista. Tente novamente.");
-        } else if (paginaCarros && (e.detail?.target?.id === "modal-agendamento-carro"
+        } else if (paginaCarros() && (e.detail?.target?.id === "modal-agendamento-carro"
+                || e.detail?.target?.id === "pendencias-carros"
                 || e.detail?.target?.id?.startsWith("carro-")
-                || elemento?.closest?.("[id^='carro-']"))) {
+                || elemento?.closest?.("[id^='carro-'], #pendencias-carros"))) {
             window.alert("Não foi possível atualizar o carro. Tente novamente.");
         }
     }
@@ -1018,6 +1088,7 @@
     document.addEventListener("htmx:sendError", informarFalhaVerificacao);
 
     document.addEventListener("pessoa-criada", (e) => {
+        if (!document.querySelector(".agenda-ui")) return;
         if (e.detail) {
             selecionarPessoa(e.detail);
         }
@@ -1026,6 +1097,7 @@
     });
 
     document.addEventListener("destino-criado", (e) => {
+        if (!document.querySelector(".agenda-ui")) return;
         if (e.detail) {
             adicionarDestinoDinamico(e.detail);
         }

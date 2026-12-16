@@ -4,6 +4,7 @@
 
     const $ = (id) => document.getElementById(id);
     const chaveFiltroSaidaCarros = "agendamentos-carros-filtro-saida";
+    const filtrosSaidaInicializados = new WeakSet();
     const normalizar = (texto) =>
         (texto ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
@@ -207,7 +208,7 @@
 
     function iniciarFiltros(raiz) {
         const filtroSaida = $("filtroSaidaCarros");
-        if (filtroSaida && !filtroSaida.dataset.inicializado) {
+        if (filtroSaida && !filtrosSaidaInicializados.has(filtroSaida)) {
             try {
                 const salvo = localStorage.getItem(chaveFiltroSaidaCarros);
                 if (Array.from(filtroSaida.options).some((opcao) => opcao.value === salvo)) {
@@ -217,7 +218,7 @@
                 console.error("Não foi possível restaurar o filtro de saída dos carros.", erro);
                 erroPersistenciaFiltroSaida();
             }
-            filtroSaida.dataset.inicializado = "true";
+            filtrosSaidaInicializados.add(filtroSaida);
         }
         aplicarFiltroSaidaCarros();
         const tabela = $("tabelaPassageiros");

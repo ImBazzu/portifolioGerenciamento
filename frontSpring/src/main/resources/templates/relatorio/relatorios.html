@@ -15,7 +15,8 @@
             </div>
             <div class="container-custom">
                 <h2 class="h5 mb-3">Escolha um relatório</h2>
-                <div class="relatorio-cards">
+                <div class="relatorio-cards" hx-boost="true" hx-target="#conteudo-principal"
+                     hx-select="#conteudo-principal" hx-swap="outerHTML">
                     <a class="relatorio-card" th:href="@{/relatorios/investigacao/motoristas}">
                         <span class="relatorio-card-icone"><i class="bi bi-person-badge" aria-hidden="true"></i></span>
                         <span class="relatorio-card-titulo">Motoristas</span>

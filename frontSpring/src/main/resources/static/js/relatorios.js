@@ -1,12 +1,52 @@
-document.addEventListener('DOMContentLoaded', () => {
-    if (document.getElementById('formPdfPassageiros')) configurarPdfPassageiros();
-    if (document.getElementById('filtroForm')) configurarPainel();
-});
+const carregarApexCharts = (() => {
+    let carregamento;
+    return () => {
+        if (window.ApexCharts) return Promise.resolve(window.ApexCharts);
+        if (!carregamento) {
+            carregamento = new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = 'https://cdn.jsdelivr.net/npm/apexcharts@latest/dist/apexcharts.min.js';
+                script.onload = () => window.ApexCharts
+                    ? resolve(window.ApexCharts) : reject(new Error('Biblioteca de gráficos indisponível.'));
+                script.onerror = () => reject(new Error('Não foi possível carregar a biblioteca de gráficos.'));
+                document.head.appendChild(script);
+            }).catch(erro => {
+                carregamento = null;
+                throw erro;
+            });
+        }
+        return carregamento;
+    };
+})();
+
+const relatoriosInicializados = new WeakSet();
+function iniciarRelatorios(raiz) {
+    const pdf = document.getElementById('formPdfPassageiros');
+    const painel = document.getElementById('filtroForm');
+    if (pdf?.closest('.relatorios') && raiz.contains(pdf) && !relatoriosInicializados.has(pdf)) {
+        relatoriosInicializados.add(pdf);
+        configurarPdfPassageiros();
+    }
+    if (painel && raiz.contains(painel) && !relatoriosInicializados.has(painel)) {
+        relatoriosInicializados.add(painel);
+        configurarPainel();
+    }
+}
+
+if (window.htmx) {
+    window.htmx.onLoad(iniciarRelatorios);
+} else if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => iniciarRelatorios(document.body));
+} else {
+    iniciarRelatorios(document.body);
+}
 
 function configurarPainel() {
     const form = document.getElementById('filtroForm');
+    const pagina = form.closest('.app-page');
     const alerta = document.getElementById('erroRelatorio');
     const graficos = {};
+    const versoes = new WeakMap();
     const falhas = new Set();
     const secoes = {
         agendamentos: { graficos: ['chartAgendamentosPeriodo', 'chartAgendamentosDestino'], tabela: 'tabelaAgendamentosDetalhes', colunas: 3 },
@@ -34,11 +74,13 @@ function configurarPainel() {
         const secao = secoes[tipo];
         document.getElementById(`metrics${tipo[0].toUpperCase()}${tipo.slice(1)}`).textContent = 'Carregando...';
         secao.graficos.forEach(id => {
+            const container = document.getElementById(id);
+            versoes.set(container, (versoes.get(container) || 0) + 1);
             if (graficos[id]) {
                 graficos[id].destroy();
                 delete graficos[id];
             }
-            document.getElementById(id).textContent = 'Carregando...';
+            container.textContent = 'Carregando...';
         });
         mensagemTabela(secao, 'Carregando...');
     }
@@ -49,7 +91,9 @@ function configurarPainel() {
         const secao = secoes[tipo];
         document.getElementById(`metrics${tipo[0].toUpperCase()}${tipo.slice(1)}`).textContent = `Não foi possível carregar ${tipo}.`;
         secao.graficos.forEach(id => {
-            document.getElementById(id).textContent = 'Não foi possível carregar os dados deste gráfico.';
+            const container = document.getElementById(id);
+            versoes.set(container, (versoes.get(container) || 0) + 1);
+            container.textContent = 'Não foi possível carregar os dados deste gráfico.';
         });
         mensagemTabela(secao, 'Não foi possível carregar os dados.');
     }
@@ -73,25 +117,29 @@ function configurarPainel() {
             container.textContent = 'Sem dados para o período selecionado.';
             return;
         }
-        if (typeof ApexCharts === 'undefined') {
-            container.textContent = 'Não foi possível carregar a biblioteca de gráficos.';
-            return;
-        }
         const series = tipo === 'donut' ? valores : [{ name: dados.dataset.serie, data: valores }];
         if (empilhado) series.push({ name: dados.dataset.serieExtra, data: extras });
-        const chart = new ApexCharts(container, {
-            chart: { type: tipo, height: 400, stacked: empilhado, toolbar: { show: false } },
-            series,
-            labels: tipo === 'donut' ? categorias : undefined,
-            xaxis: tipo === 'donut' ? undefined : { categories: categorias },
-            plotOptions: { bar: { horizontal: dados.dataset.horizontal === 'true', borderRadius: 3 } },
-            colors: dados.dataset.operacional === 'true' ? ['#2563eb', '#f59e0b', '#dc2626'] : ['#2563eb', '#dc2626', '#0d9488', '#f59e0b'],
-            tooltip: { shared: false }
-        });
-        graficos[container.id] = chart;
-        chart.render().catch(error => {
+        const versao = (versoes.get(container) || 0) + 1;
+        versoes.set(container, versao);
+        carregarApexCharts().then(ApexCharts => {
+            if (!container.isConnected || versoes.get(container) !== versao) return;
+            if (graficos[container.id]) graficos[container.id].destroy();
+            const chart = new ApexCharts(container, {
+                chart: { type: tipo, height: 400, stacked: empilhado, toolbar: { show: false } },
+                series,
+                labels: tipo === 'donut' ? categorias : undefined,
+                xaxis: tipo === 'donut' ? undefined : { categories: categorias },
+                plotOptions: { bar: { horizontal: dados.dataset.horizontal === 'true', borderRadius: 3 } },
+                colors: dados.dataset.operacional === 'true' ? ['#2563eb', '#f59e0b', '#dc2626'] : ['#2563eb', '#dc2626', '#0d9488', '#f59e0b'],
+                tooltip: { shared: false }
+            });
+            graficos[container.id] = chart;
+            return chart.render();
+        }).catch(error => {
             console.error(`Erro ao renderizar ${container.id}:`, error);
-            if (graficos[container.id] === chart) container.textContent = 'Não foi possível exibir este gráfico.';
+            if (container.isConnected && versoes.get(container) === versao) {
+                container.textContent = 'Não foi possível exibir este gráfico.';
+            }
         });
     }
 
@@ -116,7 +164,7 @@ function configurarPainel() {
             alerta.hidden = false;
         }
     }, true);
-    document.addEventListener('htmx:beforeRequest', event => {
+    pagina.addEventListener('htmx:beforeRequest', event => {
         const fonte = event.detail.elt;
         if (!fonte?.classList.contains('js-painel-fonte')) return;
         const inicio = document.getElementById('dataInicio').value;
@@ -131,7 +179,7 @@ function configurarPainel() {
         atualizarAlerta();
         iniciar(fonte.dataset.tipo);
     });
-    document.addEventListener('htmx:afterSwap', event => {
+    pagina.addEventListener('htmx:afterSwap', event => {
         const fonte = event.detail.target;
         if (!fonte?.classList.contains('js-painel-fonte')) return;
         const tipo = fonte.dataset.tipo;
@@ -148,7 +196,7 @@ function configurarPainel() {
         renderizarAba();
     });
     for (const evento of ['htmx:responseError', 'htmx:sendError']) {
-        document.addEventListener(evento, event => {
+        pagina.addEventListener(evento, event => {
             const fonte = event.detail.elt;
             if (!fonte?.classList.contains('js-painel-fonte')) return;
             console.error(`Erro ao consultar ${fonte.dataset.tipo}:`, event.detail.xhr?.status);

@@ -13,7 +13,8 @@
                         <h1 class="h3 mb-1" th:text="${titulo}"></h1>
                         <p class="text-muted mb-0" th:text="${descricao}"></p>
                     </div>
-                    <a class="btn btn-outline-secondary" th:href="@{/relatorios}">Visão geral</a>
+                    <a class="btn btn-outline-secondary" th:href="@{/relatorios}" hx-boost="true"
+                       hx-target="#conteudo-principal" hx-select="#conteudo-principal" hx-swap="outerHTML">Visão geral</a>
                 </div>
 
 
@@ -111,9 +112,6 @@
                 </div>
                 </div>
             </div>
-            <script src="https://cdn.jsdelivr.net/npm/apexcharts@latest/dist/apexcharts.min.js" defer></script>
-            <script th:src="@{/js/paginacao-tabelas.js(v=1)}" defer></script>
-            <script th:src="@{/js/relatorio-analise.js(v=3)}" defer></script>
         </div>
     </main>
 </div>

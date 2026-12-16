@@ -256,7 +256,7 @@ public class AgendamentoPassageiroController {
                     buscarNaResidencia, acompanhantes, idVeiculo, informarHorarioSaida, confirmarMesmoDia,
                     MontadorObservacaoAgendamento.montar(observacao, solicitante, motivo)));
             response.setHeader("HX-Trigger", "{\"passageiro-agendado-carro\":{\"veiculo\":\""
-                    + idVeiculo + "\",\"data\":\"" + data + "\"}}");
+                    + idVeiculo + "\",\"data\":\"" + data + "\",\"pendencias\":true}}");
             response.setStatus(HttpServletResponse.SC_NO_CONTENT);
         } catch (RestClientResponseException e) {
             throw new ResponseStatusException(e.getStatusCode(), mensagemErro.de(e), e);
@@ -323,7 +323,7 @@ public class AgendamentoPassageiroController {
         return AgendamentoRedirect.retorno(paginaCarros, data);
     }
 
-    @PostMapping(value = "/{idAgendamento}/editar", headers = "HX-Request=true")
+    @PostMapping(value = "/{idAgendamento}/editar", headers = "HX-Request=true", params = "idVeiculo")
     public ResponseEntity<String> editarNoCarro(
             @PathVariable UUID idAgendamento, @RequestParam LocalDate data,
             @RequestParam UUID idTipoVeiculo, @RequestParam(required = false) UUID idDestino,
@@ -339,7 +339,7 @@ public class AgendamentoPassageiroController {
                     observacao));
             return ResponseEntity.noContent()
                     .header("HX-Trigger", "{\"carro-atualizado\":{\"veiculo\":\""
-                            + idVeiculo + "\",\"data\":\"" + data + "\"}}")
+                            + idVeiculo + "\",\"data\":\"" + data + "\",\"pendencias\":true}}")
                     .build();
         } catch (RestClientResponseException e) {
             return ResponseEntity.status(e.getStatusCode())
@@ -382,6 +382,35 @@ public class AgendamentoPassageiroController {
         }
     }
 
+    @PostMapping(value = "/atribuir-direto", headers = "HX-Request=true")
+    public void atribuirDiretoNoCarro(@RequestParam(required = false) List<UUID> idAgendamentos,
+            @RequestParam(required = false) UUID idAgendamento, @RequestParam UUID idVeiculo,
+            @RequestParam LocalDate data, @RequestParam(defaultValue = "false") boolean paginaCarros,
+            HttpServletResponse response) {
+        var selecionados = idAgendamentos == null || idAgendamentos.isEmpty()
+                ? (idAgendamento == null ? List.<UUID>of() : List.of(idAgendamento))
+                : idAgendamentos;
+        if (selecionados.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selecione ao menos um passageiro.");
+        }
+        try {
+            if (selecionados.size() == 1) {
+                agendamentoApi.atribuir(selecionados.getFirst(), idVeiculo);
+            } else {
+                agendamentoApi.atribuirVarios(selecionados, idVeiculo);
+            }
+            if (paginaCarros) {
+                notificarCarroEPendencias(response, idVeiculo, data);
+            } else {
+                response.setHeader("HX-Trigger", "{\"agenda-atualizada\":{\"veiculo\":\""
+                        + idVeiculo + "\",\"data\":\"" + data + "\"}}");
+                response.setStatus(HttpServletResponse.SC_NO_CONTENT);
+            }
+        } catch (RestClientResponseException e) {
+            throw new ResponseStatusException(e.getStatusCode(), mensagemErro.de(e), e);
+        }
+    }
+
     @PostMapping("/{idAgendamento}/veiculo")
     public String atribuirVeiculo(
             @PathVariable UUID idAgendamento,
@@ -409,6 +438,27 @@ public class AgendamentoPassageiroController {
                 "Passageiro removido do veículo.",
                 AgendamentoRedirect.retorno(paginaCarros, data),
                 () -> agendamentoApi.removerDoVeiculo(idAgendamento));
+    }
+
+    @PostMapping(value = "/{idAgendamento}/remover-veiculo", headers = "HX-Request=true")
+    public void removerVeiculoNoCarro(@PathVariable UUID idAgendamento, @RequestParam LocalDate data,
+            HttpServletResponse response) {
+        try {
+            var agendamento = agendamentoApi.buscarPorId(idAgendamento);
+            if (!data.equals(agendamento.data()) || agendamento.idVeiculoAberto() == null) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "O passageiro não está mais neste veículo.");
+            }
+            agendamentoApi.removerDoVeiculo(idAgendamento);
+            notificarCarroEPendencias(response, agendamento.idVeiculoAberto(), data);
+        } catch (RestClientResponseException e) {
+            throw new ResponseStatusException(e.getStatusCode(), mensagemErro.de(e), e);
+        }
+    }
+
+    private void notificarCarroEPendencias(HttpServletResponse response, UUID idVeiculo, LocalDate data) {
+        response.setHeader("HX-Trigger", "{\"carro-atualizado\":{\"veiculo\":\""
+                + idVeiculo + "\",\"data\":\"" + data + "\",\"pendencias\":true}}");
+        response.setStatus(HttpServletResponse.SC_NO_CONTENT);
     }
 
     @PostMapping("/{idAgendamento}/excluir")

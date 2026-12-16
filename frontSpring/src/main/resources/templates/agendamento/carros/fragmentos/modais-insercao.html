@@ -5,7 +5,9 @@
                          th:attr="aria-labelledby='atribuirPassageiroCarroTitulo-' + ${veiculo.id()},data-vagas-disponiveis=${veiculo.capacidade() - veiculo.assentosOcupados()}">
                         <div class="modal-dialog modal-lg">
                             <div class="modal-content border-0 shadow">
-                                <form method="post" th:action="@{/agendamentos/atribuir-direto}">
+                                <form method="post" th:action="@{/agendamentos/atribuir-direto}"
+                                      th:attr="hx-post=@{/agendamentos/atribuir-direto}" hx-swap="none"
+                                      class="js-atribuir-form">
                                     <input type="hidden" name="data" th:value="${data}">
                                     <input type="hidden" name="idVeiculo" th:value="${veiculo.id()}">
                                     <input type="hidden" name="paginaCarros" value="true">

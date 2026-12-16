@@ -13,7 +13,8 @@
                         <h1 class="h3 mb-1">PDF de passageiros</h1>
                         <p class="text-muted mb-0">Exporte os agendamentos por período e filtros selecionados.</p>
                     </div>
-                    <a class="btn btn-outline-secondary" th:href="@{/relatorios}">Visão geral</a>
+                    <a class="btn btn-outline-secondary" th:href="@{/relatorios}" hx-boost="true"
+                       hx-target="#conteudo-principal" hx-select="#conteudo-principal" hx-swap="outerHTML">Visão geral</a>
                 </div>
                 <div class="alert alert-info" role="note">O PDF inclui agendamentos sem veículo atribuído e não confirma que a viagem ocorreu. Os filtros incluem cadastros arquivados.</div>
                 <section id="pdf-passageiros" class="filter-panel" aria-labelledby="tituloPdfPassageiros">
@@ -61,7 +62,6 @@
                     </form>
                 </section>
             </div>
-            <script th:src="@{/js/relatorios.js(v=4)}" defer></script>
         </div>
     </main>
 </div>

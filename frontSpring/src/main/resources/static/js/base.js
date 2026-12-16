@@ -28,6 +28,29 @@ function initSidebarMenu() {
         if (overlay) overlay.classList.remove('show');
     }
 
+    function atualizarPaginaAtiva(caminho) {
+        const atual = new URL(caminho, window.location.href).pathname.replace(/\/$/, '') || '/';
+        sidebar?.querySelectorAll('a.nav-link[href]').forEach(link => {
+            const destino = new URL(link.href, window.location.href).pathname.replace(/\/$/, '') || '/';
+            const ativo = destino === atual || (destino === '/' && atual.startsWith('/agendamentos'));
+            link.classList.toggle('active', ativo);
+            if (ativo) {
+                link.setAttribute('aria-current', 'page');
+                link.closest('details')?.setAttribute('open', '');
+            } else {
+                link.removeAttribute('aria-current');
+            }
+        });
+        fecharMenu();
+    }
+
+    document.addEventListener('htmx:afterSwap', event => {
+        if (event.detail.target?.id === 'conteudo-principal') {
+            atualizarPaginaAtiva(event.detail.pathInfo?.responsePath || window.location.href);
+        }
+    });
+    document.addEventListener('htmx:historyRestore', () => atualizarPaginaAtiva(window.location.href));
+
     function abrirMenu() {
         if (sidebar) sidebar.classList.add('show');
         if (overlay) overlay.classList.add('show');
@@ -114,6 +137,7 @@ document.addEventListener('beforeinput', function (event) {
 
 // Fechamento automático de modais em requisições HTMX
 document.body.addEventListener('htmx:afterSwap', function (evt) {
+    if (!evt.detail.target) return;
     if (evt.detail.target.id === 'especificacaoResultados') {
         const grupo = evt.detail.target.closest('.js-especificacao-grupo');
         const busca = grupo?.querySelector('.js-especificacao-busca');
@@ -404,6 +428,9 @@ document.addEventListener('keydown', function (event) {
 for (const evento of ['htmx:responseError', 'htmx:sendError']) {
     document.body.addEventListener(evento, function (event) {
         const target = event.detail.target;
+        if (target?.id === 'conteudo-principal') {
+            window.alert('Não foi possível carregar o conteúdo. Verifique a conexão e tente novamente.');
+        }
         if (target?.id === 'catalogoEspecificacaoResultados') {
             target.textContent = 'Não foi possível carregar as especificações. Tente novamente.';
         }

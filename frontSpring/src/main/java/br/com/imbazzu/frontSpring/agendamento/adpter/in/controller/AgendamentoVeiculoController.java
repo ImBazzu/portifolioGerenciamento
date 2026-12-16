@@ -87,6 +87,19 @@ public class AgendamentoVeiculoController {
                         idVeiculo, new VeiculoAbertoAtualizarRequestDto(identificacao, horarioSaida)));
     }
 
+    @PostMapping(value = "/veiculos/{idVeiculo}/editar", headers = "HX-Request=true")
+    public void editarVeiculoParcial(@PathVariable UUID idVeiculo, @RequestParam LocalDate data,
+            @RequestParam(required = false) String identificacao,
+            @RequestParam(required = false) LocalTime horarioSaida, HttpServletResponse response) {
+        try {
+            agendamentoApi.atualizarVeiculo(idVeiculo,
+                    new VeiculoAbertoAtualizarRequestDto(identificacao, horarioSaida));
+            respostaCarroAtualizado(idVeiculo, data, response);
+        } catch (RestClientResponseException e) {
+            throw new ResponseStatusException(e.getStatusCode(), mensagemErro.de(e), e);
+        }
+    }
+
     @PostMapping("/veiculos/{idVeiculo}/confirmar-saida")
     public String confirmarSaida(
             @PathVariable UUID idVeiculo,
@@ -139,12 +152,16 @@ public class AgendamentoVeiculoController {
             } else {
                 agendamentoApi.desfazerConfirmacaoSaida(idVeiculo);
             }
-            response.setHeader("HX-Trigger", "{\"carro-atualizado\":{\"veiculo\":\""
-                    + idVeiculo + "\",\"data\":\"" + data + "\"}}");
-            response.setStatus(HttpServletResponse.SC_NO_CONTENT);
+            respostaCarroAtualizado(idVeiculo, data, response);
         } catch (RestClientResponseException e) {
             throw new ResponseStatusException(e.getStatusCode(), mensagemErro.de(e), e);
         }
+    }
+
+    private void respostaCarroAtualizado(UUID idVeiculo, LocalDate data, HttpServletResponse response) {
+        response.setHeader("HX-Trigger", "{\"carro-atualizado\":{\"veiculo\":\""
+                + idVeiculo + "\",\"data\":\"" + data + "\"}}");
+        response.setStatus(HttpServletResponse.SC_NO_CONTENT);
     }
 
     @PostMapping("/veiculos/{idVeiculo}/excluir")

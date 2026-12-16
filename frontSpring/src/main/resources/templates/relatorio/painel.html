@@ -16,7 +16,8 @@
                         <h1 class="h3 mb-1">Painel geral</h1>
                         <p class="text-muted mb-0">Acompanhe os indicadores de agendamentos, pessoas e operação.</p>
                     </div>
-                    <a class="btn btn-outline-secondary" th:href="@{/relatorios}">Visão geral</a>
+                    <a class="btn btn-outline-secondary" th:href="@{/relatorios}" hx-boost="true"
+                       hx-target="#conteudo-principal" hx-select="#conteudo-principal" hx-swap="outerHTML">Visão geral</a>
                 </div>
                 <div id="erroRelatorio" class="alert alert-danger" role="alert" hidden></div>
                 <div class="alert alert-info" role="note">Os indicadores mostram registros de agendamento e atribuições atuais, não viagens comprovadamente realizadas.</div>
@@ -32,9 +33,6 @@
                      hx-include="#filtroForm" hx-target="this" hx-swap="innerHTML" hx-sync="this:replace"></div>
             </div>
 
-            <script src="https://cdn.jsdelivr.net/npm/apexcharts@latest/dist/apexcharts.min.js" defer></script>
-            <script th:src="@{/js/paginacao-tabelas.js(v=1)}" defer></script>
-            <script th:src="@{/js/relatorios.js(v=5)}" defer></script>
         </div>
     </main>
 </div>

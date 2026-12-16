@@ -1,5 +1,8 @@
-document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('.relatorio-investigacao-grafico').forEach(elemento => {
+const graficosInvestigacaoInicializados = new WeakSet();
+function iniciarGraficosInvestigacao(raiz) {
+    raiz.querySelectorAll('.relatorio-investigacao-grafico').forEach(elemento => {
+        if (graficosInvestigacaoInicializados.has(elemento)) return;
+        graficosInvestigacaoInicializados.add(elemento);
         const tabela = document.getElementById(elemento.dataset.fonte);
         if (!tabela) {
             elemento.textContent = 'Sem dados para os filtros selecionados.';
@@ -16,42 +19,52 @@ document.addEventListener('DOMContentLoaded', () => {
             elemento.textContent = 'Sem dados para os filtros selecionados.';
             return;
         }
-        if (typeof ApexCharts === 'undefined') {
-            elemento.textContent = 'Não foi possível carregar a biblioteca de gráficos.';
-            return;
-        }
-
         const tipo = elemento.dataset.tipo;
         const veiculos = tipo === 'veiculos';
         const cidades = tipo === 'cidades';
         const categorias = Array.from(porCategoria.keys());
-        const grafico = new ApexCharts(elemento, {
-            chart: {
-                type: 'bar',
-                height: 360,
-                toolbar: {
-                    show: true,
-                    ...(cidades ? {
-                        export: {
-                            csv: {
-                                filename: 'viagens-por-cidade',
-                                columnDelimiter: ';',
-                                headerCategory: 'Cidade',
-                                headerValue: 'Viagens'
+        carregarApexCharts().then(ApexCharts => {
+            if (!elemento.isConnected) return;
+            elemento.replaceChildren();
+            const grafico = new ApexCharts(elemento, {
+                chart: {
+                    type: 'bar',
+                    height: 360,
+                    toolbar: {
+                        show: true,
+                        ...(cidades ? {
+                            export: {
+                                csv: {
+                                    filename: 'viagens-por-cidade',
+                                    columnDelimiter: ';',
+                                    headerCategory: 'Cidade',
+                                    headerValue: 'Viagens'
+                                }
                             }
-                        }
-                    } : {})
-                }
-            },
-            series: [{
-                name: veiculos ? 'Veículos atribuídos' : cidades ? 'Viagens' : 'Agendamentos nesta página',
-                data: Array.from(porCategoria.values())
-            }],
-            xaxis: { categories: categorias, labels: { rotate: -35 } },
-            yaxis: { min: 0, forceNiceScale: true },
-            plotOptions: { bar: { horizontal: true } },
-            dataLabels: { enabled: false }
+                        } : {})
+                    }
+                },
+                series: [{
+                    name: veiculos ? 'Veículos atribuídos' : cidades ? 'Viagens' : 'Agendamentos nesta página',
+                    data: Array.from(porCategoria.values())
+                }],
+                xaxis: { categories: categorias, labels: { rotate: -35 } },
+                yaxis: { min: 0, forceNiceScale: true },
+                plotOptions: { bar: { horizontal: true } },
+                dataLabels: { enabled: false }
+            });
+            return grafico.render();
+        }).catch(erro => {
+            console.error('Erro ao renderizar gráfico da investigação:', erro);
+            if (elemento.isConnected) elemento.textContent = 'Não foi possível exibir este gráfico.';
         });
-        grafico.render();
     });
-});
+}
+
+if (window.htmx) {
+    window.htmx.onLoad(iniciarGraficosInvestigacao);
+} else if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => iniciarGraficosInvestigacao(document.body));
+} else {
+    iniciarGraficosInvestigacao(document.body);
+}

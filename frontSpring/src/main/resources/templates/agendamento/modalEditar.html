@@ -13,7 +13,7 @@
             <!-- d-flex flex-column overflow-hidden: o <form> fica entre .modal-content e .modal-body/.modal-footer.
                  Sem isso o Bootstrap não consegue rolar só o corpo e o rodapé pode ficar cortado em telas baixas. -->
             <form method="post" th:action="@{/agendamentos/{id}/editar(id=${passageiro.id()})}"
-                  th:attr="hx-post=${emCarros and passageiro.idVeiculoAberto() != null} ? @{/agendamentos/{id}/editar(id=${passageiro.id()})} : null,hx-swap=${emCarros and passageiro.idVeiculoAberto() != null ? 'none' : null}"
+                  th:attr="hx-post=${emCarros and passageiro.idVeiculoAberto() != null} ? @{/agendamentos/{id}/editar(id=${passageiro.id()})} : null,hx-boost=${emCarros and passageiro.idVeiculoAberto() == null ? 'true' : null},hx-target=${emCarros and passageiro.idVeiculoAberto() == null ? '#conteudo-principal' : null},hx-select=${emCarros and passageiro.idVeiculoAberto() == null ? '#conteudo-principal' : null},hx-swap=${emCarros ? (passageiro.idVeiculoAberto() != null ? 'none' : 'outerHTML') : null}"
                   class="js-editar-agendamento-form d-flex flex-column overflow-hidden">
                 <input type="hidden" name="data" th:value="${data}">
                 <input type="hidden" name="retornarAoVeiculo" value="">
@@ -309,7 +309,8 @@
             <form th:if="${passageiro.idVeiculoAberto() != null}"
                   method="post"
                   th:id="'removerVeiculoForm-' + ${passageiro.id()}"
-                  th:action="@{/agendamentos/{id}/remover-veiculo(id=${passageiro.id()})}">
+                  th:action="@{/agendamentos/{id}/remover-veiculo(id=${passageiro.id()})}"
+                  th:attr="hx-post=${emCarros} ? @{/agendamentos/{id}/remover-veiculo(id=${passageiro.id()})} : null,hx-swap=${emCarros ? 'none' : null}">
                 <input type="hidden" name="data" th:value="${data}">
                 <input type="hidden" name="retornarAoVeiculo" value="">
                 <input th:if="${paginaCarros}" type="hidden" name="paginaCarros" value="true">

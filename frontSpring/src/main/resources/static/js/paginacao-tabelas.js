@@ -5,6 +5,11 @@ const PaginacaoTabelas = (() => {
     function limpar(corpo) {
         navegacoes.get(corpo)?.remove();
         navegacoes.delete(corpo);
+        const tabela = corpo.closest('table');
+        const ancora = tabela.parentElement.classList.contains('table-responsive') ? tabela.parentElement : tabela;
+        if (ancora.nextElementSibling?.hasAttribute('data-paginacao-gerada')) {
+            ancora.nextElementSibling.remove();
+        }
     }
 
     function paginar(corpo, linhas, rotulo) {
@@ -15,6 +20,7 @@ const PaginacaoTabelas = (() => {
 
         const nav = document.createElement('nav');
         nav.setAttribute('aria-label', rotulo);
+        nav.setAttribute('data-paginacao-gerada', '');
         nav.className = 'd-flex flex-wrap justify-content-between align-items-center gap-2 py-2 w-100';
         const tabela = corpo.closest('table');
         const ancora = tabela.parentElement.classList.contains('table-responsive') ? tabela.parentElement : tabela;
@@ -70,11 +76,22 @@ const PaginacaoTabelas = (() => {
         exibir(0);
     }
 
-    document.addEventListener('DOMContentLoaded', () => {
-        document.querySelectorAll('tbody[data-paginacao]').forEach(corpo => {
+    const inicializados = new WeakSet();
+    function iniciar(raiz) {
+        raiz.querySelectorAll('tbody[data-paginacao]').forEach(corpo => {
+            if (inicializados.has(corpo)) return;
+            inicializados.add(corpo);
             paginar(corpo, Array.from(corpo.rows), corpo.dataset.paginacao);
         });
-    });
+    }
+
+    if (window.htmx) {
+        window.htmx.onLoad(iniciar);
+    } else if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => iniciar(document.body));
+    } else {
+        iniciar(document.body);
+    }
 
     return { limpar, paginar };
 })();

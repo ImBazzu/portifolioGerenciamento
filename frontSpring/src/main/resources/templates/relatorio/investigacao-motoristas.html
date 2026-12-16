@@ -9,7 +9,8 @@
             <link rel="stylesheet" th:href="@{/css/relatorios.css}">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <h1 class="h3 mb-0">Análise de motoristas</h1>
-                <a class="btn btn-outline-secondary" th:href="@{/relatorios}">Voltar aos relatórios</a>
+                <a class="btn btn-outline-secondary" th:href="@{/relatorios}" hx-boost="true"
+                   hx-target="#conteudo-principal" hx-select="#conteudo-principal" hx-swap="outerHTML">Voltar aos relatórios</a>
             </div>
             <div class="alert alert-info">
                 A contagem corresponde a veículos abertos com o motorista atualmente atribuído, como referência de viagens, não viagens confirmadas.
@@ -116,9 +117,6 @@
                     <th:block th:replace="~{fragmentos/paginacao-links :: paginacao(${resultado.veiculos()}, @{/relatorios/investigacao/motoristas(nome=${nome},motorista=${motoristaId},categoria=${categoria},inicio=${inicio},fim=${fim},cidade=${cidade},destino=${destino},resumoPagina=${resultado.porMotorista().number()},cidadePagina=${resultado.cidades() != null ? resultado.cidades().number() : 0},pagina='')}, 'Páginas de veículos')}"></th:block>
                 </div></section>
             </th:block>
-            <script src="https://cdn.jsdelivr.net/npm/apexcharts@latest/dist/apexcharts.min.js" defer></script>
-            <script th:src="@{/js/paginacao-tabelas.js(v=1)}" defer></script>
-            <script th:src="@{/js/relatorio-investigacao-graficos.js(v=1)}" defer></script>
         </div>
     </main>
 </div>

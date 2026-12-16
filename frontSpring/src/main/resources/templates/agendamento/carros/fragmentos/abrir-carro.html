@@ -2,7 +2,8 @@
                 <div class="modal fade agenda-modal" th:id="${modalId}" tabindex="-1" th:attr="aria-labelledby=${modalId + '-titulo'}" aria-hidden="true">
                     <div class="modal-dialog">
                         <div class="modal-content border-0 shadow">
-                        <form method="post" th:action="@{/agendamentos/carros/veiculos}">
+                        <form method="post" th:action="@{/agendamentos/carros/veiculos}"
+                              hx-boost="true" hx-target="#conteudo-principal" hx-select="#conteudo-principal" hx-swap="outerHTML">
                             <div class="modal-header">
                                 <h2 class="modal-title fs-5" th:id="${modalId + '-titulo'}" th:text="${titulo}"></h2>
                                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>

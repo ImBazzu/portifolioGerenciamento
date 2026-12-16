@@ -1,0 +1,13 @@
+<th:block xmlns:th="http://www.thymeleaf.org">
+    <th:block th:if="${paginaCarros == true}">
+        <th:block th:if="${atualizarPendencias}">
+            <th:block th:replace="~{agendamento/carros :: pendencias}"></th:block>
+        </th:block>
+        <th:block th:replace="~{agendamento/carros/fragmentos/carros-atribuidos :: carro}"></th:block>
+    </th:block>
+    <th:block th:unless="${paginaCarros == true}">
+        <th:block th:replace="~{agendamento/inicio :: veiculos}"></th:block>
+        <th:block th:replace="~{agendamento/inicio :: insercao}"></th:block>
+        <th:block th:replace="~{agendamento/inicio :: passageiros}"></th:block>
+    </th:block>
+</th:block>

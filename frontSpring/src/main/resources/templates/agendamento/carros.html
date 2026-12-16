@@ -15,17 +15,20 @@
             <th:block th:replace="~{agendamento/carros/fragmentos/alertas :: alertas}"></th:block>
 
             <th:block th:if="${agenda != null}">
-                <th:block th:replace="~{agendamento/carros/fragmentos/resumo-agenda :: resumoAgenda}"></th:block>
+                <div id="pendencias-carros" th:fragment="pendencias"
+                     th:attr="hx-swap-oob=${atualizacaoOob == true ? 'outerHTML' : null}">
+                    <th:block th:replace="~{agendamento/carros/fragmentos/resumo-agenda :: resumoAgenda}"></th:block>
+                    <th:block th:replace="~{agendamento/carros/fragmentos/passageiros-pendentes :: passageirosPendentes}"></th:block>
+                    <th:block th:replace="~{agendamento/carros/fragmentos/modais-exclusao :: modaisExclusao}"></th:block>
+                    <th:block th:replace="~{agendamento/carros/fragmentos/modais-insercao :: modaisInsercao}"></th:block>
+                </div>
                 <th:block th:replace="~{agendamento/carros/fragmentos/abrir-carro :: abrirCarro('abrirCarroModal', 'Abrir carro', 'AJUSTE', null)}"></th:block>
                 <th:block th:replace="~{agendamento/carros/fragmentos/abrir-carro :: abrirCarro('abrirEmergenciaModal', 'Emergência', 'EMERGENCIA', ${listaEmergencia})}"></th:block>
                 <th:block th:replace="~{agendamento/carros/fragmentos/abrir-carro :: abrirCarro('abrirAltaModal', 'Alta', 'ALTA', ${listaAlta})}"></th:block>
-                <th:block th:replace="~{agendamento/carros/fragmentos/passageiros-pendentes :: passageirosPendentes}"></th:block>
                 <th:block th:replace="~{agendamento/fragmentos/passageiros-cancelados :: passageirosCancelados}"></th:block>
-                <th:block th:replace="~{agendamento/carros/fragmentos/modais-exclusao :: modaisExclusao}"></th:block>
                 <th:block th:replace="~{agendamento/carros/fragmentos/carros-atribuidos :: carrosAtribuidos}"></th:block>
                 <span th:if="${retornarAoVeiculo != null}" id="abrirPassageirosAposEdicao"
                       th:attr="data-modal-id='gerenciarCarroModal-' + ${retornarAoVeiculo}" hidden></span>
-                <th:block th:replace="~{agendamento/carros/fragmentos/modais-insercao :: modaisInsercao}"></th:block>
                 <th:block th:each="veiculo : ${veiculosCarro}" th:if="${veiculoParaInsercao != null and veiculo.id() == veiculoParaInsercao}">
                     <span th:if="${veiculo.finalidadeAbertura().name() == 'AJUSTE'}" id="abrirInsercaoAposCriacao"
                           th:attr="data-modal-id='atribuirPassageiroCarroModal-' + ${veiculo.id()}" hidden></span>
@@ -35,6 +38,7 @@
                 </th:block>
                 <div id="modal-agendamento-carro"></div>
                 <div id="modal-motorista-carro"></div>
+                <div id="agenda-atualizacao-htmx" hidden></div>
                 <div class="acoes-abrir-carro dropup">
                     <button class="btn btn-primary shadow botao-acoes-carro" type="button"
                             id="menuAberturaCarro" data-bs-toggle="dropdown" aria-expanded="false"
@@ -70,8 +74,5 @@
     </main>
 </div>
 
-<script th:src="@{/js/agendamento-filtros.js(v=2)}" defer></script>
-<script th:src="@{/js/agendamento-selecao-viagem.js(v=2)}" defer></script>
-<script th:src="@{/js/agendamento-edicao.js(v=7)}" defer></script>
 </body>
 </html>

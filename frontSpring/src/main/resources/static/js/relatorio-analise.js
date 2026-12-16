@@ -1,6 +1,9 @@
-(() => {
+const analisesInicializadas = new WeakSet();
+function iniciarAnalise(raiz) {
     const form = document.getElementById('filtroAnalise');
-    if (!form) return;
+    if (!form || !raiz.contains(form) || analisesInicializadas.has(form)) return;
+    analisesInicializadas.add(form);
+    const pagina = form.closest('.app-page');
 
     const inicio = document.getElementById('analiseInicio');
     const fim = document.getElementById('analiseFim');
@@ -12,8 +15,8 @@
         return `${data.getFullYear()}-${ajustar(data.getMonth() + 1)}-${ajustar(data.getDate())}`;
     };
     const hoje = new Date();
-    inicio.value = dataLocal(new Date(hoje.getFullYear(), hoje.getMonth(), 1));
-    fim.value = dataLocal(hoje);
+    if (!inicio.value) inicio.value = dataLocal(new Date(hoje.getFullYear(), hoje.getMonth(), 1));
+    if (!fim.value) fim.value = dataLocal(hoje);
 
     function renderizarGrafico(container) {
         const pontos = Array.from(container.querySelectorAll('.js-ponto'));
@@ -43,25 +46,24 @@
             container.textContent = 'Sem dados para o período selecionado.';
             return;
         }
-        if (typeof ApexCharts === 'undefined') {
-            container.textContent = 'Não foi possível carregar a biblioteca de gráficos.';
-            return;
-        }
-        const grafico = new ApexCharts(container, {
-            chart: { type: container.dataset.tipo, height: 360, toolbar: { show: true } },
-            series,
-            xaxis: { categories: categorias, labels: { rotate: -45 } },
-            yaxis: { min: 0, forceNiceScale: true },
-            plotOptions: { bar: { horizontal: container.dataset.horizontal === 'true', distributed: false } },
-            dataLabels: { enabled: false },
-            noData: { text: 'Sem dados para o período selecionado.' },
-            legend: { position: 'top' },
-            tooltip: { shared: false }
-        });
-        graficos.push(grafico);
-        grafico.render().catch(falha => {
+        carregarApexCharts().then(ApexCharts => {
+            if (!container.isConnected) return;
+            const grafico = new ApexCharts(container, {
+                chart: { type: container.dataset.tipo, height: 360, toolbar: { show: true } },
+                series,
+                xaxis: { categories: categorias, labels: { rotate: -45 } },
+                yaxis: { min: 0, forceNiceScale: true },
+                plotOptions: { bar: { horizontal: container.dataset.horizontal === 'true', distributed: false } },
+                dataLabels: { enabled: false },
+                noData: { text: 'Sem dados para o período selecionado.' },
+                legend: { position: 'top' },
+                tooltip: { shared: false }
+            });
+            graficos.push(grafico);
+            return grafico.render();
+        }).catch(falha => {
             console.error('Erro ao renderizar gráfico da análise:', falha);
-            container.textContent = 'Não foi possível exibir este gráfico.';
+            if (container.isConnected) container.textContent = 'Não foi possível exibir este gráfico.';
         });
     }
 
@@ -77,12 +79,12 @@
         status.textContent = 'Carregando agendamentos...';
     });
 
-    document.addEventListener('htmx:beforeSwap', event => {
+    pagina.addEventListener('htmx:beforeSwap', event => {
         if (event.detail.target?.id === 'resultadosAnalise' && event.detail.shouldSwap) {
             graficos.splice(0).forEach(grafico => grafico.destroy());
         }
     });
-    document.addEventListener('htmx:afterSwap', event => {
+    pagina.addEventListener('htmx:afterSwap', event => {
         if (event.detail.target?.id !== 'resultadosAnalise') return;
         const resultado = event.detail.target.querySelector('.js-resultados-analise');
         if (!resultado) {
@@ -110,4 +112,12 @@
         erro.textContent = 'Não foi possível carregar os dados deste relatório. Atualize a página e tente novamente.';
         erro.hidden = false;
     }
-})();
+}
+
+if (window.htmx) {
+    window.htmx.onLoad(iniciarAnalise);
+} else if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => iniciarAnalise(document.body));
+} else {
+    iniciarAnalise(document.body);
+}

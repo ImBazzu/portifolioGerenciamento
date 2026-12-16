@@ -18,7 +18,9 @@
                 </div>
                 <div class="collapse mt-2" th:classappend="${veiculo.horarioSaida() == null ? 'show' : ''}"
                      th:id="'editarPrevisao-' + ${veiculo.id()}">
-                    <form method="post" th:action="@{/agendamentos/veiculos/{id}/editar(id=${veiculo.id()})}" class="d-flex flex-wrap gap-2 align-items-center">
+                    <form method="post" th:action="@{/agendamentos/veiculos/{id}/editar(id=${veiculo.id()})}"
+                          th:attr="hx-post=${paginaCarros} ? @{/agendamentos/veiculos/{id}/editar(id=${veiculo.id()})} : null,hx-swap=${paginaCarros ? 'none' : null}"
+                          class="d-flex flex-wrap gap-2 align-items-center">
                         <input type="hidden" name="data" th:value="${data}">
                         <input type="hidden" name="paginaCarros" th:value="${paginaCarros}">
                         <input type="hidden" name="identificacao" th:value="${veiculo.identificacao()}">
@@ -44,13 +46,15 @@
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <h4 class="h6 mb-0" th:text="${veiculo.saidaConfirmadaEm() == null ? 'Não saiu' : 'Saiu'}"></h4>
                     <form th:if="${veiculo.saidaConfirmadaEm() == null}" method="post"
-                          th:action="@{/agendamentos/veiculos/{id}/confirmar-saida(id=${veiculo.id()})}">
+                          th:action="@{/agendamentos/veiculos/{id}/confirmar-saida(id=${veiculo.id()})}"
+                          th:attr="hx-post=${paginaCarros} ? @{/agendamentos/veiculos/{id}/confirmar-saida(id=${veiculo.id()})} : null,hx-swap=${paginaCarros ? 'none' : null}">
                         <input type="hidden" name="data" th:value="${data}">
                         <input type="hidden" name="paginaCarros" th:value="${paginaCarros}">
                         <button class="btn btn-success" type="submit"><i class="bi bi-check-circle me-1" aria-hidden="true"></i>Marcar como saiu</button>
                     </form>
                     <form th:if="${veiculo.saidaConfirmadaEm() != null}" method="post"
-                          th:action="@{/agendamentos/veiculos/{id}/desfazer-confirmacao-saida(id=${veiculo.id()})}">
+                          th:action="@{/agendamentos/veiculos/{id}/desfazer-confirmacao-saida(id=${veiculo.id()})}"
+                          th:attr="hx-post=${paginaCarros} ? @{/agendamentos/veiculos/{id}/desfazer-confirmacao-saida(id=${veiculo.id()})} : null,hx-swap=${paginaCarros ? 'none' : null}">
                         <input type="hidden" name="data" th:value="${data}">
                         <input type="hidden" name="paginaCarros" th:value="${paginaCarros}">
                         <button class="btn btn-outline-secondary btn-sm">Desmarcar saída</button>

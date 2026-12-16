@@ -1,4 +1,9 @@
-document.addEventListener("DOMContentLoaded", function () {
+const multasInicializadas = new WeakSet();
+
+function iniciarMultas(raiz) {
+    const pagina = document.getElementById("novaMultaModal");
+    if (!pagina || !raiz.contains(pagina) || multasInicializadas.has(pagina)) return;
+    multasInicializadas.add(pagina);
     const veiculo = document.getElementById("veiculoId");
     const placa = document.getElementById("placa");
     const renavam = document.getElementById("renavam");
@@ -78,4 +83,12 @@ document.addEventListener("DOMContentLoaded", function () {
     if (modal && modal.dataset.autoOpen === "true") {
         bootstrap.Modal.getOrCreateInstance(modal).show();
     }
-});
+}
+
+if (window.htmx) {
+    window.htmx.onLoad(iniciarMultas);
+} else if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => iniciarMultas(document.body));
+} else {
+    iniciarMultas(document.body);
+}

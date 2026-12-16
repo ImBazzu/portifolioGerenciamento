@@ -33,7 +33,8 @@
     </div>
 
     <!-- MENU DE NAVEGAÇÃO -->
-    <nav class="nav flex-column gap-1" id="sidebar-menu" aria-label="Navegação principal">
+    <nav class="nav flex-column gap-1" id="sidebar-menu" aria-label="Navegação principal"
+         hx-boost="true" hx-target="#conteudo-principal" hx-select="#conteudo-principal" hx-swap="outerHTML">
         <a th:href="@{/}" class="nav-link text-white" title="Agendamentos" aria-label="Agendamentos"
            th:classappend="${pagina == 'agendamentos' ? 'active' : ''}"
            th:attr="aria-current=${pagina == 'agendamentos' ? 'page' : null}">
@@ -192,7 +193,9 @@
                 <div class="small text-white-50" style="font-size: 0.75rem;">Online</div>
             </div>
         </div>
-        <a th:href="@{/minha-conta}" class="nav-link text-white" title="Minha conta" aria-label="Minha conta"
+        <a th:href="@{/minha-conta}" hx-boost="true" hx-target="#conteudo-principal"
+           hx-select="#conteudo-principal" hx-swap="outerHTML"
+           class="nav-link text-white" title="Minha conta" aria-label="Minha conta"
            th:classappend="${pagina == 'minha-conta' ? 'active' : ''}"
            th:attr="aria-current=${pagina == 'minha-conta' ? 'page' : null}">
             <i class="bi bi-person-gear" aria-hidden="true"></i><span class="sidebar-label">Minha conta</span>

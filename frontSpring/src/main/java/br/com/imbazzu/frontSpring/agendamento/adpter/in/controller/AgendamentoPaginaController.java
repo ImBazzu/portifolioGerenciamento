@@ -156,6 +156,42 @@ public class AgendamentoPaginaController {
         return "agendamento/carros";
     }
 
+    @GetMapping("/agendamentos/carros/pendencias")
+    public String pendenciasCarro(@RequestParam LocalDate data, Model model) {
+        passageirosCarro(data, model);
+        if (model.getAttribute("agenda") == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Não foi possível atualizar as pendências da agenda.");
+        }
+        return "agendamento/carros :: pendencias";
+    }
+
+    @GetMapping("/agendamentos/atualizacao-oob")
+    public String atualizacaoAgenda(@RequestParam LocalDate data, Model model) {
+        inicio(data, null, false, false, null, null, false, model);
+        if (model.getAttribute("agenda") == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Não foi possível atualizar a agenda.");
+        }
+        model.addAttribute("atualizacaoOob", true);
+        return "agendamento/atualizacao-oob";
+    }
+
+    @GetMapping("/agendamentos/carros/atualizacao-oob")
+    public String atualizacaoCarro(@RequestParam LocalDate data, @RequestParam UUID idVeiculo,
+            @RequestParam(defaultValue = "false") boolean pendencias, Model model) {
+        passageirosCarro(data, model);
+        if (!(model.getAttribute("agenda") instanceof AgendaDiaResponseDto agenda)) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Não foi possível atualizar a agenda de carros.");
+        }
+        var veiculo = agenda.veiculos().stream()
+                .filter(item -> item.id().equals(idVeiculo) && TipoVeiculoUtil.ehCarro(item.nomeTipoVeiculo()))
+                .findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Carro não encontrado nesta data."));
+        model.addAttribute("veiculo", veiculo);
+        model.addAttribute("atualizacaoOob", true);
+        model.addAttribute("atualizarPendencias", pendencias);
+        return "agendamento/atualizacao-oob";
+    }
+
     @GetMapping("/agendamentos/veiculos/{id}/motorista-resumo")
     public String motoristaResumo(@PathVariable UUID id, @RequestParam LocalDate data, Model model) {
         try {

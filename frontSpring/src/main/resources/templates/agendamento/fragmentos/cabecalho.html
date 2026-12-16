@@ -16,7 +16,8 @@
                 </div>
                 
                 <div class="d-flex flex-wrap align-items-center gap-2">
-                    <a class="btn btn-outline-secondary shadow-sm fw-semibold" th:href="@{/}">
+                    <a class="btn btn-outline-secondary shadow-sm fw-semibold" th:href="@{/}"
+                       hx-boost="true" hx-target="#conteudo-principal" hx-select="#conteudo-principal" hx-swap="outerHTML">
                         <i class="bi bi-calendar-event me-1" aria-hidden="true"></i>Trocar data
                     </a>
                 </div>

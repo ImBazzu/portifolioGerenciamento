@@ -41,6 +41,7 @@
                     </td>
                     <td class="text-end">
                         <form method="post" th:action="@{/agendamentos/{id}/excluir(id=${passageiro.id()})}"
+                              th:attr="hx-boost=${paginaCarros == true ? 'true' : null},hx-target=${paginaCarros == true ? '#conteudo-principal' : null},hx-select=${paginaCarros == true ? '#conteudo-principal' : null},hx-swap=${paginaCarros == true ? 'outerHTML' : null}"
                               onsubmit="return confirm('Excluir definitivamente este agendamento cancelado?')">
                             <input type="hidden" name="data" th:value="${data}">
                             <input th:if="${paginaCarros == true}" type="hidden" name="paginaCarros" value="true">
