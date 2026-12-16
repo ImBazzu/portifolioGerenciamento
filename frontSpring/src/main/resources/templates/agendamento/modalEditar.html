@@ -14,6 +14,7 @@
                  Sem isso o Bootstrap não consegue rolar só o corpo e o rodapé pode ficar cortado em telas baixas. -->
             <form method="post" th:action="@{/agendamentos/{id}/editar(id=${passageiro.id()})}"
                   th:attr="hx-post=${emCarros and passageiro.idVeiculoAberto() != null} ? @{/agendamentos/{id}/editar(id=${passageiro.id()})} : null,hx-boost=${emCarros and passageiro.idVeiculoAberto() == null ? 'true' : null},hx-target=${emCarros and passageiro.idVeiculoAberto() == null ? '#conteudo-principal' : null},hx-select=${emCarros and passageiro.idVeiculoAberto() == null ? '#conteudo-principal' : null},hx-swap=${emCarros ? (passageiro.idVeiculoAberto() != null ? 'none' : 'outerHTML') : null}"
+                  hx-disinherit="hx-select"
                   class="js-editar-agendamento-form d-flex flex-column overflow-hidden">
                 <input type="hidden" name="data" th:value="${data}">
                 <input type="hidden" name="retornarAoVeiculo" value="">

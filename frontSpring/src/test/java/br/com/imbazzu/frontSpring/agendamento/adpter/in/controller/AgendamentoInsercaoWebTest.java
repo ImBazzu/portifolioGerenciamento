@@ -652,6 +652,8 @@ class AgendamentoInsercaoWebTest {
                 .andExpect(content().string(not(containsString("Motivo da abertura"))))
                 .andExpect(content().string(containsString("data-bs-target=\"#editarAgendamentoModal-" + passageiro.id() + "\"")))
                 .andExpect(content().string(containsString("id=\"editarAgendamentoModal-" + passageiro.id() + "\"")))
+                .andExpect(content().string(matchesPattern("(?s).*<form(?=[^>]*hx-boost=\"true\")(?=[^>]*hx-select=\"#conteudo-principal\")(?=[^>]*hx-disinherit=\"hx-select\")[^>]*>.*")))
+                .andExpect(content().string(containsString("hx-get=\"/pessoas/abrirFormulario/" + passageiro.idPessoa() + "?contextoAgendamento=true\"")))
                 .andExpect(content().string(not(containsString("Troca Rápida"))))
                 .andExpect(content().string(not(containsString("js-troca-rapida-tipo"))));
     }
