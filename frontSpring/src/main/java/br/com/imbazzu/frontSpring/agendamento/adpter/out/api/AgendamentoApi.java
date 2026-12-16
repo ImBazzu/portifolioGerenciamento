@@ -39,13 +39,6 @@ public class AgendamentoApi {
         this.retryComRefresh = retryComRefresh;
     }
 
-    public void abrirDia(LocalDate data) {
-        executar(() -> api.post()
-                .uri(PATH + "/dias/{data}/abrir", data)
-                .retrieve()
-                .toBodilessEntity());
-    }
-
     public AgendamentoResponseDto buscarPorId(UUID id){
         return executar(()->api.get()
                 .uri("%s/%s".formatted(PATH,id))

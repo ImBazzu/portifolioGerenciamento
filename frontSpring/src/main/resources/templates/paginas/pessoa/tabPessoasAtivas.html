@@ -5,7 +5,7 @@
             <div class="style-search">
               <div class="input-group">
                 <span class="input-group-text"><i class="bi bi-search"></i></span>
-                <input type="search" id="inputBuscaPessoa" name="nome" th:value="${nome}" class="form-control"
+                <input type="search" id="inputBuscaPessoa" name="filtroNome" th:value="${nome}" class="form-control"
                        aria-label="Buscar pessoas"
                        placeholder="Buscar por nome..."
                        hx:get="@{/pessoas/listar(arquivadas=false)}"
@@ -14,7 +14,7 @@
                        hx-target="#pessoas-lista" hx-swap="innerHTML" hx-preserve="true">
               </div>
             </div>
-            <select id="filtroEspecificacaoPessoa" name="especificacaoId" class="form-select w-auto"
+            <select id="filtroEspecificacaoPessoa" name="filtroEspecificacaoId" class="form-select w-auto"
                     aria-label="Filtrar por especificação"
                     hx:get="@{/pessoas/listar(arquivadas=false)}" hx-trigger="change"
                     hx-include="#inputBuscaPessoa, #filtroValidacaoPessoa" hx-target="#pessoas-lista" hx-swap="innerHTML">
@@ -23,7 +23,7 @@
                         th:selected="${especificacao.id() == especificacaoId}"
                         th:text="${especificacao.nome() + (especificacao.dataArquivado() == null ? '' : ' (arquivada)')}"></option>
             </select>
-            <select id="filtroValidacaoPessoa" name="validada" class="form-select w-auto"
+            <select id="filtroValidacaoPessoa" name="filtroValidada" class="form-select w-auto"
                     aria-label="Filtrar por verificação"
                     hx:get="@{/pessoas/listar(arquivadas=false)}" hx-trigger="change"
                     hx-include="#inputBuscaPessoa, #filtroEspecificacaoPessoa" hx-target="#pessoas-lista" hx-swap="innerHTML">
@@ -31,6 +31,7 @@
                 <option value="true" th:selected="${validada != null and validada}">Verificadas</option>
                 <option value="false" th:selected="${validada != null and !validada}">Não verificadas</option>
             </select>
+            <input type="hidden" name="paginaLista" th:value="${paginaAtual}">
         </div>
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
@@ -99,3 +100,6 @@
         </div>
     </div>
 </th:block>
+<div th:fragment="atualizacaoLista" id="pessoas-lista" hx-swap-oob="innerHTML">
+    <th:block th:replace="~{paginas/pessoa/tabPessoasAtivas :: tabPessoasAtivas}"></th:block>
+</div>

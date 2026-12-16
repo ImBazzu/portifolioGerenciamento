@@ -12,7 +12,7 @@ import br.com.imbazzu.frontSpring.especificacao.core.porta.out.EspecificacaoApiP
 
 @Service
 public class EspecificacaoApplication implements EspecificacaoApplicationPorta {
-    private static final int TAMANHO_PAGINA = 10;
+    private static final int TAMANHO_PAGINA = 20;
 
     private final EspecificacaoApiPorta api;
 

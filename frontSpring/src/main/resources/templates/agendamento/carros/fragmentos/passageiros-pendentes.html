@@ -23,10 +23,13 @@
                             </thead>
                             <tbody>
                             <tr th:each="passageiro : ${passageirosPendentesCarro}" data-residencia-item="true"
+                                th:with="detalhe=${detalhesPassageiros.get(passageiro.id())}"
                                 th:data-residencia="${passageiro.buscarNaResidencia()}">
                                 <td>
                                     <strong class="fw-semibold text-dark"
-                                            th:text="${detalhesPassageiros.get(passageiro.id()).nome()}"></strong>
+                                            th:text="${detalhe.nome()}"></strong>
+                                    <span th:text="${' • ' + (#strings.isEmpty(detalhe.especificacao()) ? 'Especificação não informada' : detalhe.especificacao())}"></span>
+                                    <th:block th:replace="~{agendamento/fragmentos/observacoes-passageiro :: observacoes(${passageiro}, ${detalhe})}"></th:block>
                                     <div th:if="${passageiro.buscarNaResidencia()}" class="endereco-busca small text-warning-emphasis fw-semibold">
                                         <i class="bi bi-house-door-fill me-1"></i>Local de busca:
                                         <span th:text="${#strings.isEmpty(detalhesPassageiros.get(passageiro.id()).endereco())

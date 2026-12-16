@@ -31,8 +31,14 @@
 
             <div id="veiculosAtivosContainer"
                  hx:get="@{/veiculo/listar}"
+                 hx-trigger="load"
                  hx-swap="innerHTML">
-                <div th:replace="~{veiculo/tabVeiculosAtivos :: tabVeiculosAtivos}"></div>
+                <div class="card">
+                    <div class="card-body text-center text-muted py-5" role="status">
+                        <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                        Carregando veículos...
+                    </div>
+                </div>
             </div>
         </div>
     </main>

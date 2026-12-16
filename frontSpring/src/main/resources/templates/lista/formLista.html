@@ -20,7 +20,7 @@
             <form class="lista-form" data-lista-form th:object="${lista}"
                   hx:post="${!edicao} ? @{/listas/salvar} : null"
                     hx:put="${edicao} ? @{/listas/{id}(id=${id})} : null"
-                  hx-target="#modal" hx-swap="innerHTML">
+                  hx-target="#modal" hx-swap="innerHTML" hx-include="#listasAtivasContainer">
                 <div class="modal-body lista-form-body">
                     <section class="lista-form-section">
                         <div class="lista-section-heading">
@@ -369,3 +369,10 @@
         </article>
     </template>
 </th:block>
+<div th:fragment="erroAtualizacao" class="custom-modal-backdrop">
+    <section class="custom-modal-card bg-white rounded shadow-lg p-4" role="dialog" aria-modal="true">
+        <div class="alert alert-warning" role="alert" th:text="${erroAtualizacao}"></div>
+        <button type="button" class="btn btn-light border"
+                hx:get="@{/listas/limpar-modal}" hx-target="#modal" hx-swap="innerHTML">Fechar</button>
+    </section>
+</div>

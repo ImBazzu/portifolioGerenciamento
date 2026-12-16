@@ -20,9 +20,12 @@
                     </button>
                 </div>
             </header>
-            <div th:if="${sucesso}" class="alert alert-success" th:text="${sucesso}"></div>
-            <div th:if="${erro}" class="alert alert-danger" th:text="${erro}"></div>
-            <div class="card shadow-sm">
+            <div id="prioridades-alertas" th:fragment="alertas">
+                <div th:if="${sucesso}" class="alert alert-success" role="status" th:text="${sucesso}"></div>
+                <div th:if="${erro}" class="alert alert-danger" role="alert" th:text="${erro}"></div>
+            </div>
+            <div id="prioridades-lista" th:fragment="lista" class="card shadow-sm"
+                 th:attr="hx-swap-oob=${atualizacaoOob == true ? 'outerHTML' : null}">
                 <div class="card-header bg-white"><h2 class="h5 mb-0">Prioridades cadastradas</h2></div>
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">

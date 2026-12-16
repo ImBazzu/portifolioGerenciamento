@@ -79,6 +79,8 @@ public class FrotaPaginaController {
     @PostMapping("/veiculos/{id}/observacoes")
     public String adicionarObservacao(@PathVariable UUID id, @RequestParam LocalDate data,
             @RequestParam String observacao,
+            @RequestParam(defaultValue = "") String busca,
+            @RequestParam(required = false) LocalDate inicio, @RequestParam(required = false) LocalDate fim,
             @RequestHeader(value = "HX-Request", required = false) String hxRequest,
             Model model, RedirectAttributes redirect) {
         boolean htmx = "true".equalsIgnoreCase(hxRequest);
@@ -98,8 +100,9 @@ public class FrotaPaginaController {
             }
         }
         if (htmx) {
-            preencherObservacoes(id, false, 0, new FrotaApi.FiltrosObservacoes("", null, null), model);
-            return "frota/observacoes :: conteudoObservacoes";
+            preencherObservacoes(id, false, 0, new FrotaApi.FiltrosObservacoes(busca.trim(), inicio, fim), model);
+            model.addAttribute("atualizacaoOob", true);
+            return "frota/observacoes :: resultadoCadastro";
         }
         return "redirect:/frota/veiculos/" + id + "/observacoes";
     }

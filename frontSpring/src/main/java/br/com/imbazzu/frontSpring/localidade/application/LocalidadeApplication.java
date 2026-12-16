@@ -15,7 +15,7 @@ import java.util.UUID;
 @Service
 public class LocalidadeApplication implements LocalidadeApplicationPorta {
 
-    private static final int TAMANHO_PAGINA = 7;
+    private static final int TAMANHO_PAGINA = 20;
 
     private final LocalidadeApiPorta api;
 

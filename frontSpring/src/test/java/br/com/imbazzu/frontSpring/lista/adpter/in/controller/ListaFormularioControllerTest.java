@@ -2,9 +2,14 @@ package br.com.imbazzu.frontSpring.lista.adpter.in.controller;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
@@ -21,6 +26,7 @@ import br.com.imbazzu.frontSpring.veiculo.core.dto.TipoVeiculoResponseDto;
 import br.com.imbazzu.frontSpring.veiculo.core.porta.in.VeiculoApplicationPorta;
 import br.com.imbazzu.frontSpring.prioridade.PrioridadeApi;
 import org.springframework.ui.ExtendedModelMap;
+import org.springframework.web.client.ResourceAccessException;
 
 class ListaFormularioControllerTest {
 
@@ -58,6 +64,7 @@ class ListaFormularioControllerTest {
         var idLista = UUID.fromString("b4d0a150-2d80-4f0b-9a1d-3cfb8d8a0f21");
         var idVeiculo = UUID.fromString("d4d0a150-2d80-4f0b-9a1d-3cfb8d8a0f22");
         when(application.salvar(any())).thenReturn(idLista);
+        when(application.listarAtivas("", 0)).thenReturn(new ResultadoPaginado<>(List.of(), 0, 10, 0, 0));
         var controller = new ListaFormularioController(
                 application,
                 mock(LocalidadeApplicationPorta.class),
@@ -85,7 +92,8 @@ class ListaFormularioControllerTest {
                 }
                 """.formatted(idVeiculo, idVeiculo);
 
-        assertEquals("layout/vazio :: vazio", controller.salvar("Lista Centro", "", regrasJson));
+        assertEquals("lista/tabListasAtivas :: atualizacaoLista",
+                controller.salvar("Lista Centro", "", regrasJson, "", 0, new ExtendedModelMap()));
         verify(application).salvar(new ListaRequestDto("Lista Centro", ""));
         verify(application).atualizarRegras(idLista, new ListaRegrasRequestDto(
                 List.of(new ListaRegrasRequestDto.RegraCadastro(
@@ -99,5 +107,18 @@ class ListaFormularioControllerTest {
                         List.of(),
                         1)),
                 List.of(new ListaRegrasRequestDto.RegraSeparacao(idVeiculo, 300, 0))));
+    }
+
+    @Test
+    void naoAtualizaTabelaQuandoSalvamentoDasRegrasFalha() {
+        var application = mock(ListaApplicationPorta.class);
+        var id = UUID.randomUUID();
+        when(application.salvar(any())).thenReturn(id);
+        doThrow(new ResourceAccessException("Indisponível")).when(application).atualizarRegras(any(), any());
+        var controller = new ListaFormularioController(application, mock(LocalidadeApplicationPorta.class),
+                mock(VeiculoApplicationPorta.class), mock(PrioridadeApi.class));
+        assertThrows(ResourceAccessException.class, () -> controller.salvar("Centro", "",
+                "{\"regrasCadastro\":[],\"regrasSeparacao\":[]}", "", 0, new ExtendedModelMap()));
+        verify(application, never()).listarAtivas(anyString(), anyInt());
     }
 }

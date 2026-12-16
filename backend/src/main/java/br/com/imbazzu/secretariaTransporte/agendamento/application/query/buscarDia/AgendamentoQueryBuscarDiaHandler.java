@@ -14,7 +14,6 @@ import br.com.imbazzu.secretariaTransporte.agendamento.application.query.model.A
 import br.com.imbazzu.secretariaTransporte.agendamento.application.query.model.VeiculoAgenda;
 import br.com.imbazzu.secretariaTransporte.agendamento.core.domain.Agendamento;
 import br.com.imbazzu.secretariaTransporte.agendamento.core.porta.out.AgendamentoQueryPorta;
-import br.com.imbazzu.secretariaTransporte.agendamento.core.service.AgendamentoValidacao;
 import br.com.imbazzu.secretariaTransporte.agendamento.core.service.CompatibilidadeVeiculoAgendamento;
 import br.com.imbazzu.secretariaTransporte.veiculo.core.domain.VeiculoAberto;
 import br.com.imbazzu.secretariaTransporte.veiculo.core.domain.OrdenacaoHorarioSaida;
@@ -28,7 +27,6 @@ public class AgendamentoQueryBuscarDiaHandler {
 
     @Transactional(readOnly = true)
     public AgendaDia handler(AgendamentoQueryBuscarDia query) {
-        AgendamentoValidacao.exigirDiaAberto(consultas, query.data());
         var agendamentos = consultas.listarAgendamentos(query.data());
 
         var veiculos = consultas.listarVeiculos(query.data());

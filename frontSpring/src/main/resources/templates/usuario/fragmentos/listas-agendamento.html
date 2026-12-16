@@ -11,7 +11,9 @@
                 <strong th:text="${usuarioListasSelecionado.usuario().nome()}"></strong></p>
             <div th:if="${erro != null}" class="alert alert-danger" th:text="${erro}"></div>
             <form th:if="${usuarioListasSelecionado != null}" method="post"
-                  th:action="@{/usuarios/listas-agendamento/{id}(id=${idUsuarioLista})}">
+                  th:action="@{/usuarios/listas-agendamento/{id}(id=${idUsuarioLista})}"
+                  th:attr="hx-post=${modalHtmx == true} ? @{/usuarios/listas-agendamento/{id}(id=${idUsuarioLista})} : null"
+                  hx-target="#modal" hx-swap="innerHTML">
                 <div class="mb-3">
                     <label class="form-label fw-semibold" th:for="${'restrita-' + idUsuarioLista}">Visibilidade</label>
                     <select class="form-select" th:id="${'restrita-' + idUsuarioLista}" name="restrita">
@@ -46,5 +48,10 @@
                 </footer>
             </form>
         </section>
+    </div>
+</th:block>
+<th:block th:fragment="salvamentoSucesso">
+    <div hx-swap-oob="innerHTML:#usuarios-alertas">
+        <div class="alert alert-success" role="status" th:text="${sucesso}"></div>
     </div>
 </th:block>

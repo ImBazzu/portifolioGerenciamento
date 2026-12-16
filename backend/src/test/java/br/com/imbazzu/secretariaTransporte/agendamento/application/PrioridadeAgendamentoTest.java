@@ -14,6 +14,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -31,6 +32,7 @@ import br.com.imbazzu.secretariaTransporte.agendamento.core.model.RegraCadastroA
 import br.com.imbazzu.secretariaTransporte.agendamento.core.model.TipoVeiculoAgendaDados;
 import br.com.imbazzu.secretariaTransporte.agendamento.core.porta.out.AgendamentoCommandPorta;
 import br.com.imbazzu.secretariaTransporte.agendamento.core.porta.out.AgendamentoQueryPorta;
+import br.com.imbazzu.secretariaTransporte.agendamento.core.service.CompatibilidadeVeiculoAgendamento;
 import br.com.imbazzu.secretariaTransporte.compartilhados.excecoes.gerais.DadosInvalidosException;
 import br.com.imbazzu.secretariaTransporte.compartilhados.excecoes.gerais.EntidadeDuplicadaException;
 import br.com.imbazzu.secretariaTransporte.compartilhados.excecoes.gerais.OperacaoNaoPermitidaException;
@@ -183,12 +185,46 @@ class PrioridadeAgendamentoTest {
     }
 
     @Test
+    void carroEspecialConsideraTempoDeViagemAoValidarSaidaFixa() {
+        preparar(4, prioridade);
+        when(consultas.buscarDestino(destino))
+                .thenReturn(new DestinoAgendaDados(UUID.randomUUID(), Duration.ofMinutes(45), true));
+        var veiculo = new VeiculoAberto(UUID.randomUUID(), data, tipo, "Carro", 4, null,
+                LocalTime.of(9, 0), false, null, FinalidadeAberturaVeiculo.ALTA, lista);
+        when(consultas.listarVeiculos(data)).thenReturn(List.of(veiculo));
+        var handler = new AgendamentoCommandCriarHandler(comandos, consultas);
+
+        assertThrows(OperacaoNaoPermitidaException.class, () -> handler.handler(new AgendamentoCommandCriar(
+                data, pessoa, lista, null, tipo, destino, LocalTime.of(9, 30), true, 0, veiculo.id(), autor)));
+        handler.handler(new AgendamentoCommandCriar(
+                data, pessoa, lista, null, tipo, destino, LocalTime.of(9, 45), true, 0, veiculo.id(), autor));
+        handler.handler(new AgendamentoCommandCriar(
+                data, pessoa, lista, null, tipo, destino, LocalTime.of(10, 0), true, 0, veiculo.id(), autor));
+        verify(comandos, org.mockito.Mockito.times(2)).salvar(any(Agendamento.class));
+    }
+
+    @Test
+    void sugestoesNaoIncluemCarroEspecialComSaidaTardia() {
+        var veiculo = new VeiculoAberto(UUID.randomUUID(), data, tipo, "Carro", 4, null,
+                LocalTime.of(9, 0), false, null, FinalidadeAberturaVeiculo.ALTA, lista);
+        var cedo = Agendamento.criar(data, UUID.randomUUID(), lista, UUID.randomUUID(), tipo,
+                destino, Duration.ofMinutes(30), Duration.ZERO, LocalTime.of(9, 0), false, 0);
+        var noHorario = Agendamento.criar(data, UUID.randomUUID(), lista, UUID.randomUUID(), tipo,
+                destino, Duration.ofMinutes(30), Duration.ZERO, LocalTime.of(9, 30), false, 0);
+
+        var resultado = CompatibilidadeVeiculoAgendamento.listarCompativeis(
+                List.of(cedo, noHorario), List.of(veiculo),
+                Map.of(cedo.getId(), Map.of(tipo, Duration.ZERO),
+                        noHorario.getId(), Map.of(tipo, Duration.ZERO)));
+        assertEquals(List.of(), resultado.get(cedo.getId()));
+        assertEquals(List.of(veiculo.id()), resultado.get(noHorario.getId()));
+    }
+
+    @Test
     void verificacaoRespeitaDiasDaSemanaDaRegra() {
         var quinta = LocalDate.of(2026, 11, 19);
         var sabado = LocalDate.of(2026, 11, 21);
         preparar(4, prioridade);
-        when(consultas.diaAberto(quinta)).thenReturn(true);
-        when(consultas.diaAberto(sabado)).thenReturn(true);
         when(consultas.listarVeiculos(quinta)).thenReturn(List.of());
         when(consultas.listarVeiculos(sabado)).thenReturn(List.of());
         when(consultas.listarRegrasCadastro(lista)).thenReturn(List.of(
@@ -207,7 +243,6 @@ class PrioridadeAgendamentoTest {
     }
 
     private void preparar(int capacidade, UUID prioridadeRegra) {
-        when(consultas.diaAberto(data)).thenReturn(true);
         when(consultas.listarVeiculos(data)).thenReturn(List.of());
         when(consultas.buscarPessoa(pessoa)).thenReturn(new PessoaAgendaDados(prioridade, true, true, true, 2));
         when(consultas.buscarDestino(destino)).thenReturn(new DestinoAgendaDados(UUID.randomUUID(), Duration.ZERO, true));

@@ -8,17 +8,19 @@
                         hx-target="#modal" hx-swap="innerHTML"
                         aria-label="Fechar"></button>
             </div>
+            <div th:if="${erroGlobal != null}" class="alert alert-danger" role="alert" th:text="${erroGlobal}"></div>
             <div class="mb-3">
                 <div class="style-search">
                     <div class="input-group">
                         <span class="input-group-text"><i class="bi bi-search"></i></span>
-                        <input type="search" id="inputBuscaCidadeArquivada" name="busca"
-                               th:value="${busca}" class="form-control"
+                        <input type="search" id="inputBuscaCidadeArquivada" name="buscaArquivadas"
+                               th:value="${buscaArquivadas}" class="form-control"
                                placeholder="Buscar cidade arquivada..."
                                hx:get="@{/localidade/listarArquivado}"
                                hx-trigger="keyup changed delay:300ms, listar-arquivados from:body"
                                hx-target="#modal" hx-swap="innerHTML" hx-preserve="true">
                     </div>
+                    <input type="hidden" name="paginaArquivadas" th:value="${paginaAtualArquivadas}">
                 </div>
             </div>
             <div class="table-responsive">
@@ -46,7 +48,7 @@
                         <td class="text-end text-nowrap">
                             <button class="btn btn-sm btn-outline-success"
                                     hx:patch="@{/localidade/{id}/desarquivar(id=${cidade.id})}"
-                                    hx-swap="none">
+                                    hx-include="#cidadesAtivasContainer, #modal" hx-target="#modal" hx-swap="innerHTML">
                                 <i class="bi bi-arrow-counterclockwise me-1"></i> Desarquivar
                             </button>
                             <button class="btn btn-sm btn-outline-primary"
@@ -60,8 +62,12 @@
                 </table>
             </div>
             <div class="border-top pt-3 mt-3" th:if="${totalPaginasArquivadas > 1}">
-                <th:block th:replace="~{fragmentos/paginacao :: paginacao(${paginaAtualArquivadas}, ${totalPaginasArquivadas}, @{/localidade/listarArquivado(busca=${busca},pagina='')}, '#modal', 'Páginas de cidades arquivadas')}"></th:block>
+                <th:block th:replace="~{fragmentos/paginacao :: paginacao(${paginaAtualArquivadas}, ${totalPaginasArquivadas}, @{/localidade/listarArquivado(busca=${buscaArquivadas},pagina='')}, '#modal', 'Páginas de cidades arquivadas')}"></th:block>
             </div>
         </div>
     </div>
+</th:block>
+<th:block th:fragment="restauracaoSucesso">
+    <th:block th:replace="~{localidade/tabCidadesArquivadas :: tabCidadesArquivadas}"></th:block>
+    <th:block th:replace="~{localidade/tabCidadesAtivas :: atualizacaoLista}"></th:block>
 </th:block>

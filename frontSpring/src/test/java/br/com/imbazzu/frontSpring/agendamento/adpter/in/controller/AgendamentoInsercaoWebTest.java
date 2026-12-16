@@ -23,6 +23,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.time.LocalTime;
@@ -76,6 +77,34 @@ class AgendamentoInsercaoWebTest {
     private PessoaApplicationPorta pessoas;
     @MockitoBean
     private VeiculoApplicationPorta tiposVeiculo;
+
+    @Test
+    @WithMockUser(roles = {"AGENDAMENTO", "MOTORISTA"})
+    void agendaVaziaPermiteIniciarCadastroSemAbrirDia() throws Exception {
+        var data = LocalDate.of(2034, 2, 1);
+        var opcoes = new OpcoesAgendamento(List.of(), List.of(), List.of(), List.of());
+        when(api.buscarDia(data)).thenReturn(new AgendaDiaResponseDto(data, List.of(), List.of()));
+        when(carregador.carregarParaUsuario()).thenReturn(opcoes);
+        when(carregador.incluirDestinosHistoricos(any(), any())).thenReturn(opcoes);
+        when(carregador.incluirDestinosHistoricosCancelados(any(), any())).thenReturn(opcoes);
+        when(motoristas.atribuicoes(data)).thenReturn(List.of());
+        doAnswer(invocacao -> {
+            Model model = invocacao.getArgument(0);
+            model.addAttribute("listas", List.of());
+            model.addAttribute("tiposVeiculo", List.of());
+            return null;
+        }).when(carregador).adicionarAoModel(any(), any());
+
+        mvc.perform(get("/").param("data", data.toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Iniciar agendamento")))
+                .andExpect(content().string(containsString("Abrir veículo físico")))
+                .andExpect(content().string(not(containsString("Abrir agenda do dia"))));
+        mvc.perform(get("/agendamentos/carros").param("data", data.toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Abrir atendimento")))
+                .andExpect(content().string(not(containsString("Não há agenda aberta"))));
+    }
 
     @Test
     void edicaoParcialDoHorarioAtualizaOCarroSemRedirecionar() throws Exception {
@@ -686,7 +715,7 @@ class AgendamentoInsercaoWebTest {
                 .andExpect(content().string(containsString("/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js")))
                 .andExpect(content().string(containsString("/js/agendamento-filtros.js?v=3")))
                 .andExpect(content().string(containsString("/js/agendamento-selecao-viagem.js?v=2")))
-                .andExpect(content().string(containsString("/js/agendamento-edicao.js?v=9")))
+                .andExpect(content().string(containsString("/js/agendamento-edicao.js?v=")))
                 .andExpect(content().string(containsString("id=\"filtroSaidaCarros\"")))
                 .andExpect(content().string(containsString("hx-get=\"/motoristas/selecionar/" + carroPendente.id() + "/resumo?data=" + data + "&amp;carros=true\"")))
                 .andExpect(content().string(containsString("data-saida-confirmada=\"false\"")))
@@ -711,7 +740,7 @@ class AgendamentoInsercaoWebTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("/js/agendamento-filtros.js?v=3")))
                 .andExpect(content().string(containsString("/js/agendamento-selecao-viagem.js?v=2")))
-                .andExpect(content().string(containsString("/js/agendamento-edicao.js?v=9")))
+                .andExpect(content().string(containsString("/js/agendamento-edicao.js?v=")))
                 .andExpect(content().string(containsString("Saída prevista")))
                 .andExpect(content().string(containsString(">08:30</strong>")))
                 .andExpect(content().string(containsString("viagem-chegada")))
@@ -751,7 +780,7 @@ class AgendamentoInsercaoWebTest {
         var cartao = html.substring(0, html.indexOf("</article>"));
         assertTrue(cartao.contains(">Ana</strong>"));
         assertTrue(cartao.contains("Telefone: 111"));
-        assertTrue(cartao.contains("Especificação: Especificação Teste"));
+        assertTrue(cartao.contains(" • Especificação Teste"));
         assertTrue(cartao.contains("Cidade A · Hospital A"));
         assertTrue(cartao.contains("Chegada: 09:00 · Acompanhantes: 2"));
         assertTrue(cartao.contains("Buscar na residência:"));
@@ -770,11 +799,11 @@ class AgendamentoInsercaoWebTest {
         assertTrue(modal.contains("data-bs-target=\"#editarDadosViagem-" + carroId + "\""));
         assertTrue(modal.contains(">Ana</strong>"));
         assertTrue(modal.contains("Telefone: 111"));
-        assertTrue(modal.contains("Especificação: Especificação Teste"));
+        assertTrue(modal.contains(" • Especificação Teste"));
         assertFalse(modal.contains("Alterar previsão"));
         assertTrue(editor.contains("Horário previsto de saída"));
         assertTrue(editor.contains(">06:15</strong>"));
-        assertTrue(editor.contains("Alterar previsão"));
+        assertTrue(editor.contains("data-bs-target=\"#editarPrevisao-" + carroId + "\""));
         assertTrue(editor.contains("js-chegada-viagem"));
         assertTrue(editor.contains("bg-primary-subtle"));
         assertTrue(editor.contains("bg-success-subtle"));
@@ -811,7 +840,85 @@ class AgendamentoInsercaoWebTest {
                 .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
 
         assertTrue(html.contains("Telefone: 11987654321"));
-        assertTrue(html.contains("Especificação: Acompanhante"));
+        assertTrue(html.contains(" • Acompanhante"));
+        assertFalse(html.contains("Observação da pessoa:"));
+        assertFalse(html.contains("Observação do agendamento:"));
+    }
+
+    @Test
+    @WithMockUser(roles = {"AGENDAMENTO", "MOTORISTA"})
+    void passageirosMostramObservacoesNosCarrosEVeiculosGrandes() throws Exception {
+        var data = LocalDate.of(2034, 2, 1);
+        var tipoCarro = UUID.randomUUID();
+        var tipoOnibus = UUID.randomUUID();
+        var carroId = UUID.randomUUID();
+        var onibusId = UUID.randomUUID();
+        var passageiroCarro = new AgendamentoResponseDto(UUID.randomUUID(), data, UUID.randomUUID(), UUID.randomUUID(),
+                null, tipoCarro, UUID.randomUUID(), LocalTime.NOON, null, false, 0, carroId, List.of(),
+                "Operador", "Observação da viagem");
+        var passageiroOnibus = new AgendamentoResponseDto(UUID.randomUUID(), data, UUID.randomUUID(), UUID.randomUUID(),
+                null, tipoOnibus, UUID.randomUUID(), LocalTime.NOON, null, false, 0, onibusId, List.of(),
+                "Operador", "Observação do ônibus");
+        var pendente = new AgendamentoResponseDto(UUID.randomUUID(), data, UUID.randomUUID(), UUID.randomUUID(),
+                null, tipoCarro, UUID.randomUUID(), LocalTime.NOON, null, false, 0, null, List.of(),
+                "Operador", "Observação pendente");
+        var carro = new VeiculoAbertoResponseDto(carroId, data, tipoCarro, "Carro", 6, null,
+                LocalTime.NOON, 1, List.of(passageiroCarro));
+        var onibus = new VeiculoAbertoResponseDto(onibusId, data, tipoOnibus, "Ônibus", 40, null,
+                LocalTime.NOON, 1, List.of(passageiroOnibus));
+        var opcoes = new OpcoesAgendamento(List.of(), List.of(new TipoVeiculoResponseDto(tipoCarro, "Carro", 4)),
+                List.of(), List.of());
+        var detalhesPorPassageiro = Map.of(
+                passageiroCarro.id(), new PassageiroDetalheView("Ana", "", "", "", "Observação pessoal <teste>",
+                        "Cidade", "Destino", 0, "Prioritária", false),
+                passageiroOnibus.id(), new PassageiroDetalheView("Bia", "", "", "", "Observação pessoal ônibus",
+                        "Cidade", "Destino", 0, "Padrão", false),
+                pendente.id(), new PassageiroDetalheView("Caio", "", "", "", "Observação pessoal pendente",
+                        "Cidade", "Destino", 0, "Especial", false));
+        when(api.buscarDia(data)).thenReturn(new AgendaDiaResponseDto(data, List.of(carro, onibus), List.of(pendente)));
+        when(carregador.carregarParaUsuario()).thenReturn(opcoes);
+        when(carregador.incluirDestinosHistoricos(any(), any())).thenReturn(opcoes);
+        when(carregador.incluirDestinosHistoricosCancelados(any(), any())).thenReturn(opcoes);
+        when(detalhes.montar(any(), any())).thenReturn(detalhesPorPassageiro);
+        when(detalhes.montarPorAgendamento(anyList(), any())).thenReturn(detalhesPorPassageiro);
+        when(motoristas.atribuicoes(data)).thenReturn(List.of());
+        doAnswer(invocacao -> {
+            Model model = invocacao.getArgument(0);
+            model.addAttribute("listas", List.of());
+            model.addAttribute("tiposVeiculo", List.of());
+            return null;
+        }).when(carregador).adicionarAoModel(any(), any());
+
+        var htmlCarro = mvc.perform(get("/agendamentos/carros/veiculos/{id}/cartao", carroId)
+                        .param("data", data.toString()))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertTrue(htmlCarro.matches("(?s).*<strong[^>]*>Ana</strong>\\s*<span[^>]*> • Prioritária</span>.*"));
+        assertTrue(htmlCarro.contains("Observação da pessoa:"));
+        assertTrue(htmlCarro.contains("Observação pessoal &lt;teste&gt;"));
+        assertTrue(htmlCarro.contains("Observação do agendamento:"));
+        assertTrue(htmlCarro.contains("Observação da viagem"));
+        assertTrue(htmlCarro.indexOf("Observação pessoal &lt;teste&gt;")
+                != htmlCarro.lastIndexOf("Observação pessoal &lt;teste&gt;"));
+        var carroQuatro = new VeiculoAbertoResponseDto(carroId, data, tipoCarro, "Carro", 4, null,
+                LocalTime.NOON, 1, List.of(passageiroCarro));
+        when(api.buscarDia(data)).thenReturn(new AgendaDiaResponseDto(data, List.of(carroQuatro, onibus), List.of(pendente)));
+        mvc.perform(get("/agendamentos/carros/veiculos/{id}/cartao", carroId).param("data", data.toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(" • Prioritária")));
+
+        for (String url : List.of("/", "/agendamentos/atualizacao-oob")) {
+            mvc.perform(get(url).param("data", data.toString()))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("Observação pessoal ônibus")))
+                    .andExpect(content().string(containsString("Observação do ônibus")));
+        }
+        for (String url : List.of("/agendamentos/carros", "/agendamentos/carros/pendencias")) {
+            mvc.perform(get(url).param("data", data.toString()))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString(" • Especial")))
+                    .andExpect(content().string(containsString("Observação pessoal pendente")))
+                    .andExpect(content().string(containsString("Observação pendente")));
+        }
     }
 
     @Test

@@ -26,7 +26,6 @@ public class AgendamentoQueryVerificarVeiculosHandler {
 
     @Transactional(readOnly = true)
     public VerificacaoVeiculos handler(AgendamentoQueryVerificarVeiculos query) {
-        AgendamentoValidacao.exigirDiaAberto(consultas, query.data());
         var veiculosAbertos = consultas.listarVeiculos(query.data());
         var pessoa = AgendamentoValidacao.validarPessoa(consultas, query.idPessoa());
         AgendamentoValidacao.exigirPrioridadeAtiva(pessoa);

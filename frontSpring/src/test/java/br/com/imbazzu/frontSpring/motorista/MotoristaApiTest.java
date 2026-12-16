@@ -93,7 +93,7 @@ class MotoristaApiTest {
         var categoria = UUID.randomUUID();
         var motorista = UUID.randomUUID();
         var veiculo = UUID.randomUUID();
-        server.expect(requestTo("http://localhost:8080/api/motoristas?nome=Ana&pagina=1&categoria=" + categoria))
+        server.expect(requestTo("http://localhost:8080/api/motoristas?nome=Ana&pagina=1&arquivados=false&categoria=" + categoria))
                 .andExpect(method(HttpMethod.GET))
                 .andRespond(withSuccess("""
                         {"content":[{"id":"%s","nome":"Ana","telefone":"11987654321",

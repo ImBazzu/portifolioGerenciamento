@@ -7,7 +7,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.com.imbazzu.secretariaTransporte.agendamento.core.porta.out.AgendamentoCommandPorta;
 import br.com.imbazzu.secretariaTransporte.agendamento.core.porta.out.AgendamentoQueryPorta;
-import br.com.imbazzu.secretariaTransporte.agendamento.core.service.AgendamentoValidacao;
 import br.com.imbazzu.secretariaTransporte.compartilhados.excecoes.gerais.DadosInvalidosException;
 import br.com.imbazzu.secretariaTransporte.compartilhados.excecoes.gerais.OperacaoNaoPermitidaException;
 import br.com.imbazzu.secretariaTransporte.veiculo.core.domain.VeiculoAberto;
@@ -23,7 +22,6 @@ public class AgendamentoCommandAbrirVeiculoHandler {
 
     @Transactional
     public VeiculoAberto handler(AgendamentoCommandAbrirVeiculo command) {
-        AgendamentoValidacao.exigirDiaAberto(consultas, command.data());
         var tipo = consultas.buscarTipoVeiculo(command.idTipoVeiculo());
         if (!tipo.ativo()) {
             throw new OperacaoNaoPermitidaException("Não é possível abrir um tipo de veículo arquivado");

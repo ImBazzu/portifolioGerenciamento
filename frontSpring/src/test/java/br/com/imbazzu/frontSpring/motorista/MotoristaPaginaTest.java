@@ -84,6 +84,23 @@ class MotoristaPaginaTest {
     }
 
     @Test
+    void chegadaHtmxAtualizaResumoDaMesmaViagemPorOob() throws Exception {
+        var viagem = UUID.randomUUID();
+        var data = LocalDate.of(2030, 1, 1);
+        when(api.atribuicao(viagem, data)).thenReturn(
+                new MotoristaApi.Atribuicao(viagem, null, null, LocalTime.of(8, 20)));
+
+        mvc.perform(post("/motoristas/selecionar/{id}/chegada", viagem)
+                        .header("HX-Request", "true").param("data", data.toString())
+                        .param("horarioChegada", "08:20"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Chegada: 08:20")))
+                .andExpect(content().string(containsString("id=\"visao-viagem-" + viagem + "\"")))
+                .andExpect(content().string(containsString("hx-swap-oob=\"innerHTML\"")));
+        verify(api).atualizarChegada(viagem, data, LocalTime.of(8, 20));
+    }
+
+    @Test
     @WithMockUser(roles = {"MOTORISTA", "GESTAO"})
     void cadastraVeiculoNoContextoDaViagemSemCriarVinculo() throws Exception {
         var viagem = UUID.randomUUID();
@@ -255,11 +272,13 @@ class MotoristaPaginaTest {
                 .andExpect(content().string(containsString("Chegada: 07:15")))
                 .andExpect(content().string(containsString("data-viagem-id=\"" + viagem + "\"")))
                 .andExpect(content().string(containsString("data-horario-chegada=\"07:15\"")))
-                .andExpect(content().string(containsString("Alterar chegada")));
+                .andExpect(content().string(containsString("data-bs-target=\"#editarChegada-" + viagem + "\"")));
         mvc.perform(post("/motoristas/selecionar/{id}/chegada", viagem).param("data", data.toString())
                         .param("horarioChegada", "08:20").header("HX-Request", "true"))
                 .andExpect(status().isOk())
-                .andExpect(header().string("HX-Trigger", containsString("chegada-atualizada")));
+                .andExpect(content().string(containsString("id=\"visao-viagem-" + viagem + "\"")))
+                .andExpect(content().string(containsString("hx-swap-oob=\"innerHTML\"")))
+                .andExpect(content().string(containsString("Chegada: 07:15")));
         verify(api).atualizarChegada(viagem, data, LocalTime.of(8, 20));
         mvc.perform(post("/motoristas/selecionar/{id}/motorista-veiculo", viagem).param("data", data.toString())
                         .param("motoristaId", motorista.toString()).param("veiculoFrotaId", veiculo.toString())
@@ -349,12 +368,12 @@ class MotoristaPaginaTest {
                 .andExpect(content().string(containsString("input changed delay:350ms from:#filtroNome, change from:#filtroCategoria")))
                 .andExpect(content().string(containsString("hx-select=\"#resultadoMotoristas\"")))
                 .andExpect(content().string(not(containsString(">Buscar</button>"))))
-                .andExpect(content().string(not(containsString("<details"))))
                 .andReturn().getResponse().getContentAsString();
         assertTrue(html.indexOf("id=\"categoriasModal\"") < html.indexOf("id=\"categoriaNova\""));
         assertTrue(html.indexOf("id=\"novoMotoristaModal\"") < html.indexOf("id=\"novoNome\""));
         assertTrue(html.indexOf("id=\"editarMotorista-" + motorista + "\"") < html.indexOf("id=\"nome-" + motorista + "\""));
         String tabela = html.substring(html.indexOf("<table class=\"table table-hover"), html.indexOf("</table>"));
+        assertFalse(tabela.contains("<details"));
         assertTrue(tabela.contains("data-bs-target=\"#detalhesMotorista-" + motorista + "\""));
         assertFalse(tabela.contains("data-bs-target=\"#editarMotorista-"));
         assertFalse(tabela.contains("/situacao/"));

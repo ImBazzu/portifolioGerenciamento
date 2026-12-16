@@ -22,6 +22,7 @@
                        hx-swap="innerHTML"
                        hx-preserve="true">
               </div>
+              <input type="hidden" name="paginaLista" th:value="${paginaAtual}">
             </div>
         </div>
 
@@ -85,3 +86,6 @@
         </footer>
     </div>
 </th:block>
+<div th:fragment="atualizacaoLista" id="listasAtivasContainer" hx-swap-oob="innerHTML">
+    <th:block th:replace="~{lista/tabListasAtivas :: tabListasAtivas}"></th:block>
+</div>

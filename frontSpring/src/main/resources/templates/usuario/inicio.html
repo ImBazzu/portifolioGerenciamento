@@ -7,8 +7,10 @@
     <main th:replace="~{layout/principal :: principal(~{::conteudo})}">
         <div th:fragment="conteudo" class="app-page">
             <h1 class="h3 mb-3">Usuários e permissões</h1>
-            <div th:if="${sucesso != null}" class="alert alert-success" th:text="${sucesso}"></div>
-            <div th:if="${erro != null}" class="alert alert-danger" th:text="${erro}"></div>
+            <div id="usuarios-alertas">
+                <div th:if="${sucesso != null}" class="alert alert-success" role="status" th:text="${sucesso}"></div>
+                <div th:if="${erro != null}" class="alert alert-danger" role="alert" th:text="${erro}"></div>
+            </div>
             <div th:if="${podeGerenciarUsuarios}" class="alert alert-info">Os perfis são cumulativos: agendamento, motoristas, gestão operacional e administração.</div>
             <section class="card shadow-sm mb-3"><div class="card-body">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">

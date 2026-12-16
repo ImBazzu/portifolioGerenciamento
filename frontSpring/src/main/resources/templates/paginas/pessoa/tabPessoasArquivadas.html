@@ -3,6 +3,7 @@
       <section class="custom-modal-card bg-white rounded shadow-lg p-4"
                role="dialog" aria-modal="true" aria-labelledby="pessoasArquivadasTitulo">
         <header th:replace="~{fragmentos/componentes :: cabecalhoModal('Pessoas arquivadas', 'pessoasArquivadasTitulo', @{/pessoas/limpar-modal})}"></header>
+        <div th:if="${erroGlobal != null}" class="alert alert-danger" role="alert" th:text="${erroGlobal}"></div>
         <div class="style-search mb-3">
             <div class="input-group">
                 <span class="input-group-text"><i class="bi bi-search"></i></span>
@@ -31,6 +32,7 @@
                 <option value="true" th:selected="${validada != null and validada}">Verificadas</option>
                 <option value="false" th:selected="${validada != null and !validada}">Não verificadas</option>
             </select>
+            <input type="hidden" name="paginaArquivadas" th:value="${paginaAtual}">
         </div>
         <div class="modal-body p-0">
         <div class="table-responsive">
@@ -55,20 +57,21 @@
                         <span th:text="${pessoa.nome()}">Nome</span>
                         <div class="text-muted small" th:text="${pessoa.endereco()}">Endereço</div>
                     </td>
-                    <td><span class="badge" th:classappend="${pessoa.validada() ? 'text-bg-success' : 'text-bg-warning'}"
-                              th:text="${pessoa.validada() ? 'Verificada' : 'Não verificada'}"></span></td>
                     <td th:text="${pessoa.cpf()}">00000000000</td>
                     <td th:text="${pessoa.telefone()}">(00) 00000-0000</td>
                     <td>
                         <span class="badge text-bg-secondary"
                               th:text="${pessoa.especificacaoNome()}">Especificação</span>
                     </td>
+                    <td><span class="badge" th:classappend="${pessoa.validada() ? 'text-bg-success' : 'text-bg-warning'}"
+                              th:text="${pessoa.validada() ? 'Verificada' : 'Não verificada'}"></span></td>
                     <td th:text="${#temporals.format(pessoa.dataArquivado(), 'dd/MM/yyyy')}">01/01/2024</td>
                     <td class="text-end pe-3">
                         <button th:unless="${pessoa.validada()}" class="btn btn-sm btn-outline-success" title="Restaurar"
                                 hx:patch="@{/pessoas/{id}/desarquivar(id=${pessoa.id()})}"
                                 hx-confirm="Deseja restaurar esta pessoa?"
-                                hx-target="this" hx-swap="none">
+                                hx-vals='{"origemArquivadas":true}'
+                                hx-include="#pessoas-lista, #modal" hx-target="#modal" hx-swap="innerHTML">
                             <i class="bi bi-arrow-counterclockwise"></i> Restaurar
                         </button>
                         <button class="btn btn-sm btn-outline-primary" title="Detalhes"
@@ -109,4 +112,10 @@
         </div>
       </section>
     </div>
+</th:block>
+<th:block th:fragment="restauracaoSucesso">
+    <th:block th:with="pessoas=${pessoasArquivadas},nome=${nomeArquivadas},especificacaoId=${especificacaoIdArquivadas},validada=${validadaArquivadas},paginaAtual=${paginaAtualArquivadas},totalPaginas=${totalPaginasArquivadas}">
+        <th:block th:replace="~{paginas/pessoa/tabPessoasArquivadas :: tabPessoasArquivadas}"></th:block>
+    </th:block>
+    <th:block th:replace="~{paginas/pessoa/tabPessoasAtivas :: atualizacaoLista}"></th:block>
 </th:block>

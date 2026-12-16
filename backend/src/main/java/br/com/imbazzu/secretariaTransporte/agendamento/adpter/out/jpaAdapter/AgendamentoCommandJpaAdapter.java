@@ -41,6 +41,7 @@ public class AgendamentoCommandJpaAdapter implements AgendamentoCommandPorta {
     @Override
     @Transactional
     public UUID salvar(Agendamento agendamento) {
+        diaRepository.criarSeAusente(agendamento.getData());
         var entidade = agendamentoRepository.findById(agendamento.getId()).orElseGet(() -> {
             var novo = new AgendamentoJpa();
             if (agendamento.getAutorId() != null) {
@@ -92,6 +93,7 @@ public class AgendamentoCommandJpaAdapter implements AgendamentoCommandPorta {
     @Override
     @Transactional
     public VeiculoAberto salvar(VeiculoAberto veiculo) {
+        diaRepository.criarSeAusente(veiculo.data());
         var entidade = veiculoRepository.findById(veiculo.id()).orElseGet(VeiculoAgendaJpa::new);
         entidade.setId(veiculo.id());
         entidade.setData(veiculo.data());

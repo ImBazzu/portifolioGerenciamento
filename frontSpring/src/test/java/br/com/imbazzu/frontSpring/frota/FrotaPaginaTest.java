@@ -319,6 +319,28 @@ class FrotaPaginaTest {
     }
 
     @Test
+    void registroHtmxAtualizaHistoricoPorOobPreservandoFiltros() throws Exception {
+        var id = UUID.randomUUID();
+        var data = LocalDate.of(2035, 6, 10);
+        var filtros = new FrotaApi.FiltrosObservacoes("pneus", LocalDate.of(2035, 6, 1),
+                LocalDate.of(2035, 6, 30));
+        var observacao = new FrotaApi.Observacao(UUID.randomUUID(), data, "Troca de pneus");
+        when(frota.veiculos(false)).thenReturn(List.of(new FrotaApi.Veiculo(id, "ABC1234",
+                "12345678901", null, true, null, null, null, List.of())));
+        when(frota.observacoes(id, 0, filtros)).thenReturn(new ResultadoPaginado<>(List.of(observacao), 0, 5, 1, 1));
+        mvc.perform(post("/frota/veiculos/{id}/observacoes", id)
+                        .header("HX-Request", "true").param("data", data.toString())
+                        .param("observacao", "Troca de pneus").param("busca", "pneus")
+                        .param("inicio", "2035-06-01").param("fim", "2035-06-30"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"observacoes-formulario\"")))
+                .andExpect(content().string(containsString("hx-swap-oob=\"outerHTML\"")))
+                .andExpect(content().string(containsString("name=\"busca\" value=\"pneus\"")))
+                .andExpect(content().string(containsString("Troca de pneus")));
+        verify(frota).observacoes(id, 0, filtros);
+    }
+
+    @Test
     void vinculaHojeEExcluiPeloHistorico() throws Exception {
         var veiculo = UUID.randomUUID();
         var motorista = UUID.randomUUID();

@@ -133,6 +133,13 @@
         <div th:if="${!#strings.isEmpty(termo) and #lists.isEmpty(motoristas)}" class="list-group-item text-muted">Nenhum motorista encontrado.</div>
     </th:block>
 
+    <th:block th:fragment="chegadaAtualizada">
+        <th:block th:replace="~{motorista/viagem :: chegada}"></th:block>
+        <div th:id="'visao-viagem-' + ${veiculo}" hx-swap-oob="innerHTML">
+            <th:block th:replace="~{motorista/viagem :: visaoGeral}"></th:block>
+        </div>
+    </th:block>
+
     <div th:fragment="chegada" class="js-chegada-conteudo"
          th:attr="data-viagem-id=${veiculo},data-horario-chegada=${chegada == null ? '' : #temporals.format(chegada, 'HH:mm')}">
         <div class="d-flex flex-wrap justify-content-between gap-2 align-items-center">

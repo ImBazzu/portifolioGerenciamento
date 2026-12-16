@@ -44,12 +44,14 @@
             <div class="border-top pt-3 mt-3 d-flex flex-wrap justify-content-between gap-2">
                 <button th:unless="${arquivado}" class="btn btn-outline-warning"
                         hx:patch="@{/especificacoes/{id}/arquivar(id=${especificacao.id})}"
+                        hx-include="#especificacoes-lista"
                         hx-confirm="Deseja arquivar esta especificação?" hx-target="#modal" hx-swap="innerHTML">
                     Arquivar
                 </button>
                 <div th:if="${arquivado}" class="d-flex gap-2">
                     <button class="btn btn-outline-success"
-                            hx:patch="@{/especificacoes/{id}/desarquivar(id=${especificacao.id})}"
+                            hx:patch="@{/especificacoes/{id}/desarquivar(id=${especificacao.id},nomeArquivadas=${nome},paginaArquivadas=${paginaAtual})}"
+                            hx-include="#especificacoes-lista"
                             hx-confirm="Deseja desarquivar esta especificação?" hx-target="#modal" hx-swap="innerHTML">
                         Desarquivar
                     </button>

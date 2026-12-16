@@ -150,7 +150,10 @@ public class AgendamentoCommandAtualizarHandler {
                         item.getId(), CompatibilidadeVeiculoAgendamento.criarSlot(item)));
         var novoSlot = CompatibilidadeVeiculoAgendamento.criarSlot(atualizado, tolerancia);
         slots.put(atualizado.getId(), novoSlot);
-        boolean compativel = manterHorarioDoVeiculo
+        boolean mesmoCarroComSaidaFixa = Objects.equals(atual.getIdVeiculoAberto(), veiculo.id())
+                && VeiculoAberto.tipoCalculaHorarioSaida(veiculo.nomeTipoVeiculo())
+                && !veiculo.calculaHorarioSaida();
+        boolean compativel = manterHorarioDoVeiculo || mesmoCarroComSaidaFixa
                 ? CompatibilidadeVeiculoAgendamento.capacidadeDisponivel(veiculo, ocupantes, atualizado)
                 : CompatibilidadeVeiculoAgendamento.compativel(veiculo, ocupantes, novoSlot, slots);
         if (!compativel) {

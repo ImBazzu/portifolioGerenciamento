@@ -7,7 +7,4 @@
                    target="_blank" rel="noopener">Imprimir comprovante</a>
             </div>
 
-            <section th:if="${agenda == null}" class="alert alert-info shadow-sm">
-                Não há agenda aberta para <span th:text="${#temporals.format(data, 'dd/MM/yyyy')}"></span>.
-            </section>
 </th:block>

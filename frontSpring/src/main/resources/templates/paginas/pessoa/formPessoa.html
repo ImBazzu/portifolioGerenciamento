@@ -8,6 +8,7 @@
             <form th:object="${pessoa}"
                   hx:post="${!edicao} ? @{/pessoas(contextoAgendamento=${contextoAgendamento})} : null"
                   hx:put="${edicao} ? @{/pessoas/{id}(id=${id}, contextoAgendamento=${contextoAgendamento})} : null"
+                  th:attr="hx-include=${!contextoAgendamento ? '#pessoas-lista' : null}"
                   hx-target="#modal" hx-swap="innerHTML">
                 <div class="row g-3">
                     <div class="col-12">
@@ -150,3 +151,10 @@
         </section>
     </div>
 </th:block>
+<div th:fragment="erroAtualizacao" class="custom-modal-backdrop">
+    <section class="custom-modal-card bg-white rounded shadow-lg p-4" role="dialog" aria-modal="true">
+        <div class="alert alert-warning" role="alert" th:text="${erroAtualizacao}"></div>
+        <button type="button" class="btn btn-light border"
+                hx:get="@{/pessoas/limpar-modal}" hx-target="#modal" hx-swap="innerHTML">Fechar</button>
+    </section>
+</div>

@@ -8,7 +8,6 @@ import br.com.imbazzu.frontSpring.localidade.core.excecoes.LocalidadeDuplicadaEx
 import br.com.imbazzu.frontSpring.localidade.core.excecoes.LocalidadeNaoEncontradaException;
 import br.com.imbazzu.frontSpring.localidade.core.porta.in.LocalidadeApplicationPorta;
 import io.github.wimdeblauwe.htmx.spring.boot.mvc.HxRequest;
-import io.github.wimdeblauwe.htmx.spring.boot.mvc.HxTriggerAfterSettle;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -17,6 +16,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.client.RestClientException;
 
 import java.time.LocalTime;
 import java.util.UUID;
@@ -61,10 +61,11 @@ public class LocalidadeFormularioController {
 
     @HxRequest
     @PostMapping
-    @HxTriggerAfterSettle("listar-ativos")
     public String salvar(
             @Valid @ModelAttribute("cidade") CidadeFormulario cidade,
             BindingResult result,
+            @RequestParam(defaultValue = "") String busca,
+            @RequestParam(defaultValue = "0") int paginaLista,
             Model model) {
         prepararFormulario(model, cidade, null, false);
         if (result.hasErrors()) {
@@ -72,21 +73,32 @@ public class LocalidadeFormularioController {
         }
         try {
             application.salvarCidade(cidade.paraRequest());
-            return "layout/vazio :: vazio";
         } catch (LocalidadeDuplicadaException e) {
             result.rejectValue("nome", "duplicado", "Já existe uma cidade com este nome.");
             return "localidade/formCidade :: formCidade";
+        }
+        try {
+            var resultado = application.listarCidades(busca, paginaLista);
+            model.addAttribute("cidades", resultado.conteudo());
+            model.addAttribute("paginaAtual", resultado.paginaAtual());
+            model.addAttribute("totalPaginas", resultado.totalPaginas());
+            model.addAttribute("busca", busca);
+            return "localidade/tabCidadesAtivas :: atualizacaoLista";
+        } catch (RestClientException e) {
+            model.addAttribute("erroAtualizacao", "Cidade salva, mas não foi possível atualizar a lista. Recarregue a página.");
+            return "localidade/formCidade :: erroAtualizacao";
         }
     }
 
     @HxRequest
     @PutMapping("/{id}")
-    @HxTriggerAfterSettle({"listar-ativos", "listar-arquivados"})
     public String editar(
             @PathVariable UUID id,
             @RequestParam(defaultValue = "false") boolean arquivado,
             @Valid @ModelAttribute("cidade") CidadeFormulario cidade,
             BindingResult result,
+            @RequestParam(defaultValue = "") String busca,
+            @RequestParam(defaultValue = "0") int paginaLista,
             Model model) {
         prepararFormulario(model, cidade, id, arquivado);
         if (result.hasErrors()) {
@@ -94,7 +106,6 @@ public class LocalidadeFormularioController {
         }
         try {
             application.editarCidade(id, cidade.paraRequest());
-            return detalhes(id, arquivado, model);
         } catch (LocalidadeDuplicadaException e) {
             result.rejectValue("nome", "duplicado", "Já existe uma cidade com este nome.");
             return "localidade/formCidade :: formCidade";
@@ -102,6 +113,26 @@ public class LocalidadeFormularioController {
             result.reject("naoEncontrada", "A cidade não foi encontrada ou foi removida.");
             model.addAttribute("erroGlobal", "A cidade não foi encontrada ou foi removida.");
             return "localidade/formCidade :: formCidade";
+        }
+        try {
+            detalhes(id, arquivado, model);
+            if (arquivado) {
+                return "localidade/detalhesCidade :: detalhesCidade";
+            }
+            var resultado = application.listarCidades(busca, paginaLista);
+            int ultimaPagina = Math.max(0, resultado.totalPaginas() - 1);
+            if (paginaLista > ultimaPagina) {
+                resultado = application.listarCidades(busca, ultimaPagina);
+            }
+            model.addAttribute("cidades", resultado.conteudo());
+            model.addAttribute("paginaAtual", resultado.paginaAtual());
+            model.addAttribute("totalPaginas", resultado.totalPaginas());
+            model.addAttribute("busca", busca);
+            return "localidade/detalhesCidade :: cidadeAtualizada";
+        } catch (RestClientException | LocalidadeNaoEncontradaException e) {
+            model.addAttribute("erroAtualizacao",
+                    "Cidade atualizada, mas não foi possível atualizar a página. Recarregue a página.");
+            return "localidade/formCidade :: erroAtualizacao";
         }
     }
 

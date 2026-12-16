@@ -300,6 +300,23 @@ class AgendamentoCommandAtualizarHandlerTest {
     }
 
     @Test
+    void rejeitaNovaAtribuicaoAoCarroEspecialComSaidaTardia() {
+        prepararConsultas(4);
+        var veiculo = new VeiculoAberto(UUID.randomUUID(), atual.getData(), tipoId, "Carro", 4,
+                "Emergência", LocalTime.of(9, 30), false, null, FinalidadeAberturaVeiculo.EMERGENCIA,
+                atual.getIdLista());
+        when(consultas.buscarDestino(destinoId))
+                .thenReturn(new DestinoAgendaDados(UUID.randomUUID(), Duration.ofHours(2), true));
+        when(consultas.listarVeiculos(atual.getData())).thenReturn(List.of(veiculo));
+        when(consultas.listarAgendamentos(atual.getData())).thenReturn(List.of(atual));
+
+        assertThrows(OperacaoNaoPermitidaException.class, () -> handler.handler(
+                new AgendamentoCommandAtualizar(atual.getId(), tipoId, destinoId,
+                        LocalTime.of(10, 0), true, 2, veiculo.id())));
+        verify(comandos, never()).salvar(any(Agendamento.class));
+    }
+
+    @Test
     void rejeitaAumentoQueExcedeACapacidadeDoVeiculoAtribuido() {
         prepararConsultas(5);
         when(consultas.buscarPessoa(atual.getIdPessoa()))

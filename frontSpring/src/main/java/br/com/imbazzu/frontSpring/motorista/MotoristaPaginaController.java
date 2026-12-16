@@ -143,9 +143,9 @@ public class MotoristaPaginaController {
         try {
             api.atualizarChegada(veiculo, data, horarioChegada);
             if ("true".equalsIgnoreCase(hxRequest)) {
-                response.setHeader("HX-Trigger",
-                        "{\"chegada-atualizada\":{\"veiculo\":\"" + veiculo + "\",\"data\":\"" + data + "\"}}");
-                return chegadaViagem(veiculo, data, carros, model);
+                chegadaViagem(veiculo, data, carros, model);
+                visaoGeralViagem(veiculo, data, model);
+                return "motorista/viagem :: chegadaAtualizada";
             }
             redirect.addFlashAttribute("sucesso", "Chegada atualizada.");
         } catch (RestClientResponseException e) {

@@ -16,6 +16,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.client.RestClientException;
 
 import java.util.UUID;
 import java.util.Map;
@@ -117,28 +118,32 @@ public class LocalidadeDestinoController {
         if (result.hasErrors()) {
             return "localidade/formDestino :: formDestino";
         }
+        UUID id;
         try {
-            UUID id = application.salvarDestino(destino);
-            if (contextoAgendamento) {
-                response.setHeader("HX-Trigger-After-Settle", objectMapper.writeValueAsString(
-                        Map.of("destino-criado", Map.of(
-                                "id", id,
-                                "nome", destino.nome(),
-                                "idCidade", destino.idCidade()))));
-                return "layout/vazio :: vazio";
-            }
-            response.setHeader("HX-Trigger-After-Settle", "listar-ativos");
-            return detalhesCidade(destino.idCidade(), model);
+            id = application.salvarDestino(destino);
         } catch (LocalidadeDuplicadaException e) {
             result.rejectValue("nome", "duplicado", "Já existe um destino com este nome nesta cidade.");
-            model.addAttribute("contextoAgendamento", contextoAgendamento);
             return "localidade/formDestino :: formDestino";
+        }
+        if (contextoAgendamento) {
+            response.setHeader("HX-Trigger-After-Settle", objectMapper.writeValueAsString(
+                    Map.of("destino-criado", Map.of(
+                            "id", id,
+                            "nome", destino.nome(),
+                            "idCidade", destino.idCidade()))));
+            return "layout/vazio :: vazio";
+        }
+        try {
+            detalhesCidade(destino.idCidade(), model);
+            return "localidade/detalhesCidade :: destinoSalvo";
+        } catch (RestClientException | LocalidadeNaoEncontradaException e) {
+            model.addAttribute("erroAtualizacao", "Destino salvo, mas não foi possível atualizar a cidade. Recarregue a página.");
+            return "localidade/formDestino :: erroAtualizacao";
         }
     }
 
     @HxRequest
     @PutMapping("/destinos/{id}")
-    @HxTriggerAfterSettle("listar-ativos")
     public String editar(
             @PathVariable UUID id,
             @RequestParam UUID idCidade,
@@ -151,7 +156,6 @@ public class LocalidadeDestinoController {
         }
         try {
             application.editarDestino(id, destino.nome());
-            return detalhesCidade(idCidade, model);
         } catch (LocalidadeDuplicadaException e) {
             result.rejectValue("nome", "duplicado", "Já existe um destino com este nome nesta cidade.");
             return "localidade/formDestino :: formDestino";
@@ -159,6 +163,12 @@ public class LocalidadeDestinoController {
             result.reject("naoEncontrado", "O destino não foi encontrado ou foi removido.");
             model.addAttribute("erroGlobal", "O destino não foi encontrado ou foi removido.");
             return "localidade/formDestino :: formDestino";
+        }
+        try {
+            return detalhesCidade(idCidade, model);
+        } catch (RestClientException | LocalidadeNaoEncontradaException e) {
+            model.addAttribute("erroAtualizacao", "Destino atualizado, mas não foi possível atualizar a cidade. Recarregue a página.");
+            return "localidade/formDestino :: erroAtualizacao";
         }
     }
 

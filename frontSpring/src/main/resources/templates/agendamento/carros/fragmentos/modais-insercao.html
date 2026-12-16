@@ -39,6 +39,7 @@
                                                         th:data-pessoas="${p.acompanhantes() + 1}"
                                                         th:checked="${agendamentoParaInsercao != null ? p.id() == agendamentoParaInsercao : pessoaParaInsercao != null and p.idPessoa() == pessoaParaInsercao}">
                                                     <strong th:text="${detalhesPassageiros.get(p.id()).nome()}"></strong>
+                                                    <span th:text="${' • ' + (#strings.isEmpty(detalhesPassageiros.get(p.id()).especificacao()) ? 'Especificação não informada' : detalhesPassageiros.get(p.id()).especificacao())}"></span>
                                                     <span class="text-muted small"
                                                         th:text="${' · ' + detalhesPassageiros.get(p.id()).cidade() + ' · ' + p.acompanhantes() + ' acomp.'}"></span>
                                                 </div>

@@ -79,6 +79,8 @@ class SegurancaIntegrationTest {
         mvc.perform(get("/cidade").header("Authorization", "Bearer " + a)).andExpect(status().is2xxSuccessful());
         mvc.perform(post("/destino").header("Authorization", "Bearer " + a)
                 .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isBadRequest());
+        mvc.perform(post("/destino").header("Authorization", "Bearer " + a)
+                .contentType(MediaType.APPLICATION_JSON).content("{")).andExpect(status().isBadRequest());
         mvc.perform(put("/destino/{id}", UUID.randomUUID()).header("Authorization", "Bearer " + a)
                 .param("nome", "Destino")).andExpect(status().isForbidden());
         mvc.perform(get("/motoristas").header("Authorization", "Bearer " + a)).andExpect(status().isForbidden());

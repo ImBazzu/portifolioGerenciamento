@@ -32,13 +32,22 @@ class AgendamentoQueryBuscarDiaHandlerTest {
     private AgendamentoQueryBuscarDiaHandler handler;
 
     @Test
+    void retornaAgendaVaziaParaDataSemCadastro() {
+        var data = LocalDate.of(2032, 1, 1);
+        var agenda = handler.handler(new AgendamentoQueryBuscarDia(data));
+        assertEquals(data, agenda.data());
+        assertEquals(List.of(), agenda.veiculos());
+        assertEquals(List.of(), agenda.passageirosPendentes());
+        assertEquals(List.of(), agenda.passageirosCancelados());
+    }
+
+    @Test
     void incluiViagensCanceladasNaConsultaDoDia() {
         var data = LocalDate.of(2026, 11, 27);
         var cancelado = new AgendamentoCanceladoDados(
                 UUID.randomUUID(), data, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
                 UUID.randomUUID(), LocalTime.of(9, 0), false, 0, "Operador",
                 LocalDateTime.of(2026, 11, 26, 18, 30), "Passageiro cancelou");
-        when(consultas.diaAberto(data)).thenReturn(true);
         when(consultas.listarAgendamentos(data)).thenReturn(List.of());
         when(consultas.listarVeiculos(data)).thenReturn(List.of());
         when(consultas.listarAgendamentosCancelados(data)).thenReturn(List.of(cancelado));
@@ -57,7 +66,6 @@ class AgendamentoQueryBuscarDiaHandlerTest {
         var passageiro = Agendamento.criar(data, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
                 tipo, UUID.randomUUID(), Duration.ZERO, Duration.ZERO, LocalTime.of(9, 0), false, 0);
         passageiro.atribuirVeiculo(segundo.id());
-        when(consultas.diaAberto(data)).thenReturn(true);
         when(consultas.listarVeiculos(data)).thenReturn(List.of(primeiro, segundo));
         when(consultas.listarAgendamentos(data)).thenReturn(List.of(passageiro));
         when(consultas.listarIdsPorOrdemCadastro(data)).thenReturn(List.of(passageiro.getId()));
@@ -80,7 +88,6 @@ class AgendamentoQueryBuscarDiaHandlerTest {
         var passageiro = Agendamento.criar(data, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
                 tipo, UUID.randomUUID(), Duration.ofHours(1), Duration.ZERO, LocalTime.of(9, 0), false, 0);
         passageiro.atribuirVeiculo(veiculo.id());
-        when(consultas.diaAberto(data)).thenReturn(true);
         when(consultas.listarVeiculos(data)).thenReturn(List.of(veiculo));
         when(consultas.listarAgendamentos(data)).thenReturn(List.of(passageiro));
 
@@ -96,7 +103,6 @@ class AgendamentoQueryBuscarDiaHandlerTest {
         var veiculo = new VeiculoAberto(UUID.randomUUID(), data, UUID.randomUUID(), "Carro", 4,
                 null, LocalTime.of(6, 0), true, null, FinalidadeAberturaVeiculo.AJUSTE, null,
                 LocalTime.of(12, 15));
-        when(consultas.diaAberto(data)).thenReturn(true);
         when(consultas.listarVeiculos(data)).thenReturn(List.of(veiculo));
         when(consultas.listarAgendamentos(data)).thenReturn(List.of());
 

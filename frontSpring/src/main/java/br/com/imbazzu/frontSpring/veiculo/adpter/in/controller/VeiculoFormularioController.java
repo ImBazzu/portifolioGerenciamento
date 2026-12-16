@@ -14,6 +14,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.client.RestClientException;
 
 import java.util.List;
 import java.util.UUID;
@@ -69,48 +70,82 @@ public class VeiculoFormularioController {
 
     @HxRequest
     @PostMapping
-    @HxTriggerAfterSettle("listar-ativos")
     public String salvar(
             Model model,
             @Valid @ModelAttribute("veiculo") TipoVeiculoRequestDto veiculo,
-            BindingResult result) {
+            BindingResult result,
+            @RequestParam(defaultValue = "") String busca,
+            @RequestParam(defaultValue = "0") int paginaLista) {
 
+        model.addAttribute("id", null);
+        model.addAttribute("arquivado", false);
         if (result.hasErrors()) {
-
             return "veiculo/formVeiculo :: formVeiculo";
         }
         try {
             application.salvar(veiculo);
-            return "layout/vazio :: vazio";
         } catch (VeiculoDuplicadoException e) {
             result.rejectValue("nome", "duplicado", "Já existe um veículo cadastrado com este nome.");
             return "veiculo/formVeiculo :: formVeiculo";
+        }
+        try {
+            var pagina = application.listar(busca, paginaLista);
+            model.addAttribute("veiculos", pagina.conteudo());
+            model.addAttribute("paginaAtual", pagina.paginaAtual());
+            model.addAttribute("totalPaginas", pagina.totalPaginas());
+            model.addAttribute("busca", busca);
+            return "veiculo/tabVeiculosAtivos :: atualizacaoLista";
+        } catch (RestClientException e) {
+            model.addAttribute("erroAtualizacao", "Tipo de veículo salvo, mas não foi possível atualizar a lista. Recarregue a página.");
+            return "veiculo/formVeiculo :: erroAtualizacao";
         }
     }
 
     @HxRequest
     @PutMapping("/{id}")
-    @HxTriggerAfterSettle("listar-ativos")
     public String editar(
             @PathVariable UUID id,
             @Valid @ModelAttribute("veiculo") TipoVeiculoRequestDto veiculo,
             BindingResult result,
             @RequestParam(defaultValue = "false") boolean arquivado,
+            @RequestParam(defaultValue = "") String busca,
+            @RequestParam(defaultValue = "0") int paginaLista,
             Model model) {
 
+        model.addAttribute("id", id);
+        model.addAttribute("arquivado", arquivado);
         if (result.hasErrors()) {
             return "veiculo/formVeiculo :: formVeiculo";
         }
 
         try {
             application.editar(id, veiculo);
-            return detalhesVeiculo(id, arquivado, model); 
         } catch (VeiculoDuplicadoException e) {
             result.rejectValue("nome", "duplicado", "Já existe um veículo cadastrado com este nome.");
             return "veiculo/formVeiculo :: formVeiculo";
         } catch (VeiculoNaoEncontradoException e) {
-            result.rejectValue("error", "IdNaoEncontrado", "Id não encontrado");
+            model.addAttribute("erroGlobal", "Veículo não encontrado ou removido.");
             return "veiculo/formVeiculo :: formVeiculo";
+        }
+        try {
+            detalhesVeiculo(id, arquivado, model);
+            if (arquivado) {
+                return "veiculo/detalhesVeiculo :: detalhesVeiculo";
+            }
+            var pagina = application.listar(busca, paginaLista);
+            int ultimaPagina = Math.max(0, pagina.totalPaginas() - 1);
+            if (paginaLista > ultimaPagina) {
+                pagina = application.listar(busca, ultimaPagina);
+            }
+            model.addAttribute("veiculos", pagina.conteudo());
+            model.addAttribute("paginaAtual", pagina.paginaAtual());
+            model.addAttribute("totalPaginas", pagina.totalPaginas());
+            model.addAttribute("busca", busca);
+            return "veiculo/detalhesVeiculo :: veiculoAtualizado";
+        } catch (RestClientException | VeiculoNaoEncontradoException e) {
+            model.addAttribute("erroAtualizacao",
+                    "Tipo de veículo atualizado, mas não foi possível atualizar a página. Recarregue a página.");
+            return "veiculo/formVeiculo :: erroAtualizacao";
         }
     }
 

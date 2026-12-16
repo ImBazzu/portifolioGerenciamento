@@ -40,6 +40,9 @@ import br.com.imbazzu.secretariaTransporte.pessoa.application.comand.deletar.Pes
 import br.com.imbazzu.secretariaTransporte.pessoa.application.comand.deletar.PessoaCommandDeletarHandler;
 import br.com.imbazzu.secretariaTransporte.compartilhados.excecoes.gerais.OperacaoNaoPermitidaException;
 import br.com.imbazzu.secretariaTransporte.lista.adpter.out.repositorio.TipoListaRepository;
+import br.com.imbazzu.secretariaTransporte.veiculo.application.command.abrirVeiculo.AgendamentoCommandAbrirVeiculo;
+import br.com.imbazzu.secretariaTransporte.veiculo.application.command.abrirVeiculo.AgendamentoCommandAbrirVeiculoHandler;
+import br.com.imbazzu.secretariaTransporte.veiculo.core.domain.FinalidadeAberturaVeiculo;
 
 @Testcontainers(disabledWithoutDocker = true)
 @SpringBootTest(properties = {
@@ -68,6 +71,24 @@ class HistoricoAgendamentoJpaIntegrationTest {
     @Autowired private AgendamentoCommandCriarHandler criar;
     @Autowired private PessoaCommandDeletarHandler deletarPessoa;
     @Autowired private TipoListaRepository listas;
+    @Autowired private AgendamentoCommandAbrirVeiculoHandler abrirVeiculo;
+
+    @Test
+    @Transactional
+    void primeiroVeiculoCriaDiaSemAlterarAberturaExistente() {
+        var data = LocalDate.of(2034, 2, 1);
+        var tipo = UUID.fromString(jdbc.queryForObject(
+                "SELECT BIN_TO_UUID(id) FROM tipo_veiculos WHERE nome='Carro' LIMIT 1", String.class));
+        assertFalse(consultas.diaAberto(data));
+        abrirVeiculo.handler(new AgendamentoCommandAbrirVeiculo(
+                data, tipo, null, null, FinalidadeAberturaVeiculo.AJUSTE, null));
+        var abertura = jdbc.queryForObject(
+                "SELECT aberto_em FROM dias_agendamento WHERE data=?", java.sql.Timestamp.class, data);
+        abrirVeiculo.handler(new AgendamentoCommandAbrirVeiculo(
+                data, tipo, null, null, FinalidadeAberturaVeiculo.AJUSTE, null));
+        assertEquals(abertura, jdbc.queryForObject(
+                "SELECT aberto_em FROM dias_agendamento WHERE data=?", java.sql.Timestamp.class, data));
+    }
 
     @Test
     @Transactional
@@ -86,7 +107,6 @@ class HistoricoAgendamentoJpaIntegrationTest {
         jdbc.update("INSERT INTO cidades (id,nome,estado,tempo_viagem) VALUES (UNHEX('000000000000000000000000000000a1'),'Cidade agendamento','SP',0)");
         jdbc.update("INSERT INTO destinos (id,nome,cidade_id) VALUES (UNHEX('000000000000000000000000000000a2'),'Destino agendamento',UNHEX('000000000000000000000000000000a1'))");
         jdbc.update("INSERT INTO pessoas (id,nome,telefone,especificacao_id) VALUES (UNHEX('000000000000000000000000000000a3'),'Passageiro agendamento','11987654321',UNHEX('00000000000000000000000000000001'))");
-        jdbc.update("INSERT INTO dias_agendamento (data,aberto_em) VALUES ('2031-02-01',NOW()),('2031-02-02',NOW())");
         var pessoa = UUID.fromString("00000000-0000-0000-0000-0000000000a3");
         var destino = UUID.fromString("00000000-0000-0000-0000-0000000000a2");
         var lista = UUID.fromString(jdbc.queryForObject(
@@ -102,6 +122,7 @@ class HistoricoAgendamentoJpaIntegrationTest {
                 LocalTime.of(15, 0), false, 0, null, autor, false, true);
 
         var primeiroId = criar.handler(primeiro);
+        assertTrue(consultas.diaAberto(data));
         assertThrows(EntidadeDuplicadaException.class, () -> criar.handler(primeiro));
         var segundoId = criar.handler(confirmado);
         assertEquals(2, consultas.listarAgendamentos(data).size());

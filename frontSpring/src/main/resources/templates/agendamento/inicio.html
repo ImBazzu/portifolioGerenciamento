@@ -18,8 +18,6 @@
             <th:block th:if="${param.data != null and !#strings.isEmpty(param.data[0])}">
                 <th:block th:replace="~{agendamento/fragmentos/cabecalho :: cabecalho}"></th:block>
                 <th:block th:replace="~{agendamento/fragmentos/alertas :: alertas}"></th:block>
-                <th:block th:replace="~{agendamento/fragmentos/agenda-nao-aberta :: agendaNaoAberta}"></th:block>
-
                 <th:block th:if="${agenda != null}">
                     <th:block th:replace="~{agendamento/fragmentos/acoes :: acoes}"></th:block>
                     <div id="agenda-veiculos" th:fragment="veiculos"

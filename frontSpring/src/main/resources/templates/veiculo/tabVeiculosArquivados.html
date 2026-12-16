@@ -21,6 +21,7 @@
 
             <!-- Body -->
             <div class="py-2">
+                <div th:if="${erroGlobal != null}" class="alert alert-danger" role="alert" th:text="${erroGlobal}"></div>
                 <!-- Input de Pesquisa -->
                 <div class="style-search mb-3">
                     <div class="input-group">
@@ -29,8 +30,8 @@
                         </span>
                         <input type="search"
                                id="inputBuscaVeiculoArquivado"
-                               name="busca"
-                               th:value="${busca}"
+                               name="buscaArquivados"
+                               th:value="${buscaArquivados}"
                                class="form-control"
                                aria-label="Buscar veículos arquivados"
                                placeholder="Buscar veículo arquivado..."
@@ -40,6 +41,7 @@
                                hx-swap="innerHTML"
                                hx-preserve="true">
                     </div>
+                    <input type="hidden" name="paginaArquivados" th:value="${paginaAtualArquivados}">
                 </div>
 
                 <div class="table-responsive" id="tabela-veiculos-arquivados">
@@ -71,7 +73,8 @@
                                 <!-- Desarquivar atualiza a listagem de arquivados inteira no modal -->
                                 <button class="btn btn-sm btn-outline-success me-1"
                                         hx:patch="@{/veiculo/{id}/desarquivar(id=${veiculo.id})}"
-                                        hx-swap="none"
+                                        hx-include="#veiculosAtivosContainer, #modal"
+                                        hx-target="#modal" hx-swap="innerHTML"
                                         title="Desarquivar">
                                     <i class="bi bi-arrow-counterclockwise me-1"></i> Desarquivar
                                 </button>
@@ -93,10 +96,14 @@
 
             <!-- Paginação no Footer -->
             <div class="border-top pt-3 mt-3" th:if="${totalPaginasArquivados > 1}">
-                <th:block th:replace="~{fragmentos/paginacao :: paginacao(${paginaAtualArquivados}, ${totalPaginasArquivados}, @{/veiculo/listarArquivado(busca=${busca},pagina='')}, '#modal', 'Páginas de tipos de veículos arquivados')}"></th:block>
+                <th:block th:replace="~{fragmentos/paginacao :: paginacao(${paginaAtualArquivados}, ${totalPaginasArquivados}, @{/veiculo/listarArquivado(busca=${buscaArquivados},pagina='')}, '#modal', 'Páginas de tipos de veículos arquivados')}"></th:block>
             </div>
 
         </div>
     </div>
 
+</th:block>
+<th:block th:fragment="restauracaoSucesso">
+    <th:block th:replace="~{veiculo/tabVeiculosArquivados :: tabVeiculosArquivados}"></th:block>
+    <th:block th:replace="~{veiculo/tabVeiculosAtivos :: atualizacaoLista}"></th:block>
 </th:block>

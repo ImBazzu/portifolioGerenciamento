@@ -1,6 +1,7 @@
 package br.com.imbazzu.frontSpring.lista.adpter.in.controller;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.doThrow;
@@ -101,11 +102,13 @@ class ListaEdicaoWebTest {
                 "inicioHorario":null,"finalHorario":null,"obrigacaoAnexo":false,"descricao":null,
                 "diasSemana":["MONDAY","FRIDAY"],"intervaloRepetacao":3}],"regrasSeparacao":[]}
                 """.formatted(VEICULO);
+        when(listas.listarAtivas("", 0)).thenReturn(new ResultadoPaginado<>(List.of(), 0, 20, 0, 0));
 
         mvc.perform(put("/listas/{id}", ID).header("HX-Request", "true")
                         .param("nome", "Lista Centro").param("descricao", "").param("regrasJson", json))
                 .andExpect(status().isOk())
-                .andExpect(header().string("HX-Trigger-After-Settle", containsString("listar-ativos")));
+                .andExpect(header().doesNotExist("HX-Trigger-After-Settle"))
+                .andExpect(content().string(containsString("id=\"listasAtivasContainer\" hx-swap-oob=\"innerHTML\"")));
         verify(listas).editar(ID, new ListaRequestDto("Lista Centro", ""));
         verify(listas).atualizarRegras(ID, regras);
     }
@@ -133,6 +136,35 @@ class ListaEdicaoWebTest {
         mvc.perform(delete("/listas/{id}", ID).header("HX-Request", "true"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Nenhuma lista arquivada")));
+        verify(listas).deletar(ID);
+    }
+
+    @Test
+    void detalhesEExclusaoPreservamFiltroEPaginaDasArquivadas() throws Exception {
+        var lista = new ListaResponseDto(ID, "Lista Centro", "", 0, 0, true, List.of(), List.of(), List.of(), List.of());
+        when(listas.buscarArquivada(ID)).thenReturn(lista);
+        when(listas.listarArquivadas("Centro", 2)).thenReturn(new ResultadoPaginado<>(List.of(), 2, 20, 40, 2));
+        when(listas.listarArquivadas("Centro", 1)).thenReturn(new ResultadoPaginado<>(List.of(), 1, 20, 40, 2));
+        mvc.perform(get("/listas/{id}/detalhes-arquivada", ID).header("HX-Request", "true")
+                        .param("busca", "Centro").param("pagina", "2"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("/listas/" + ID + "?busca=Centro&amp;pagina=2")))
+                .andExpect(content().string(containsString("/listas/listarArquivadas?busca=Centro&amp;pagina=2")));
+        mvc.perform(delete("/listas/{id}", ID).header("HX-Request", "true")
+                        .param("busca", "Centro").param("pagina", "2"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("value=\"Centro\"")))
+                .andExpect(content().string(containsString("name=\"paginaArquivadas\" value=\"1\"")));
+        verify(listas).deletar(ID);
+    }
+
+    @Test
+    void falhaAposExcluirListaInformaOperacaoConcluida() throws Exception {
+        when(listas.listarArquivadas("", 0)).thenThrow(new org.springframework.web.client.ResourceAccessException("Indisponível"));
+        mvc.perform(delete("/listas/{id}", ID).header("HX-Request", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Lista excluída, mas não foi possível atualizar as listas arquivadas.")))
+                .andExpect(content().string(not(containsString("Deletar lista"))));
         verify(listas).deletar(ID);
     }
 }

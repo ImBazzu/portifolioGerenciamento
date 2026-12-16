@@ -1,0 +1,10 @@
+<th:block xmlns:th="http://www.thymeleaf.org" th:fragment="observacoes(passageiro, detalhe)">
+    <div th:if="${!#strings.isEmpty(detalhe.observacao())}" class="small text-break mt-1">
+        <strong>Observação da pessoa:</strong>
+        <span style="white-space: pre-line" th:text="${detalhe.observacao()}"></span>
+    </div>
+    <div th:if="${!#strings.isEmpty(passageiro.observacao())}" class="small text-break mt-1">
+        <strong>Observação do agendamento:</strong>
+        <span style="white-space: pre-line" th:text="${passageiro.observacao()}"></span>
+    </div>
+</th:block>

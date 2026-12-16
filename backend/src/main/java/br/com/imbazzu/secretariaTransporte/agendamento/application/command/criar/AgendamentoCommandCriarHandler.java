@@ -32,7 +32,6 @@ public class AgendamentoCommandCriarHandler {
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public UUID handler(AgendamentoCommandCriar command) {
-        AgendamentoValidacao.exigirDiaAberto(consultas, command.data());
         var veiculosAbertos = consultas.listarVeiculos(command.data());
         consultas.bloquearPessoa(command.idPessoa());
         if (!command.confirmarMesmoDia() && consultas.existeAgendamento(command.data(), command.idPessoa())) {

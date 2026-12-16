@@ -14,7 +14,6 @@ import br.com.imbazzu.frontSpring.prioridade.PrioridadeApi;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.wimdeblauwe.htmx.spring.boot.mvc.HxRequest;
-import io.github.wimdeblauwe.htmx.spring.boot.mvc.HxTriggerAfterSettle;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,6 +22,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.client.RestClientException;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -74,29 +74,47 @@ public class ListaFormularioController {
 
     @HxRequest
     @PostMapping("/salvar")
-    @HxTriggerAfterSettle("listar-ativos")
     public String salvar(
             @RequestParam String nome,
             @RequestParam(required = false) String descricao,
-            @RequestParam String regrasJson) throws JsonProcessingException {
+            @RequestParam String regrasJson,
+            @RequestParam(defaultValue = "") String busca,
+            @RequestParam(defaultValue = "0") int paginaLista,
+            Model model) throws JsonProcessingException {
         ListaRegrasRequestDto regras = lerRegras(regrasJson);
         UUID id = application.salvar(new ListaRequestDto(nome, descricao));
-        application.atualizarRegras(id, regras);
-        return "layout/vazio :: vazio";
+        return salvarRegrasEAtualizarLista(id, regras, busca, paginaLista, model);
     }
 
     @HxRequest
     @PutMapping("/{id}")
-    @HxTriggerAfterSettle("listar-ativos")
     public String editar(
             @PathVariable UUID id,
             @RequestParam String nome,
             @RequestParam(required = false) String descricao,
-            @RequestParam String regrasJson) throws JsonProcessingException {
+            @RequestParam String regrasJson,
+            @RequestParam(defaultValue = "") String busca,
+            @RequestParam(defaultValue = "0") int paginaLista,
+            Model model) throws JsonProcessingException {
         ListaRegrasRequestDto regras = lerRegras(regrasJson);
         application.editar(id, new ListaRequestDto(nome, descricao));
+        return salvarRegrasEAtualizarLista(id, regras, busca, paginaLista, model);
+    }
+
+    private String salvarRegrasEAtualizarLista(UUID id, ListaRegrasRequestDto regras,
+                                               String busca, int pagina, Model model) {
         application.atualizarRegras(id, regras);
-        return "layout/vazio :: vazio";
+        try {
+            var resultado = application.listarAtivas(busca, pagina);
+            model.addAttribute("listas", resultado.conteudo());
+            model.addAttribute("paginaAtual", resultado.paginaAtual());
+            model.addAttribute("totalPaginas", resultado.totalPaginas());
+            model.addAttribute("busca", busca);
+            return "lista/tabListasAtivas :: atualizacaoLista";
+        } catch (RestClientException e) {
+            model.addAttribute("erroAtualizacao", "Lista salva, mas não foi possível atualizar a tabela. Recarregue a página.");
+            return "lista/formLista :: erroAtualizacao";
+        }
     }
 
     private ListaRegrasRequestDto lerRegras(String regrasJson) throws JsonProcessingException {

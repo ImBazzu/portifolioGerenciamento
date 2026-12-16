@@ -14,7 +14,7 @@ import br.com.imbazzu.frontSpring.lista.core.porta.out.ListaApiPorta;
 @Service
 public class ListaApplication implements ListaApplicationPorta {
 
-    private static final int TAMANHO_PAGINA = 5;
+    private static final int TAMANHO_PAGINA = 20;
 
     private final ListaApiPorta api;
 

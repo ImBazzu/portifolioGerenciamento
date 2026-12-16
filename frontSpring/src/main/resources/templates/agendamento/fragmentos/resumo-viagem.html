@@ -17,8 +17,9 @@
             <div><span class="resumo-viagem-rotulo">Situação</span>
                 <strong th:text="${veiculo.saidaConfirmadaEm() == null ? 'Não saiu' : 'Saiu'}"></strong></div>
             <div th:if="${podeGerenciarMotoristas}" class="js-visao-viagem" role="status"
+                 th:id="'visao-viagem-' + ${veiculo.id()}"
                  th:attr="hx-get=@{/motoristas/selecionar/{id}/visao-geral(id=${veiculo.id()},data=${data})},
-                          hx-trigger=${paginaCarros ? 'show.bs.modal from:closest .modal once, chegada-atualizada from:body' : 'show.bs.modal from:closest .modal once, motorista-atualizado from:body, chegada-atualizada from:body'}"
+                          hx-trigger=${paginaCarros ? 'show.bs.modal from:closest .modal once' : 'show.bs.modal from:closest .modal once, motorista-atualizado from:body'}"
                  hx-target="this" hx-swap="innerHTML" hx-sync="this:replace">
                 Carregando chegada, motorista e veículo...
             </div>

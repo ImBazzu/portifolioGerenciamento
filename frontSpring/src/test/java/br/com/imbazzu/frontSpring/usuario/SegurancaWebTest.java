@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.doThrow;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -24,6 +25,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.HttpClientErrorException;
 import br.com.imbazzu.frontSpring.autenticacao.core.exception.RefreshTokenInvalidoException;
 import br.com.imbazzu.frontSpring.autenticacao.core.porta.out.SessionAuthPorta;
 import br.com.imbazzu.frontSpring.prioridade.PrioridadeApi;
@@ -152,6 +154,9 @@ class SegurancaWebTest {
         mvc.perform(get("/usuarios")).andExpect(status().isForbidden());
         mvc.perform(get("/usuarios/listas-agendamento/{id}", id).header("HX-Request", "true"))
                 .andExpect(status().isForbidden());
+        mvc.perform(post("/usuarios/listas-agendamento/{id}", id).with(csrf())
+                        .header("HX-Request", "true").param("restrita", "false"))
+                .andExpect(status().isForbidden());
 
         when(usuarios.proprio()).thenReturn(new UsuarioApi.Usuario(id, "Ana", "GESTAO"));
         when(investigacao.pessoas("", 0)).thenReturn(new InvestigacaoApi.Pagina<>(List.of(), 0, 0, 0));
@@ -227,10 +232,12 @@ class SegurancaWebTest {
                 .andExpect(content().string(containsString("Configurando:")))
                 .andExpect(content().string(containsString("Operador")))
                 .andExpect(content().string(containsString("Emergência")))
+                .andExpect(content().string(containsString("hx-post=\"/usuarios/listas-agendamento/" + operador.id() + "\"")))
                 .andExpect(content().string(containsString("checked=\"checked\"")));
         mvc.perform(get("/usuarios").param("usuarioListas", operador.id().toString()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Configurando:")))
+                .andExpect(content().string(not(containsString("hx-post=\"/usuarios/listas-agendamento/" + operador.id() + "\""))))
                 .andExpect(content().string(not(containsString("hx-get=\"/usuarios/listas-agendamento/fechar\""))));
         mvc.perform(get("/usuarios/listas-agendamento/fechar").header("HX-Request", "true"))
                 .andExpect(status().isOk()).andExpect(content().string(""));
@@ -238,6 +245,54 @@ class SegurancaWebTest {
                         .param("restrita", "true").param("idsListas", lista.toString()))
                 .andExpect(redirectedUrl("/usuarios"));
         verify(usuarios).atualizarListasAgendamento(operador.id(), true, List.of(lista));
+    }
+
+    @Test
+    void salvarListasHtmxFechaModalEAtualizaAlertaSemRecarregarPagina() throws Exception {
+        var operador = UUID.randomUUID();
+        var lista = UUID.randomUUID();
+        when(usuarios.proprio()).thenReturn(new UsuarioApi.Usuario(id, "Gestor", "GESTAO"));
+        mvc.perform(post("/usuarios/listas-agendamento/{id}", operador).with(csrf())
+                        .header("HX-Request", "true").param("restrita", "true")
+                        .param("idsListas", lista.toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("hx-swap-oob=\"innerHTML:#usuarios-alertas\"")))
+                .andExpect(content().string(containsString("Listas de agendamento atualizadas.")))
+                .andExpect(content().string(not(containsString("custom-modal-backdrop"))));
+        verify(usuarios).atualizarListasAgendamento(operador, true, List.of(lista));
+    }
+
+    @Test
+    void salvarListasHtmxAceitaSelecaoVazia() throws Exception {
+        var operador = UUID.randomUUID();
+        when(usuarios.proprio()).thenReturn(new UsuarioApi.Usuario(id, "Gestor", "GESTAO"));
+        mvc.perform(post("/usuarios/listas-agendamento/{id}", operador).with(csrf())
+                        .header("HX-Request", "true").param("restrita", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Listas de agendamento atualizadas.")));
+        verify(usuarios).atualizarListasAgendamento(operador, true, List.of());
+    }
+
+    @Test
+    void erroAoSalvarListasHtmxPreservaSelecaoNoModal() throws Exception {
+        var operador = new UsuarioApi.Usuario(UUID.randomUUID(), "Operador", "AGENDAMENTO");
+        var lista = UUID.randomUUID();
+        when(usuarios.proprio()).thenReturn(new UsuarioApi.Usuario(id, "Gestor", "GESTAO"));
+        when(usuarios.listarParaVisibilidadeListas()).thenReturn(List.of(operador));
+        when(usuarios.listasAgendamento(operador.id())).thenReturn(new UsuarioApi.VisibilidadeListas(
+                false, List.of(), List.of(new UsuarioApi.ListaAgendamento(lista, "Emergência"))));
+        doThrow(HttpClientErrorException.create(HttpStatus.CONFLICT, "Conflito",
+                org.springframework.http.HttpHeaders.EMPTY,
+                "{\"message\":\"Não foi possível salvar\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                java.nio.charset.StandardCharsets.UTF_8))
+                .when(usuarios).atualizarListasAgendamento(operador.id(), true, List.of(lista));
+        mvc.perform(post("/usuarios/listas-agendamento/{id}", operador.id()).with(csrf())
+                        .header("HX-Request", "true").param("restrita", "true").param("idsListas", lista.toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Não foi possível salvar")))
+                .andExpect(content().string(containsString("value=\"true\" selected=\"selected\"")))
+                .andExpect(content().string(containsString("checked=\"checked\"")))
+                .andExpect(content().string(not(containsString("hx-swap-oob"))));
     }
 
     @Test

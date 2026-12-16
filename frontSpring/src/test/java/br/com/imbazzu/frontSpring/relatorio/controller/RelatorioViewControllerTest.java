@@ -53,7 +53,7 @@ class RelatorioViewControllerTest {
                 .andExpect(content().string(containsString("/relatorios/pdf-passageiros")))
                 .andExpect(content().string(not(containsString("id=\"filtroForm\""))))
                 .andExpect(content().string(not(containsString("id=\"formPdfPassageiros\""))))
-                .andExpect(content().string(not(containsString("/js/relatorios.js"))));
+                .andExpect(content().string(not(containsString("id=\"chartAgendamentosPeriodo\""))));
     }
 
     @Test

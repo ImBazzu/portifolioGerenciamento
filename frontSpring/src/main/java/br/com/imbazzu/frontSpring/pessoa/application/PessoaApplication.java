@@ -12,7 +12,7 @@ import br.com.imbazzu.frontSpring.pessoa.core.porta.out.PessoaApiPorta;
 
 @Service
 public class PessoaApplication implements PessoaApplicationPorta {
-    private static final int TAMANHO_PAGINA = 10;
+    private static final int TAMANHO_PAGINA = 20;
 
     private final PessoaApiPorta api;
 

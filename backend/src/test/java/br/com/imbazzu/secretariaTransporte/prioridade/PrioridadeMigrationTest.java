@@ -47,7 +47,7 @@ class PrioridadeMigrationTest {
                 assertEquals("ALTA", rows.getString(1));
                 assertEquals(0, rows.getInt(2));
             }
-            try (var rows = sql.executeQuery("SELECT COUNT(*) FROM regra_cadastro_prioridades r JOIN prioridades p ON p.id=r.prioridade_id WHERE p.nome='ALTA'")) {
+            try (var rows = sql.executeQuery("SELECT COUNT(*) FROM regra_cadastro_prioridades r JOIN prioridades p ON p.id=r.prioridade_id WHERE r.regra_cadastro_id=UNHEX('00000000000000000000000000000004') AND p.nome='ALTA'")) {
                 rows.next();
                 assertEquals(1, rows.getInt(1));
             }

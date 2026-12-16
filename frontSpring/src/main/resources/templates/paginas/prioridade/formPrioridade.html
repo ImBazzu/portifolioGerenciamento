@@ -3,16 +3,18 @@
         <section class="custom-modal-card custom-modal-form bg-white rounded shadow-lg p-4"
                  role="dialog" aria-modal="true" aria-labelledby="formPrioridadeTitulo">
             <header th:replace="~{fragmentos/componentes :: cabecalhoModal('Cadastrar Prioridade', 'formPrioridadeTitulo', @{/prioridades/limpar-modal})}"></header>
-            <form th:action="@{/prioridades}" method="post">
+            <div th:if="${erro}" class="alert alert-danger" role="alert" th:text="${erro}"></div>
+            <form th:action="@{/prioridades}" method="post" th:attr="hx-post=@{/prioridades}"
+                  hx-target="#modal" hx-swap="innerHTML">
                 <div class="row g-3">
                     <div class="col-12">
                         <label for="nomePrioridade" class="form-label fw-bold">Nome</label>
-                        <input id="nomePrioridade" name="nome" class="form-control" maxlength="100" required>
+                        <input id="nomePrioridade" name="nome" class="form-control" maxlength="100" required th:value="${nome}">
                     </div>
                     <div class="col-md-6">
                         <label for="quantidadeAcompanhantes" class="form-label fw-bold">Máximo de acompanhantes</label>
                         <input id="quantidadeAcompanhantes" name="quantidadeAcompanhantes" type="number"
-                               min="0" value="0" class="form-control" required>
+                               min="0" th:value="${quantidadeAcompanhantes != null ? quantidadeAcompanhantes : 0}" class="form-control" required>
                     </div>
                 </div>
                 <footer class="border-top pt-3 mt-3 d-flex justify-content-end gap-2">
@@ -27,4 +29,17 @@
             </form>
         </section>
     </div>
+</th:block>
+<div th:fragment="erroAtualizacao" class="custom-modal-backdrop">
+    <section class="custom-modal-card bg-white rounded shadow-lg p-4" role="dialog" aria-modal="true">
+        <div class="alert alert-warning" role="alert" th:text="${erroAtualizacao}"></div>
+        <button type="button" class="btn btn-light border"
+                hx:get="@{/prioridades/limpar-modal}" hx-target="#modal" hx-swap="innerHTML">Fechar</button>
+    </section>
+</div>
+<th:block th:fragment="cadastroSucesso">
+    <div hx-swap-oob="innerHTML:#prioridades-alertas">
+        <div class="alert alert-success" role="status" th:text="${sucesso}"></div>
+    </div>
+    <th:block th:replace="~{paginas/prioridade/prioridades :: lista}"></th:block>
 </th:block>

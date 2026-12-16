@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.doThrow;
 
 import java.util.UUID;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.ui.ExtendedModelMap;
@@ -82,10 +83,11 @@ class PessoaControllerTest {
         var especificacaoApplication = mock(EspecificacaoApplicationPorta.class);
         var controller = new PessoaController(application, especificacaoApplication, new ObjectMapper());
         var id = UUID.randomUUID();
-
-        var view = controller.arquivar(id);
-
-        assertEquals("layout/vazio :: vazio", view);
+        when(application.listar("", false, 0)).thenReturn(new ResultadoPaginado<>(List.of(), 0, 20, 0, 0));
+        when(especificacaoApplication.listar("", false, 0)).thenReturn(new ResultadoPaginado<>(List.of(), 0, 20, 0, 0));
+        when(especificacaoApplication.listar("", true, 0)).thenReturn(new ResultadoPaginado<>(List.of(), 0, 20, 0, 0));
+        var view = controller.arquivar(id, "", null, null, 0, new ExtendedModelMap());
+        assertEquals("paginas/pessoa/tabPessoasAtivas :: atualizacaoLista", view);
         verify(application).arquivar(id);
     }
 }

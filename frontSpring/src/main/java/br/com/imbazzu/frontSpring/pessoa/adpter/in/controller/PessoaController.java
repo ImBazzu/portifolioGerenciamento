@@ -21,19 +21,20 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.client.RestClientResponseException;
+import org.springframework.web.client.RestClientException;
 
 import br.com.imbazzu.frontSpring.especificacao.core.porta.in.EspecificacaoApplicationPorta;
 import br.com.imbazzu.frontSpring.especificacao.core.dto.EspecificacaoResponseDto;
 import br.com.imbazzu.frontSpring.controller.dto.ResultadoPaginado;
 import br.com.imbazzu.frontSpring.pessoa.core.dto.PessoaRequestDto;
+import br.com.imbazzu.frontSpring.pessoa.core.dto.PessoaResponseDto;
 import br.com.imbazzu.frontSpring.pessoa.core.excecoes.PessoaDuplicadaException;
+import br.com.imbazzu.frontSpring.pessoa.core.excecoes.PessoaNaoEncontradaException;
 import br.com.imbazzu.frontSpring.pessoa.core.porta.in.PessoaApplicationPorta;
 import br.com.imbazzu.frontSpring.agendamento.adpter.in.controller.apoio.MensagemErroApi;
 import io.github.wimdeblauwe.htmx.spring.boot.mvc.HxRequest;
-import io.github.wimdeblauwe.htmx.spring.boot.mvc.HxTriggerAfterSettle;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.ResponseBody;
 import jakarta.servlet.http.HttpServletResponse;
 
 @Controller
@@ -62,12 +63,23 @@ public class PessoaController {
             @RequestParam(defaultValue = "false") boolean arquivadas,
             @RequestParam(required = false) UUID especificacaoId,
             @RequestParam(required = false) Boolean validada,
+            @RequestParam(required = false) String filtroNome,
+            @RequestParam(required = false) UUID filtroEspecificacaoId,
+            @RequestParam(required = false) Boolean filtroValidada,
             @RequestParam(defaultValue = "0") int pagina,
             Model model) {
-        var resultado = validada != null
-                ? application.listarComFiltros(nome, especificacaoId, validada, arquivadas, pagina)
-                : especificacaoId == null ? application.listar(nome, arquivadas, pagina)
-                : application.listarPorEspecificacao(nome, especificacaoId, arquivadas, pagina);
+        return carregarLista(filtroNome != null ? filtroNome : nome, arquivadas,
+                filtroEspecificacaoId != null ? filtroEspecificacaoId : especificacaoId,
+                filtroValidada != null ? filtroValidada : validada, pagina, model);
+    }
+
+    private String carregarLista(String nome, boolean arquivadas, UUID especificacaoId,
+                                Boolean validada, int pagina, Model model) {
+        var resultado = consultarLista(nome, arquivadas, especificacaoId, validada, pagina);
+        int ultimaPagina = Math.max(0, resultado.totalPaginas() - 1);
+        if (pagina > ultimaPagina) {
+            resultado = consultarLista(nome, arquivadas, especificacaoId, validada, ultimaPagina);
+        }
         model.addAttribute("pessoas", resultado.conteudo());
         model.addAttribute("especificacoesFiltro", especificacoesParaFiltro());
         model.addAttribute("especificacaoId", especificacaoId);
@@ -79,6 +91,14 @@ public class PessoaController {
         return arquivadas
                 ? "paginas/pessoa/tabPessoasArquivadas :: tabPessoasArquivadas"
                 : "paginas/pessoa/tabPessoasAtivas :: tabPessoasAtivas";
+    }
+
+    private ResultadoPaginado<PessoaResponseDto> consultarLista(
+            String nome, boolean arquivadas, UUID especificacaoId, Boolean validada, int pagina) {
+        return validada != null
+                ? application.listarComFiltros(nome, especificacaoId, validada, arquivadas, pagina)
+                : especificacaoId == null ? application.listar(nome, arquivadas, pagina)
+                : application.listarPorEspecificacao(nome, especificacaoId, arquivadas, pagina);
     }
 
     private List<EspecificacaoResponseDto> especificacoesParaFiltro() {
@@ -155,6 +175,10 @@ public class PessoaController {
             BindingResult result,
             @RequestParam(defaultValue = "false") boolean contextoAgendamento,
             @RequestParam(defaultValue = "") String termoEspecificacao,
+            @RequestParam(defaultValue = "") String filtroNome,
+            @RequestParam(required = false) UUID filtroEspecificacaoId,
+            @RequestParam(required = false) Boolean filtroValidada,
+            @RequestParam(defaultValue = "0") int paginaLista,
             Model model,
             HttpServletResponse response) throws JsonProcessingException {
         
@@ -166,30 +190,32 @@ public class PessoaController {
             return "paginas/pessoa/formPessoa :: formPessoa";
         }
         
+        var pessoaNormalizada = pessoa.comDocumentosNormalizados();
+        UUID id;
         try {
-            var pessoaNormalizada = pessoa.comDocumentosNormalizados();
-            UUID id = application.salvar(pessoaNormalizada);
-            var eventos = contextoAgendamento
-                    ? Map.of(
-                            "atualizar-pessoas", Map.of(),
-                            "pessoa-criada", Map.of(
-                                    "id", id,
-                                    "nome", pessoa.nome(),
-                                    "especificacaoId", pessoa.especificacaoId(),
-                                    "cpf", pessoaNormalizada.cpf(),
-                                    "telefone", pessoaNormalizada.telefone(),
-                                    "especificacao", termoEspecificacao,
-                                    "residencia", pessoa.buscarNaResidencia()))
-                    : Map.of("atualizar-pessoas", Map.of());
-            response.setHeader("HX-Trigger-After-Settle", objectMapper.writeValueAsString(eventos));
-            return "layout/vazio :: vazio";
+            id = application.salvar(pessoaNormalizada);
         } catch (PessoaDuplicadaException e) {
             result.rejectValue("cpf", "duplicado", e.getMessage());
+            return "paginas/pessoa/formPessoa :: formPessoa";
         } catch (Exception e) {
             model.addAttribute("erroGlobal", e.getMessage() != null ? e.getMessage() : "Ocorreu um erro inesperado.");
+            return "paginas/pessoa/formPessoa :: formPessoa";
         }
-        
-        return "paginas/pessoa/formPessoa :: formPessoa";
+        if (contextoAgendamento) {
+            var eventos = Map.of(
+                    "atualizar-pessoas", Map.of(),
+                    "pessoa-criada", Map.of(
+                            "id", id,
+                            "nome", pessoa.nome(),
+                            "especificacaoId", pessoa.especificacaoId(),
+                            "cpf", pessoaNormalizada.cpf(),
+                            "telefone", pessoaNormalizada.telefone(),
+                            "especificacao", termoEspecificacao,
+                            "residencia", pessoa.buscarNaResidencia()));
+            response.setHeader("HX-Trigger-After-Settle", objectMapper.writeValueAsString(eventos));
+            return "layout/vazio :: vazio";
+        }
+        return atualizarListaAposSalvar(filtroNome, filtroEspecificacaoId, filtroValidada, paginaLista, model);
     }
 
     @HxRequest
@@ -200,6 +226,10 @@ public class PessoaController {
             BindingResult result,
             @RequestParam(defaultValue = "false") boolean contextoAgendamento,
             @RequestParam(defaultValue = "") String termoEspecificacao,
+            @RequestParam(defaultValue = "") String filtroNome,
+            @RequestParam(required = false) UUID filtroEspecificacaoId,
+            @RequestParam(required = false) Boolean filtroValidada,
+            @RequestParam(defaultValue = "0") int paginaLista,
             Model model,
             HttpServletResponse response) {
         
@@ -213,18 +243,32 @@ public class PessoaController {
         
         try {
             application.editar(id, pessoa.comDocumentosNormalizados());
-            response.setHeader(contextoAgendamento ? "HX-Refresh" : "HX-Trigger-After-Settle",
-                    contextoAgendamento ? "true" : "atualizar-pessoas");
-            return "layout/vazio :: vazio";
         } catch (PessoaDuplicadaException e) {
             result.rejectValue("cpf", "duplicado", e.getMessage());
+            return "paginas/pessoa/formPessoa :: formPessoa";
         } catch (RestClientResponseException e) {
             model.addAttribute("erroGlobal", new MensagemErroApi(objectMapper).de(e));
+            return "paginas/pessoa/formPessoa :: formPessoa";
         } catch (Exception e) {
             model.addAttribute("erroGlobal", e.getMessage() != null ? e.getMessage() : "Ocorreu um erro inesperado.");
+            return "paginas/pessoa/formPessoa :: formPessoa";
         }
-        
-        return "paginas/pessoa/formPessoa :: formPessoa";
+        if (contextoAgendamento) {
+            response.setHeader("HX-Refresh", "true");
+            return "layout/vazio :: vazio";
+        }
+        return atualizarListaAposSalvar(filtroNome, filtroEspecificacaoId, filtroValidada, paginaLista, model);
+    }
+
+    private String atualizarListaAposSalvar(String nome, UUID especificacaoId, Boolean validada,
+                                            int pagina, Model model) {
+        try {
+            carregarLista(nome, false, especificacaoId, validada, pagina, model);
+            return "paginas/pessoa/tabPessoasAtivas :: atualizacaoLista";
+        } catch (RestClientException e) {
+            model.addAttribute("erroAtualizacao", "Pessoa salva, mas não foi possível atualizar a lista. Recarregue a página.");
+            return "paginas/pessoa/formPessoa :: erroAtualizacao";
+        }
     }
     @HxRequest
     @DeleteMapping("/{id}")
@@ -252,46 +296,141 @@ public class PessoaController {
 
     @HxRequest
     @PatchMapping("/{id}/arquivar")
-    @HxTriggerAfterSettle("atualizar-pessoas")
-    public String arquivar(@PathVariable UUID id) {
-        application.arquivar(id);
-        return "layout/vazio :: vazio";
+    public String arquivar(@PathVariable UUID id,
+            @RequestParam(defaultValue = "") String filtroNome,
+            @RequestParam(required = false) UUID filtroEspecificacaoId,
+            @RequestParam(required = false) Boolean filtroValidada,
+            @RequestParam(defaultValue = "0") int paginaLista, Model model) {
+        try {
+            application.arquivar(id);
+        } catch (RestClientResponseException e) {
+            try {
+                model.addAttribute("pessoa", application.buscar(id));
+                model.addAttribute("erroGlobal", new MensagemErroApi(objectMapper).de(e));
+                return "paginas/pessoa/detalhesPessoa :: detalhesPessoa";
+            } catch (RestClientException | PessoaNaoEncontradaException consulta) {
+                model.addAttribute("erroAtualizacao", new MensagemErroApi(objectMapper).de(e)
+                        + " Não foi possível atualizar os detalhes. Recarregue a página.");
+                return "paginas/pessoa/formPessoa :: erroAtualizacao";
+            }
+        } catch (PessoaNaoEncontradaException e) {
+            model.addAttribute("erroAtualizacao", "Pessoa não encontrada. Recarregue a página.");
+            return "paginas/pessoa/formPessoa :: erroAtualizacao";
+        } catch (RestClientException e) {
+            model.addAttribute("erroAtualizacao", "Não foi possível confirmar o arquivamento. Recarregue a página antes de tentar novamente.");
+            return "paginas/pessoa/formPessoa :: erroAtualizacao";
+        }
+        try {
+            carregarLista(filtroNome, false, filtroEspecificacaoId, filtroValidada, paginaLista, model);
+            return "paginas/pessoa/tabPessoasAtivas :: atualizacaoLista";
+        } catch (RestClientException e) {
+            model.addAttribute("erroAtualizacao", "Pessoa arquivada, mas não foi possível atualizar a lista. Recarregue a página.");
+            return "paginas/pessoa/formPessoa :: erroAtualizacao";
+        }
     }
 
     @HxRequest
     @PatchMapping("/{id}/desarquivar")
-    @HxTriggerAfterSettle("atualizar-pessoas")
-    @ResponseBody
-    public void desarquivar(@PathVariable UUID id) {
-        application.desarquivar(id);
+    public String desarquivar(@PathVariable UUID id,
+            @RequestParam(defaultValue = "") String filtroNome,
+            @RequestParam(required = false) UUID filtroEspecificacaoId,
+            @RequestParam(required = false) Boolean filtroValidada,
+            @RequestParam(defaultValue = "0") int paginaLista,
+            @RequestParam(defaultValue = "") String nome,
+            @RequestParam(required = false) UUID especificacaoId,
+            @RequestParam(required = false) Boolean validada,
+            @RequestParam(defaultValue = "0") int paginaArquivadas,
+            @RequestParam(defaultValue = "false") boolean origemArquivadas, Model model) {
+        try {
+            application.desarquivar(id);
+        } catch (RestClientResponseException e) {
+            try {
+                model.addAttribute("erroGlobal", new MensagemErroApi(objectMapper).de(e));
+                if (origemArquivadas) {
+                    return carregarLista(nome, true, especificacaoId, validada, paginaArquivadas, model);
+                }
+                model.addAttribute("pessoa", application.buscarArquivado(id));
+                model.addAttribute("arquivado", true);
+                model.addAttribute("nome", nome);
+                model.addAttribute("especificacaoId", especificacaoId);
+                model.addAttribute("validada", validada);
+                model.addAttribute("paginaAtual", paginaArquivadas);
+                return "paginas/pessoa/detalhesPessoa :: detalhesPessoa";
+            } catch (RestClientException | PessoaNaoEncontradaException consulta) {
+                model.addAttribute("erroAtualizacao", new MensagemErroApi(objectMapper).de(e)
+                        + " Não foi possível atualizar os dados. Recarregue a página.");
+                return "paginas/pessoa/formPessoa :: erroAtualizacao";
+            }
+        } catch (PessoaNaoEncontradaException e) {
+            model.addAttribute("erroAtualizacao", "Pessoa não encontrada. Recarregue a página.");
+            return "paginas/pessoa/formPessoa :: erroAtualizacao";
+        } catch (RestClientException e) {
+            model.addAttribute("erroAtualizacao", "Não foi possível confirmar a restauração. Recarregue a página antes de tentar novamente.");
+            return "paginas/pessoa/formPessoa :: erroAtualizacao";
+        }
+        try {
+            if (origemArquivadas) {
+                carregarLista(nome, true, especificacaoId, validada, paginaArquivadas, model);
+                for (String atributo : List.of("pessoas", "nome", "especificacaoId", "validada", "paginaAtual", "totalPaginas")) {
+                    model.addAttribute(atributo + "Arquivadas", model.asMap().get(atributo));
+                }
+            }
+            carregarLista(filtroNome, false, filtroEspecificacaoId, filtroValidada, paginaLista, model);
+            return origemArquivadas ? "paginas/pessoa/tabPessoasArquivadas :: restauracaoSucesso"
+                    : "paginas/pessoa/tabPessoasAtivas :: atualizacaoLista";
+        } catch (RestClientException e) {
+            model.addAttribute("erroAtualizacao", "Pessoa restaurada, mas não foi possível atualizar as listas. Recarregue a página.");
+            return "paginas/pessoa/formPessoa :: erroAtualizacao";
+        }
     }
 
     @HxRequest
     @PatchMapping("/{id}/validar")
-    @HxTriggerAfterSettle("atualizar-pessoas")
-    public String validar(@PathVariable UUID id, Model model) {
+    public String validar(@PathVariable UUID id,
+            @RequestParam(defaultValue = "") String filtroNome,
+            @RequestParam(required = false) UUID filtroEspecificacaoId,
+            @RequestParam(required = false) Boolean filtroValidada,
+            @RequestParam(defaultValue = "0") int paginaLista, Model model) {
         application.validar(id);
-        model.addAttribute("pessoa", application.buscar(id));
-        return "paginas/pessoa/detalhesPessoa :: detalhesPessoa";
+        try {
+            model.addAttribute("pessoa", application.buscar(id));
+            carregarLista(filtroNome, false, filtroEspecificacaoId, filtroValidada, paginaLista, model);
+            return "paginas/pessoa/detalhesPessoa :: detalhesAtualizados";
+        } catch (RestClientException | PessoaNaoEncontradaException e) {
+            model.addAttribute("erroAtualizacao", "Pessoa validada, mas não foi possível atualizar os dados. Recarregue a página.");
+            return "paginas/pessoa/formPessoa :: erroAtualizacao";
+        }
     }
 
     @HxRequest
     @PatchMapping("/{id}/retirar-validacao")
-    @HxTriggerAfterSettle("atualizar-pessoas")
     public String retirarValidacao(@PathVariable UUID id,
             @RequestParam(defaultValue = "false") boolean arquivado,
             @RequestParam(defaultValue = "") String nome,
             @RequestParam(required = false) UUID especificacaoId,
             @RequestParam(required = false) Boolean validada,
-            @RequestParam(defaultValue = "0") int pagina, Model model) {
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "") String filtroNome,
+            @RequestParam(required = false) UUID filtroEspecificacaoId,
+            @RequestParam(required = false) Boolean filtroValidada,
+            @RequestParam(defaultValue = "0") int paginaLista, Model model) {
         application.retirarValidacao(id);
-        model.addAttribute("arquivado", arquivado);
-        model.addAttribute("nome", nome);
-        model.addAttribute("especificacaoId", especificacaoId);
-        model.addAttribute("validada", validada);
-        model.addAttribute("paginaAtual", pagina);
-        model.addAttribute("pessoa", arquivado ? application.buscarArquivado(id) : application.buscar(id));
-        return "paginas/pessoa/detalhesPessoa :: detalhesPessoa";
+        try {
+            model.addAttribute("pessoa", arquivado ? application.buscarArquivado(id) : application.buscar(id));
+            if (!arquivado) {
+                carregarLista(filtroNome, false, filtroEspecificacaoId, filtroValidada, paginaLista, model);
+                return "paginas/pessoa/detalhesPessoa :: detalhesAtualizados";
+            }
+            model.addAttribute("arquivado", true);
+            model.addAttribute("nome", nome);
+            model.addAttribute("especificacaoId", especificacaoId);
+            model.addAttribute("validada", validada);
+            model.addAttribute("paginaAtual", pagina);
+            return "paginas/pessoa/detalhesPessoa :: detalhesPessoa";
+        } catch (RestClientException | PessoaNaoEncontradaException e) {
+            model.addAttribute("erroAtualizacao", "Validação retirada, mas não foi possível atualizar os dados. Recarregue a página.");
+            return "paginas/pessoa/formPessoa :: erroAtualizacao";
+        }
     }
 
     @HxRequest

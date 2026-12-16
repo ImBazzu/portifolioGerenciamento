@@ -15,6 +15,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.security.core.Authentication;
 import br.com.imbazzu.frontSpring.agendamento.adpter.in.controller.apoio.MensagemErroApi;
+import io.github.wimdeblauwe.htmx.spring.boot.mvc.HxRequest;
 
 @Controller
 public class UsuarioPaginaController {
@@ -167,6 +168,29 @@ public class UsuarioPaginaController {
             redirect.addFlashAttribute("erro", erro.de(e));
         }
         return "redirect:/usuarios?usuarioListas=" + id;
+    }
+
+    @HxRequest
+    @PostMapping("/usuarios/listas-agendamento/{id}")
+    public String salvarListasHtmx(
+            @PathVariable UUID id,
+            @RequestParam boolean restrita,
+            @RequestParam(required = false) java.util.List<UUID> idsListas,
+            Model model) {
+        var selecionadas = idsListas == null ? java.util.List.<UUID>of() : idsListas;
+        try {
+            usuarios.atualizarListasAgendamento(id, restrita, selecionadas);
+        } catch (RestClientResponseException e) {
+            var atual = buscarUsuarioListas(id);
+            model.addAttribute("usuarioListasSelecionado", new UsuarioListas(atual.usuario(),
+                    new UsuarioApi.VisibilidadeListas(restrita, selecionadas, atual.visibilidade().listas())));
+            model.addAttribute("idUsuarioLista", id);
+            model.addAttribute("modalHtmx", true);
+            model.addAttribute("erro", erro.de(e));
+            return "usuario/fragmentos/listas-agendamento :: configuracao";
+        }
+        model.addAttribute("sucesso", "Listas de agendamento atualizadas.");
+        return "usuario/fragmentos/listas-agendamento :: salvamentoSucesso";
     }
 
     private UsuarioListas buscarUsuarioListas(UUID id) {

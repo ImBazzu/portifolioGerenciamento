@@ -308,12 +308,8 @@ public class AgendamentoPaginaController {
     }
 
     private void tratarErroAgenda(Model model, RestClientResponseException e) {
-        if (e.getStatusCode().value() == 404) {
-            model.addAttribute("agenda", null);
-        } else {
-            model.addAttribute("erroConsultaAgenda", true);
-            model.addAttribute("erro", mensagemErro.de(e));
-        }
+        model.addAttribute("erroConsultaAgenda", true);
+        model.addAttribute("erro", mensagemErro.de(e));
     }
 
     /** Flash attributes de um redirect (pessoa/destino escolhidos) viram dados para repopular o modal. */

@@ -5,7 +5,7 @@
             <div class="style-search">
               <div class="input-group">
                 <span class="input-group-text"><i class="bi bi-search"></i></span>
-                <input type="search" id="inputBuscaEspecificacao" name="nome" th:value="${nome}" class="form-control"
+                <input type="search" id="inputBuscaEspecificacao" name="filtroNome" th:value="${nome}" class="form-control"
                        aria-label="Buscar especificações"
                        placeholder="Buscar por nome..."
                        hx:get="@{/especificacoes/listar(arquivadas=false)}"
@@ -13,6 +13,7 @@
                        hx-target="#especificacoes-lista" hx-swap="innerHTML" hx-preserve="true">
               </div>
             </div>
+            <input type="hidden" name="paginaLista" th:value="${paginaAtual}">
         </div>
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
@@ -55,3 +56,6 @@
         </div>
     </div>
 </th:block>
+<div th:fragment="atualizacaoLista" id="especificacoes-lista" hx-swap-oob="innerHTML">
+    <th:block th:replace="~{paginas/especificacao/tabEspecificacoesAtivas :: tabEspecificacoesAtivas}"></th:block>
+</div>

@@ -17,11 +17,12 @@
                            aria-label="Buscar veículos"
                            placeholder="Buscar por nome..."
                            hx:get="@{/veiculo/listar}"
-                           hx-trigger="load, keyup changed delay:300ms, listar-ativos from:body"
+                           hx-trigger="keyup changed delay:300ms, listar-ativos from:body"
                            hx-target="#veiculosAtivosContainer"
                            hx-swap="innerHTML"
                            hx-preserve="true">
                 </div>
+                <input type="hidden" name="paginaLista" th:value="${paginaAtual}">
             </div>
         </div>
 
@@ -65,3 +66,6 @@
         </div>
     </div>
 </th:block>
+<div th:fragment="atualizacaoLista" id="veiculosAtivosContainer" hx-swap-oob="innerHTML">
+    <th:block th:replace="~{veiculo/tabVeiculosAtivos :: tabVeiculosAtivos}"></th:block>
+</div>

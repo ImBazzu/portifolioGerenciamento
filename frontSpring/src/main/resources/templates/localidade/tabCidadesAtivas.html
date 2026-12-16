@@ -17,6 +17,7 @@
                            hx-swap="innerHTML"
                            hx-preserve="true">
                 </div>
+                <input type="hidden" name="paginaLista" th:value="${paginaAtual}">
             </div>
         </div>
         <div class="table-responsive">
@@ -38,7 +39,7 @@
                     <td class="fw-semibold" th:text="${cidade.nome}">Cidade</td>
                     <td th:text="${cidade.estado}">UF</td>
                     <td th:text="${#strings.replace(cidade.tempoViagem, ':', 'h ')} + 'm'">0h 0m</td>
-                    <td th:text="${cidade.totalDestinos}">0</td>
+                    <td th:id="'total-destinos-cidade-' + ${cidade.id}" th:text="${cidade.totalDestinos}">0</td>
                     <td class="text-end text-nowrap">
                         <button class="btn btn-sm btn-outline-primary"
                                 hx:get="@{/localidade/{id}/detalhes(id=${cidade.id})}"
@@ -57,3 +58,6 @@
         </div>
     </div>
 </th:block>
+<div th:fragment="atualizacaoLista" id="cidadesAtivasContainer" hx-swap-oob="innerHTML">
+    <th:block th:replace="~{localidade/tabCidadesAtivas :: tabCidadesAtivas}"></th:block>
+</div>

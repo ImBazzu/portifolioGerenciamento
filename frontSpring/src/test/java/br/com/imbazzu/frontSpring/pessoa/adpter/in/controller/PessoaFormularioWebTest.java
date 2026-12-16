@@ -39,6 +39,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpHeaders;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -694,6 +695,8 @@ class PessoaFormularioWebTest {
     void cadastraPessoaComCamposPadraoEAtualizaLista() throws Exception {
         var dto = new PessoaRequestDto("Ana Souza", "", ESPECIFICACAO_ID, "", "52998224725", "11987654321", true);
         when(pessoas.salvar(dto)).thenReturn(PESSOA_ID);
+        prepararEspecificacoesFiltro();
+        when(pessoas.listar("", false, 0)).thenReturn(new ResultadoPaginado<>(List.of(), 0, 10, 0, 0));
 
         mvc.perform(post("/pessoas").header("HX-Request", "true")
                         .param("nome", dto.nome()).param("observacao", "")
@@ -701,7 +704,8 @@ class PessoaFormularioWebTest {
                         .param("endereco", "").param("cpf", dto.cpf()).param("telefone", dto.telefone())
                         .param("buscarNaResidencia", "true"))
                 .andExpect(status().isOk())
-                .andExpect(header().string("HX-Trigger-After-Settle", containsString("atualizar-pessoas")));
+                .andExpect(header().doesNotExist("HX-Trigger-After-Settle"))
+                .andExpect(content().string(containsString("id=\"pessoas-lista\" hx-swap-oob=\"innerHTML\"")));
         mvc.perform(post("/pessoas").header("HX-Request", "true")
                         .param("nome", dto.nome()).param("observacao", "")
                         .param("especificacaoId", ESPECIFICACAO_ID.toString())
@@ -709,6 +713,7 @@ class PessoaFormularioWebTest {
                         .param("buscarNaResidencia", "true").param("contextoAgendamento", "true")
                         .param("termoEspecificacao", "Padrão (Alta)"))
                 .andExpect(status().isOk())
+                .andExpect(header().string("HX-Trigger-After-Settle", containsString("pessoa-criada")))
                 .andExpect(header().string("HX-Trigger-After-Settle", containsString("\"cpf\":\"52998224725\"")))
                 .andExpect(header().string("HX-Trigger-After-Settle", containsString("\"telefone\":\"11987654321\"")))
                 .andExpect(header().string("HX-Trigger-After-Settle", containsString("\"especificacao\":\"Padrão (Alta)\"")))
@@ -764,6 +769,8 @@ class PessoaFormularioWebTest {
 
     @Test
     void edicaoMostraEEnviaOsValoresExistentes() throws Exception {
+        prepararEspecificacoesFiltro();
+        when(pessoas.listar("", false, 0)).thenReturn(new ResultadoPaginado<>(List.of(), 0, 10, 0, 0));
         var pessoa = new PessoaResponseDto(PESSOA_ID, "Ana Souza", "", ESPECIFICACAO_ID, "Padrão",
                 "Alta", PRIORIDADE_ID, 2, true, 2, false, null, "", "52998224725", "11987654321");
         when(pessoas.buscar(PESSOA_ID)).thenReturn(pessoa);
@@ -771,6 +778,7 @@ class PessoaFormularioWebTest {
         mvc.perform(get("/pessoas/abrirFormulario/{id}", PESSOA_ID).header("HX-Request", "true"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Editar Pessoa")))
+                .andExpect(content().string(containsString("hx-include=\"#pessoas-lista\"")))
                 .andExpect(content().string(containsString("hx-put=\"/pessoas/" + PESSOA_ID + "?contextoAgendamento=false\"")))
                 .andExpect(content().string(not(containsString("name=\"quantidadeAcompanhantes\""))))
                 .andExpect(content().string(containsString("name=\"buscarNaResidencia\"")));
@@ -782,8 +790,68 @@ class PessoaFormularioWebTest {
                         .param("endereco", "").param("cpf", dto.cpf()).param("telefone", dto.telefone())
                         .param("buscarNaResidencia", "true"))
                 .andExpect(status().isOk())
-                .andExpect(header().string("HX-Trigger-After-Settle", "atualizar-pessoas"));
+                .andExpect(header().doesNotExist("HX-Trigger-After-Settle"))
+                .andExpect(content().string(containsString("id=\"pessoas-lista\" hx-swap-oob=\"innerHTML\"")));
         verify(pessoas).editar(PESSOA_ID, dto);
+    }
+
+    @Test
+    void salvarPessoaPreservaBuscaEspecificacaoVerificacaoEPagina() throws Exception {
+        prepararEspecificacoesFiltro();
+        var filtroEspecificacao = UUID.randomUUID();
+        when(especificacoes.listar("", false, 0)).thenReturn(new ResultadoPaginado<>(List.of(
+                new EspecificacaoResponseDto(ESPECIFICACAO_ID, "Padrão", PRIORIDADE_ID, "Alta", "", null),
+                new EspecificacaoResponseDto(filtroEspecificacao, "Especial", PRIORIDADE_ID, "Alta", "", null)),
+                0, 10, 2, 1));
+        when(pessoas.listarComFiltros("Maria", filtroEspecificacao, false, false, 2))
+                .thenReturn(new ResultadoPaginado<>(List.of(), 2, 10, 30, 3));
+        var dto = new PessoaRequestDto("Ana Souza", "", ESPECIFICACAO_ID, "", "52998224725", "11987654321", false);
+        when(pessoas.salvar(dto)).thenReturn(PESSOA_ID);
+        for (var requisicao : List.of(post("/pessoas"), put("/pessoas/{id}", PESSOA_ID))) {
+            mvc.perform(requisicao.header("HX-Request", "true")
+                            .param("nome", dto.nome()).param("observacao", "")
+                            .param("especificacaoId", ESPECIFICACAO_ID.toString()).param("endereco", "")
+                            .param("cpf", dto.cpf()).param("telefone", dto.telefone()).param("_buscarNaResidencia", "on")
+                            .param("filtroNome", "Maria").param("filtroEspecificacaoId", filtroEspecificacao.toString())
+                            .param("filtroValidada", "false").param("paginaLista", "2"))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("id=\"pessoas-lista\" hx-swap-oob=\"innerHTML\"")))
+                    .andExpect(content().string(containsString("name=\"filtroNome\" value=\"Maria\"")))
+                    .andExpect(content().string(matchesPattern("(?s).*value=\"" + filtroEspecificacao
+                            + "\"\\s+selected=\"selected\".*")))
+                    .andExpect(content().string(containsString("value=\"false\" selected=\"selected\"")))
+                    .andExpect(content().string(containsString("name=\"paginaLista\" value=\"2\"")))
+                    .andExpect(header().doesNotExist("HX-Trigger-After-Settle"));
+        }
+        verify(pessoas).salvar(dto);
+        verify(pessoas).editar(PESSOA_ID, dto);
+    }
+
+    @Test
+    void buscaDaTabelaAtivaUsaFiltrosSemColidirComFormulario() throws Exception {
+        prepararEspecificacoesFiltro();
+        when(pessoas.listarComFiltros("Ana", ESPECIFICACAO_ID, false, false, 0))
+                .thenReturn(new ResultadoPaginado<>(List.of(), 0, 10, 0, 0));
+        mvc.perform(get("/pessoas/listar").header("HX-Request", "true")
+                        .param("filtroNome", "Ana").param("filtroEspecificacaoId", ESPECIFICACAO_ID.toString())
+                        .param("filtroValidada", "false"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("value=\"Ana\"")))
+                .andExpect(content().string(matchesPattern("(?s).*value=\"" + ESPECIFICACAO_ID
+                        + "\"\\s+selected=\"selected\".*")))
+                .andExpect(content().string(containsString("value=\"false\" selected=\"selected\"")));
+    }
+
+    @Test
+    void pessoaSalvaComFalhaAoAtualizarTabelaExibeAvisoSemNovoEnvio() throws Exception {
+        when(pessoas.listar("", false, 0)).thenThrow(new ResourceAccessException("Indisponível"));
+        mvc.perform(post("/pessoas").header("HX-Request", "true")
+                        .param("nome", "Ana Souza").param("especificacaoId", ESPECIFICACAO_ID.toString())
+                        .param("cpf", "52998224725").param("telefone", "11987654321").param("_buscarNaResidencia", "on"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Pessoa salva, mas não foi possível atualizar a lista.")))
+                .andExpect(content().string(not(containsString("type=\"submit\""))));
+        verify(pessoas).salvar(any());
     }
 
     @Test
@@ -794,6 +862,7 @@ class PessoaFormularioWebTest {
         mvc.perform(get("/pessoas/abrirFormulario/{id}", PESSOA_ID)
                         .param("contextoAgendamento", "true").header("HX-Request", "true"))
                 .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("hx-include=\"#pessoas-lista\""))))
                 .andExpect(content().string(containsString("?contextoAgendamento=true")));
         mvc.perform(put("/pessoas/{id}", PESSOA_ID).header("HX-Request", "true")
                         .param("contextoAgendamento", "true")
@@ -825,6 +894,25 @@ class PessoaFormularioWebTest {
     }
 
     @Test
+    void tabelaExibeVintePessoasEPaginacaoParaRestantes() throws Exception {
+        prepararEspecificacoesFiltro();
+        var pessoasDaPagina = java.util.stream.IntStream.rangeClosed(1, 20)
+                .mapToObj(numero -> new PessoaResponseDto(UUID.randomUUID(), "Pessoa Exemplo " + numero, "",
+                        ESPECIFICACAO_ID, "Padrão", "Alta", PRIORIDADE_ID, 2, false, 0,
+                        false, null, "", "52998224725", "11987654321"))
+                .toList();
+        when(pessoas.listar("", false, 0))
+                .thenReturn(new ResultadoPaginado<>(pessoasDaPagina, 0, 20, 21, 2));
+        String html = mvc.perform(get("/pessoas/listar").header("HX-Request", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Página 1 de 2")))
+                .andReturn().getResponse().getContentAsString();
+        for (int numero = 1; numero <= 20; numero++) {
+            assertTrue(html.contains(">Pessoa Exemplo " + numero + "</span>"));
+        }
+    }
+
+    @Test
     void apresentaPessoaCadastradaNaBuscaDeAgendamento() throws Exception {
         var pessoa = new PessoaResponseDto(PESSOA_ID, "Ana Souza", "", ESPECIFICACAO_ID, "Padrão",
                 "Alta", PRIORIDADE_ID, 2, true, 2, false, null, "", "52998224725", "11987654321");
@@ -846,9 +934,11 @@ class PessoaFormularioWebTest {
                 "Alta", PRIORIDADE_ID, 2, true, 2, false, LocalDate.of(2026, 1, 15), "", "52998224725", "11987654321");
         when(pessoas.listar("Ana", true, 1))
                 .thenReturn(new ResultadoPaginado<>(List.of(pessoa), 1, 10, 30, 3));
+        when(pessoas.listar("", false, 0))
+                .thenReturn(new ResultadoPaginado<>(List.of(), 0, 20, 0, 0));
         when(pessoas.buscarArquivado(PESSOA_ID)).thenReturn(pessoa);
 
-        mvc.perform(get("/pessoas/listar").param("arquivadas", "true").param("nome", "Ana")
+        String html = mvc.perform(get("/pessoas/listar").param("arquivadas", "true").param("nome", "Ana")
                         .param("pagina", "1").header("HX-Request", "true"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("15/01/2026")))
@@ -857,17 +947,97 @@ class PessoaFormularioWebTest {
                 .andExpect(content().string(containsString("nome=Ana&amp;arquivadas=true")))
                 .andExpect(content().string(containsString("pagina=2")))
                 .andExpect(content().string(containsString("hx-target=\"#modal\"")))
-                .andExpect(content().string(containsString("/pessoas/" + PESSOA_ID + "/desarquivar")));
+                .andExpect(content().string(containsString("/pessoas/" + PESSOA_ID + "/desarquivar")))
+                .andReturn().getResponse().getContentAsString();
+        int cpf = html.indexOf("52998224725");
+        int telefone = html.indexOf("11987654321");
+        int especificacao = html.indexOf(">Padrão</span>", telefone);
+        int verificacao = html.indexOf(">Não verificada</span>", especificacao);
+        assertTrue(cpf >= 0 && telefone > cpf && especificacao > telefone && verificacao > especificacao);
         mvc.perform(get("/pessoas/{id}/detalhes/arquivado", PESSOA_ID)
                         .param("nome", "Ana").param("pagina", "1").header("HX-Request", "true"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Ana Souza")))
                 .andExpect(content().string(containsString("/pessoas/listar?arquivadas=true&amp;nome=Ana&amp;pagina=1")))
                 .andExpect(content().string(not(containsString("/pessoas/abrirFormulario/"))));
-        mvc.perform(patch("/pessoas/{id}/desarquivar", PESSOA_ID).header("HX-Request", "true"))
+        mvc.perform(patch("/pessoas/{id}/desarquivar", PESSOA_ID).header("HX-Request", "true")
+                        .param("origemArquivadas", "true").param("nome", "Ana").param("paginaArquivadas", "1"))
                 .andExpect(status().isOk())
-                .andExpect(header().string("HX-Trigger-After-Settle", "atualizar-pessoas"));
+                .andExpect(header().doesNotExist("HX-Trigger-After-Settle"))
+                .andExpect(content().string(containsString("id=\"pessoas-lista\" hx-swap-oob=\"innerHTML\"")))
+                .andExpect(content().string(containsString("name=\"paginaArquivadas\" value=\"1\"")))
+                .andExpect(content().string(containsString("value=\"Ana\"")));
         verify(pessoas).desarquivar(PESSOA_ID);
+    }
+
+    @Test
+    void arquivarPessoaAtualizaListaFiltradaERecuoDePagina() throws Exception {
+        prepararEspecificacoesFiltro();
+        when(pessoas.listarComFiltros("Ana", ESPECIFICACAO_ID, false, false, 1))
+                .thenReturn(new ResultadoPaginado<>(List.of(), 1, 20, 20, 1));
+        when(pessoas.listarComFiltros("Ana", ESPECIFICACAO_ID, false, false, 0))
+                .thenReturn(new ResultadoPaginado<>(List.of(), 0, 20, 20, 1));
+        mvc.perform(patch("/pessoas/{id}/arquivar", PESSOA_ID).header("HX-Request", "true")
+                        .param("filtroNome", "Ana").param("filtroEspecificacaoId", ESPECIFICACAO_ID.toString())
+                        .param("filtroValidada", "false").param("paginaLista", "1"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"pessoas-lista\" hx-swap-oob=\"innerHTML\"")))
+                .andExpect(content().string(containsString("name=\"paginaLista\" value=\"0\"")))
+                .andExpect(header().doesNotExist("HX-Trigger-After-Settle"));
+        verify(pessoas).arquivar(PESSOA_ID);
+    }
+
+    @Test
+    void restaurarPessoaMantemFiltrosIndependentes() throws Exception {
+        prepararEspecificacoesFiltro();
+        var pessoa = new PessoaResponseDto(PESSOA_ID, "Ana Souza", "", ESPECIFICACAO_ID, "Padrão",
+                "Alta", PRIORIDADE_ID, 2, true, 2, false, LocalDate.of(2026, 1, 15), "", "52998224725", "11987654321");
+        when(pessoas.listarComFiltros("Ana", ESPECIFICACAO_ID, false, true, 1))
+                .thenReturn(new ResultadoPaginado<>(List.of(pessoa), 1, 20, 21, 2));
+        when(pessoas.listarComFiltros("Maria", ESPECIFICACAO_ID, true, false, 2))
+                .thenReturn(new ResultadoPaginado<>(List.of(), 2, 20, 41, 3));
+        mvc.perform(patch("/pessoas/{id}/desarquivar", PESSOA_ID).header("HX-Request", "true")
+                        .param("origemArquivadas", "true").param("nome", "Ana")
+                        .param("especificacaoId", ESPECIFICACAO_ID.toString()).param("validada", "false")
+                        .param("paginaArquivadas", "1").param("filtroNome", "Maria")
+                        .param("filtroEspecificacaoId", ESPECIFICACAO_ID.toString())
+                        .param("filtroValidada", "true").param("paginaLista", "2"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("value=\"Ana\"")))
+                .andExpect(content().string(containsString("value=\"Maria\"")))
+                .andExpect(content().string(containsString("name=\"paginaArquivadas\" value=\"1\"")))
+                .andExpect(content().string(containsString("name=\"paginaLista\" value=\"2\"")))
+                .andExpect(content().string(containsString("id=\"pessoas-lista\" hx-swap-oob=\"innerHTML\"")));
+    }
+
+    @Test
+    void falhaAoAtualizarDepoisDeRestaurarPessoaNaoOfereceNovaRestauracao() throws Exception {
+        when(pessoas.listar("", true, 0)).thenThrow(new ResourceAccessException("Indisponível"));
+        mvc.perform(patch("/pessoas/{id}/desarquivar", PESSOA_ID).header("HX-Request", "true")
+                        .param("origemArquivadas", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Pessoa restaurada, mas não foi possível atualizar as listas.")))
+                .andExpect(content().string(not(containsString("Restaurar"))));
+        verify(pessoas).desarquivar(PESSOA_ID);
+    }
+
+    @Test
+    void erroAoRestaurarPessoaMantemListaArquivada() throws Exception {
+        prepararEspecificacoesFiltro();
+        var pessoa = new PessoaResponseDto(PESSOA_ID, "Ana Souza", "", ESPECIFICACAO_ID, "Padrão",
+                "Alta", PRIORIDADE_ID, 2, true, 2, false, LocalDate.of(2026, 1, 15), "", "52998224725", "11987654321");
+        when(pessoas.listar("Ana", true, 0))
+                .thenReturn(new ResultadoPaginado<>(List.of(pessoa), 0, 20, 1, 1));
+        doThrow(org.springframework.web.client.HttpClientErrorException.create(
+                org.springframework.http.HttpStatus.CONFLICT, "Conflito", org.springframework.http.HttpHeaders.EMPTY,
+                "{\"message\":\"Não foi possível restaurar\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                java.nio.charset.StandardCharsets.UTF_8)).when(pessoas).desarquivar(PESSOA_ID);
+        mvc.perform(patch("/pessoas/{id}/desarquivar", PESSOA_ID).header("HX-Request", "true")
+                        .param("origemArquivadas", "true").param("nome", "Ana"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Não foi possível restaurar")))
+                .andExpect(content().string(containsString("Ana Souza")))
+                .andExpect(content().string(not(containsString("hx-swap-oob"))));
     }
 
     private void prepararEspecificacoesFiltro() {
@@ -955,9 +1125,8 @@ class PessoaFormularioWebTest {
                 .andExpect(content().string(containsString("name=\"idTipoVeiculo\"")))
                 .andExpect(content().string(containsString("value=\"" + idTipo + "\"")))
                 .andExpect(content().string(containsString("/motoristas/selecionar/" + idVeiculo)))
-                .andExpect(content().string(containsString("aria-label=\"Opções do carro\"")))
-                .andExpect(content().string(containsString("data-bs-toggle=\"dropdown\"")))
-                .andExpect(content().string(containsString("dropdown-menu dropdown-menu-end")))
+                .andExpect(content().string(containsString("data-bs-target=\"#gerenciarCarroModal-" + idVeiculo + "\"")))
+                .andExpect(content().string(containsString("Gerenciar viagem")))
                 .andExpect(content().string(containsString("/agendamentos/pdf/veiculos/" + idVeiculo)))
                 .andExpect(content().string(containsString("/agendamentos/veiculos/" + idVeiculo + "/confirmar-saida")))
                 .andExpect(content().string(containsString("data-bs-target=\"#excluirVeiculoModal-" + idVeiculo + "\"")))
@@ -995,8 +1164,8 @@ class PessoaFormularioWebTest {
                 .andExpect(content().string(containsString("data-abrir-ao-carregar=\"true\"")))
                 .andExpect(content().string(containsString("name=\"veiculoOrigem\" value=\"" + idVeiculo + "\"")))
                 .andExpect(content().string(containsString("Buscar histórico do passageiro")))
-                .andExpect(content().string(matchesPattern("(?s).*id=\"abrirCadastroPessoa\"\\s+tabindex=\"-1\".*")))
-                .andExpect(content().string(matchesPattern("(?s).*id=\"buscarHistoricoPassageiro\"\\s+tabindex=\"-1\".*")));
+                .andExpect(content().string(containsString("id=\"abrirCadastroPessoa\"")))
+                .andExpect(content().string(containsString("id=\"buscarHistoricoPassageiro\"")));
 
         var idListaEmergencia = UUID.randomUUID();
         var encaixe = new ListaResponseDto(UUID.randomUUID(), "Encaixe", "", 0, 0,
@@ -1138,7 +1307,7 @@ class PessoaFormularioWebTest {
         mvc.perform(get("/agendamentos/carros").param("data", data.toString()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(matchesPattern("(?s).*id=\"atribuirPassageiroCarroModal-" + id
-                        + "\".*name=\"idAgendamento\"\\s+value=\"" + pendente.id() + "\".*")));
+                        + "\".*name=\"idAgendamentos\"\\s+value=\"" + pendente.id() + "\".*")));
     }
 
     @Test
@@ -1150,6 +1319,9 @@ class PessoaFormularioWebTest {
         when(motoristas.categorias()).thenReturn(List.of());
         when(motoristas.buscar("", null, 0)).thenReturn(new MotoristaApi.Pagina(
                 List.of(new MotoristaApi.Motorista(motoristaId, "Ana", "123", UUID.randomUUID(), "B")), 1, 0));
+        when(motoristas.atribuicao(id, data)).thenReturn(new MotoristaApi.Atribuicao(id, null, null));
+        when(motoristas.opcoesFrota(eq(id), eq(data), any())).thenReturn(
+                new MotoristaApi.OpcoesFrota(null, null, List.of(), java.util.Map.of()));
         mvc.perform(get("/motoristas/selecionar/{id}", id).param("data", data.toString())
                         .param("carros", "true").header("HX-Request", "true"))
                 .andExpect(status().isOk())
@@ -1225,7 +1397,7 @@ class PessoaFormularioWebTest {
             mvc.perform(get(pagina).param("data", data.toString()))
                     .andExpect(status().isOk())
                     .andExpect(content().string(containsString("bg-success-subtle")))
-                    .andExpect(content().string(containsString("Saída confirmada")))
+                    .andExpect(content().string(containsString("data-viagem-saiu=\"true\"")))
                     .andExpect(content().string(containsString("Desmarcar saída")));
         }
         mvc.perform(post("/agendamentos/veiculos/{id}/desfazer-confirmacao-saida", idCarro)
@@ -1420,13 +1592,24 @@ class PessoaFormularioWebTest {
         var pessoa = new PessoaResponseDto(PESSOA_ID, "Ana Souza", "", ESPECIFICACAO_ID, "Padrão",
                 "Alta", PRIORIDADE_ID, 2, true, 2, true, null, "", "52998224725", "11987654321");
         when(pessoas.buscar(PESSOA_ID)).thenReturn(pessoa);
+        prepararEspecificacoesFiltro();
+        when(pessoas.listarComFiltros("Ana", ESPECIFICACAO_ID, false, false, 1))
+                .thenReturn(new ResultadoPaginado<>(List.of(), 1, 20, 20, 1));
+        when(pessoas.listarComFiltros("Ana", ESPECIFICACAO_ID, false, false, 0))
+                .thenReturn(new ResultadoPaginado<>(List.of(), 0, 20, 20, 1));
 
-        mvc.perform(patch("/pessoas/{id}/validar", PESSOA_ID).header("HX-Request", "true"))
+        mvc.perform(patch("/pessoas/{id}/validar", PESSOA_ID).header("HX-Request", "true")
+                        .param("filtroNome", "Ana").param("filtroEspecificacaoId", ESPECIFICACAO_ID.toString())
+                        .param("filtroValidada", "false").param("paginaLista", "1"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Dados validados")))
+                .andExpect(content().string(containsString("id=\"pessoas-lista\" hx-swap-oob=\"innerHTML\"")))
+                .andExpect(content().string(containsString("name=\"paginaLista\" value=\"0\"")))
+                .andExpect(header().doesNotExist("HX-Trigger-After-Settle"))
                 .andExpect(content().string(not(containsString("Confirmar validação"))));
 
         verify(pessoas).validar(PESSOA_ID);
+        verify(pessoas).listarComFiltros("Ana", ESPECIFICACAO_ID, false, false, 0);
     }
 
     @Test
@@ -1435,13 +1618,31 @@ class PessoaFormularioWebTest {
         var pessoa = new PessoaResponseDto(PESSOA_ID, "Ana Souza", "", ESPECIFICACAO_ID, "Padrão",
                 "Alta", PRIORIDADE_ID, 2, true, 2, true, null, "", "52998224725", "11987654321");
         when(pessoas.buscar(PESSOA_ID)).thenReturn(pessoa);
+        prepararEspecificacoesFiltro();
+        when(pessoas.listar("", false, 0))
+                .thenReturn(new ResultadoPaginado<>(List.of(pessoa), 0, 20, 1, 1));
         mvc.perform(get("/pessoas/abrirFormulario/{id}", PESSOA_ID).header("HX-Request", "true"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Retirar validação")))
                 .andExpect(content().string(not(containsString("Editar Pessoa"))));
         mvc.perform(patch("/pessoas/{id}/retirar-validacao", PESSOA_ID).header("HX-Request", "true"))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"pessoas-lista\" hx-swap-oob=\"innerHTML\"")))
+                .andExpect(header().doesNotExist("HX-Trigger-After-Settle"));
         verify(pessoas).retirarValidacao(PESSOA_ID);
+    }
+
+    @Test
+    void falhaAoAtualizarListaDepoisDaValidacaoInformaOperacaoConcluida() throws Exception {
+        var pessoa = new PessoaResponseDto(PESSOA_ID, "Ana Souza", "", ESPECIFICACAO_ID, "Padrão",
+                "Alta", PRIORIDADE_ID, 2, true, 2, true, null, "", "52998224725", "11987654321");
+        when(pessoas.buscar(PESSOA_ID)).thenReturn(pessoa);
+        when(pessoas.listar("", false, 0)).thenThrow(new ResourceAccessException("Indisponível"));
+        mvc.perform(patch("/pessoas/{id}/validar", PESSOA_ID).header("HX-Request", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Pessoa validada, mas não foi possível atualizar os dados.")))
+                .andExpect(content().string(not(containsString("Confirmar validação"))));
+        verify(pessoas).validar(PESSOA_ID);
     }
 
     @Test

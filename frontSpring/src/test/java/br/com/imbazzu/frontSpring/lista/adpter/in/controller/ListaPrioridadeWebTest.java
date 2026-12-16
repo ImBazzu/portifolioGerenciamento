@@ -1,12 +1,18 @@
 package br.com.imbazzu.frontSpring.lista.adpter.in.controller;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.ArgumentMatchers.any;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -19,10 +25,14 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.http.HttpStatus;
 
 import br.com.imbazzu.frontSpring.controller.dto.ResultadoPaginado;
 import br.com.imbazzu.frontSpring.lista.core.dto.ListaDetalheApiDto;
 import br.com.imbazzu.frontSpring.lista.core.dto.ListaResponseDto;
+import br.com.imbazzu.frontSpring.lista.core.dto.ListaRequestDto;
 import br.com.imbazzu.frontSpring.lista.core.porta.in.ListaApplicationPorta;
 import br.com.imbazzu.frontSpring.localidade.core.porta.in.LocalidadeApplicationPorta;
 import br.com.imbazzu.frontSpring.prioridade.PrioridadeApi;
@@ -36,6 +46,196 @@ class ListaPrioridadeWebTest {
     @MockitoBean private LocalidadeApplicationPorta localidades;
     @MockitoBean private VeiculoApplicationPorta veiculos;
     @MockitoBean private PrioridadeApi prioridades;
+
+    @Test
+    void cadastrarEEditarListasAtualizamTabelaComBuscaEPagina() throws Exception {
+        var id = UUID.randomUUID();
+        var lista = new ListaResponseDto(id, "Centro", "Atendimento", 2, 1, false,
+                List.of(), List.of(), List.of(), List.of());
+        when(listas.salvar(any())).thenReturn(id);
+        when(listas.listarAtivas("Centro", 2))
+                .thenReturn(new ResultadoPaginado<>(List.of(lista), 2, 10, 30, 3));
+        for (var requisicao : List.of(post("/listas/salvar"), put("/listas/{id}", id))) {
+            mvc.perform(requisicao.header("HX-Request", "true").param("nome", "Centro")
+                            .param("descricao", "Atendimento").param("regrasJson", "{\"regrasCadastro\":[],\"regrasSeparacao\":[]}")
+                            .param("busca", "Centro").param("paginaLista", "2"))
+                    .andExpect(status().isOk())
+                    .andExpect(header().doesNotExist("HX-Trigger-After-Settle"))
+                    .andExpect(content().string(containsString("id=\"listasAtivasContainer\" hx-swap-oob=\"innerHTML\"")))
+                    .andExpect(content().string(containsString("value=\"Centro\"")))
+                    .andExpect(content().string(containsString("name=\"paginaLista\" value=\"2\"")))
+                    .andExpect(content().string(containsString("Atendimento")));
+        }
+        verify(listas).salvar(new ListaRequestDto("Centro", "Atendimento"));
+        verify(listas).editar(id, new ListaRequestDto("Centro", "Atendimento"));
+    }
+
+    @Test
+    void falhaNaAtualizacaoDaTabelaInformaQueListaFoiSalva() throws Exception {
+        when(listas.salvar(any())).thenReturn(UUID.randomUUID());
+        when(listas.listarAtivas("", 0)).thenThrow(new ResourceAccessException("Indisponível"));
+        mvc.perform(post("/listas/salvar").header("HX-Request", "true").param("nome", "Centro")
+                        .param("regrasJson", "{\"regrasCadastro\":[],\"regrasSeparacao\":[]}"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Lista salva, mas não foi possível atualizar a tabela.")))
+                .andExpect(content().string(not(containsString("type=\"submit\""))));
+    }
+
+    @Test
+    void arquivarListaAtualizaTabelaPorOobComBuscaEPagina() throws Exception {
+        var id = UUID.randomUUID();
+        var restante = new ListaResponseDto(UUID.randomUUID(), "Centro restante", "", 0, 0, false,
+                List.of(), List.of(), List.of(), List.of());
+        when(listas.listarAtivas("Centro", 2))
+                .thenReturn(new ResultadoPaginado<>(List.of(restante), 2, 20, 45, 3));
+        mvc.perform(patch("/listas/{id}/arquivar", id).header("HX-Request", "true")
+                        .param("busca", "Centro").param("paginaLista", "2"))
+                .andExpect(status().isOk())
+                .andExpect(header().doesNotExist("HX-Trigger-After-Settle"))
+                .andExpect(content().string(containsString("id=\"listasAtivasContainer\" hx-swap-oob=\"innerHTML\"")))
+                .andExpect(content().string(containsString("Centro restante")))
+                .andExpect(content().string(containsString("value=\"Centro\"")))
+                .andExpect(content().string(containsString("name=\"paginaLista\" value=\"2\"")));
+        verify(listas).arquivar(id);
+    }
+
+    @Test
+    void arquivarUltimoItemDaPaginaExibePaginaAnterior() throws Exception {
+        var id = UUID.randomUUID();
+        when(listas.listarAtivas("Centro", 2))
+                .thenReturn(new ResultadoPaginado<>(List.of(), 2, 20, 40, 2));
+        when(listas.listarAtivas("Centro", 1))
+                .thenReturn(new ResultadoPaginado<>(List.of(), 1, 20, 40, 2));
+        mvc.perform(patch("/listas/{id}/arquivar", id).header("HX-Request", "true")
+                        .param("busca", "Centro").param("paginaLista", "2"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("name=\"paginaLista\" value=\"1\"")));
+        verify(listas).listarAtivas("Centro", 1);
+    }
+
+    @Test
+    void erroAoArquivarListaMantemDetalhes() throws Exception {
+        var id = UUID.randomUUID();
+        var lista = new ListaResponseDto(id, "Centro", "", 0, 0, false,
+                List.of(), List.of(), List.of(), List.of());
+        when(listas.buscarAtiva(id)).thenReturn(lista);
+        doThrow(HttpClientErrorException.create(HttpStatus.CONFLICT, "Conflito",
+                org.springframework.http.HttpHeaders.EMPTY,
+                "{\"message\":\"Não foi possível arquivar\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                java.nio.charset.StandardCharsets.UTF_8)).when(listas).arquivar(id);
+        mvc.perform(patch("/listas/{id}/arquivar", id).header("HX-Request", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Não foi possível arquivar")))
+                .andExpect(content().string(containsString("Centro")))
+                .andExpect(content().string(containsString("hx-include=\"#listasAtivasContainer\"")))
+                .andExpect(content().string(not(containsString("hx-swap-oob"))));
+    }
+
+    @Test
+    void falhaNaConsultaAposArquivarListaInformaOperacaoConcluida() throws Exception {
+        var id = UUID.randomUUID();
+        when(listas.listarAtivas("", 0)).thenThrow(new ResourceAccessException("Indisponível"));
+        mvc.perform(patch("/listas/{id}/arquivar", id).header("HX-Request", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Lista arquivada, mas não foi possível atualizar a tabela.")))
+                .andExpect(content().string(not(containsString("Arquivar lista"))));
+        verify(listas).arquivar(id);
+    }
+
+    @Test
+    void restaurarListaAtualizaAmbasTabelasComFiltrosIndependentes() throws Exception {
+        var id = UUID.randomUUID();
+        var ativa = new ListaResponseDto(id, "Centro ativo", "", 0, 0, false,
+                List.of(), List.of(), List.of(), List.of());
+        var arquivada = new ListaResponseDto(UUID.randomUUID(), "Norte arquivado", "", 0, 0, true,
+                List.of(), List.of(), List.of(), List.of());
+        when(listas.listarAtivas("Centro", 1))
+                .thenReturn(new ResultadoPaginado<>(List.of(ativa), 1, 20, 40, 2));
+        when(listas.listarArquivadas("Norte", 2))
+                .thenReturn(new ResultadoPaginado<>(List.of(arquivada), 2, 20, 60, 3));
+
+        mvc.perform(patch("/listas/{id}/desarquivar", id).header("HX-Request", "true")
+                        .param("busca", "Centro").param("paginaLista", "1")
+                        .param("buscaArquivadas", "Norte").param("paginaArquivadas", "2"))
+                .andExpect(status().isOk())
+                .andExpect(header().doesNotExist("HX-Trigger-After-Settle"))
+                .andExpect(content().string(containsString("id=\"listasAtivasContainer\" hx-swap-oob=\"innerHTML\"")))
+                .andExpect(content().string(containsString("Centro ativo")))
+                .andExpect(content().string(containsString("Norte arquivado")))
+                .andExpect(content().string(matchesPattern("(?s).*name=\"buscaArquivadas\"\\s+value=\"Norte\".*")))
+                .andExpect(content().string(containsString("name=\"paginaArquivadas\" value=\"2\"")))
+                .andExpect(content().string(containsString("name=\"paginaLista\" value=\"1\"")))
+                .andExpect(content().string(containsString("hx-include=\"#listasAtivasContainer, #modal\"")))
+                .andExpect(content().string(containsString("hx-target=\"#modal\"")));
+        verify(listas).desarquivar(id);
+    }
+
+    @Test
+    void buscaDeArquivadasAceitaNomeDoCampoEPreservaLinksDePaginacao() throws Exception {
+        when(listas.listarArquivadas("Norte", 0))
+                .thenReturn(new ResultadoPaginado<>(List.of(), 0, 20, 40, 2));
+        mvc.perform(get("/listas/listarArquivadas").header("HX-Request", "true")
+                        .param("buscaArquivadas", "Norte"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(matchesPattern("(?s).*name=\"buscaArquivadas\"\\s+value=\"Norte\".*")))
+                .andExpect(content().string(containsString("busca=Norte&amp;pagina=1")));
+    }
+
+    @Test
+    void restaurarUltimoItemDaPaginaArquivadaExibePaginaAnterior() throws Exception {
+        var id = UUID.randomUUID();
+        when(listas.listarAtivas("", 0))
+                .thenReturn(new ResultadoPaginado<>(List.of(), 0, 20, 0, 0));
+        when(listas.listarArquivadas("Norte", 2))
+                .thenReturn(new ResultadoPaginado<>(List.of(), 2, 20, 40, 2));
+        when(listas.listarArquivadas("Norte", 1))
+                .thenReturn(new ResultadoPaginado<>(List.of(), 1, 20, 40, 2));
+        mvc.perform(patch("/listas/{id}/desarquivar", id).header("HX-Request", "true")
+                        .param("buscaArquivadas", "Norte").param("paginaArquivadas", "2"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("name=\"paginaArquivadas\" value=\"1\"")));
+        verify(listas).listarArquivadas("Norte", 1);
+    }
+
+    @Test
+    void erroAoRestaurarListaMantemBuscaEExibeErroNoModal() throws Exception {
+        var id = UUID.randomUUID();
+        var arquivada = new ListaResponseDto(id, "Norte", "", 0, 0, true,
+                List.of(), List.of(), List.of(), List.of());
+        doThrow(HttpClientErrorException.create(HttpStatus.CONFLICT, "Conflito",
+                org.springframework.http.HttpHeaders.EMPTY,
+                "{\"message\":\"Não foi possível restaurar\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                java.nio.charset.StandardCharsets.UTF_8)).when(listas).desarquivar(id);
+        when(listas.listarArquivadas("Norte", 1))
+                .thenReturn(new ResultadoPaginado<>(List.of(arquivada), 1, 20, 30, 2));
+        mvc.perform(patch("/listas/{id}/desarquivar", id).header("HX-Request", "true")
+                        .param("buscaArquivadas", "Norte").param("paginaArquivadas", "1"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Não foi possível restaurar")))
+                .andExpect(content().string(containsString("name=\"paginaArquivadas\" value=\"1\"")))
+                .andExpect(content().string(not(containsString("hx-swap-oob"))));
+    }
+
+    @Test
+    void falhaNaConsultaAposRestaurarListaInformaOperacaoConcluida() throws Exception {
+        var id = UUID.randomUUID();
+        when(listas.listarArquivadas("", 0)).thenThrow(new ResourceAccessException("Indisponível"));
+        mvc.perform(patch("/listas/{id}/desarquivar", id).header("HX-Request", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Lista restaurada, mas não foi possível atualizar as tabelas.")))
+                .andExpect(content().string(not(containsString("Restaurar lista"))));
+        verify(listas).desarquivar(id);
+    }
+
+    @Test
+    void falhaDeComunicacaoNaRestauracaoNaoAfirmaResultado() throws Exception {
+        var id = UUID.randomUUID();
+        doThrow(new ResourceAccessException("Indisponível")).when(listas).desarquivar(id);
+        mvc.perform(patch("/listas/{id}/desarquivar", id).header("HX-Request", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Não foi possível confirmar a restauração.")))
+                .andExpect(content().string(not(containsString("Restaurar lista"))));
+    }
 
     @Test
     void filtrosDasListasMantemBuscaNasTabelasAtivasEArquivadas() throws Exception {
@@ -158,6 +358,7 @@ class ListaPrioridadeWebTest {
 
         mvc.perform(get("/listas/abrirFormulario/{id}", id).header("HX-Request", "true"))
                 .andExpect(status().isOk())
+                .andExpect(content().string(containsString("hx-include=\"#listasAtivasContainer\"")))
                 .andExpect(content().string(containsString("value=\"" + prioridade + "\" checked=\"checked\"")))
                 .andExpect(content().string(containsString("Especial")));
     }

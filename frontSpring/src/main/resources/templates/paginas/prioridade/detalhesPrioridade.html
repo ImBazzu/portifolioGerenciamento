@@ -14,22 +14,32 @@
                 <dt class="col-sm-6">Máximo de acompanhantes</dt>
                 <dd class="col-sm-6" th:text="${prioridade.quantidadeAcompanhantes()}">0</dd>
             </dl>
+            <div th:if="${erroEdicao}" class="alert alert-danger" role="alert" th:text="${erroEdicao}"></div>
+            <div th:if="${erroAcao}" class="alert alert-danger" role="alert" th:text="${erroAcao}"></div>
             <div th:unless="${prioridade.arquivada()}">
                 <button type="button" class="btn btn-sm btn-light border mb-3"
                         data-bs-toggle="collapse" data-bs-target="#editarPrioridade"
-                        aria-expanded="false" aria-controls="editarPrioridade">Editar</button>
-                <form id="editarPrioridade" class="collapse" th:action="@{/prioridades/{id}(id=${prioridade.id()})}" method="post">
-                    <div class="mb-2"><label class="form-label" for="editarNome">Nome</label><input id="editarNome" name="nome" class="form-control" maxlength="100" th:value="${prioridade.nome()}" required></div>
-                    <div class="mb-2"><label class="form-label" for="editarAcompanhantes">Máximo de acompanhantes</label><input id="editarAcompanhantes" name="quantidadeAcompanhantes" type="number" min="0" th:value="${prioridade.quantidadeAcompanhantes()}" class="form-control" required></div>
+                        th:attr="aria-expanded=${erroEdicao != null}" aria-controls="editarPrioridade">Editar</button>
+                <form id="editarPrioridade" class="collapse" th:classappend="${erroEdicao != null ? 'show' : ''}"
+                      th:action="@{/prioridades/{id}(id=${prioridade.id()})}" method="post"
+                      th:attr="hx-post=@{/prioridades/{id}(id=${prioridade.id()})}"
+                      hx-target="#modal" hx-swap="innerHTML">
+                    <div class="mb-2"><label class="form-label" for="editarNome">Nome</label><input id="editarNome" name="nome" class="form-control" maxlength="100" th:value="${nomeEdicao != null ? nomeEdicao : prioridade.nome()}" required></div>
+                    <div class="mb-2"><label class="form-label" for="editarAcompanhantes">Máximo de acompanhantes</label><input id="editarAcompanhantes" name="quantidadeAcompanhantes" type="number" min="0" th:value="${acompanhantesEdicao != null ? acompanhantesEdicao : prioridade.quantidadeAcompanhantes()}" class="form-control" required></div>
                     <button class="btn btn-primary" type="submit">Salvar</button>
                 </form>
             </div>
             <footer class="border-top pt-3 mt-3 d-flex flex-wrap gap-2">
-                <form th:unless="${prioridade.arquivada()}" th:action="@{/prioridades/{id}/arquivar(id=${prioridade.id()})}" method="post" onsubmit="return confirm('Deseja arquivar esta prioridade?')">
+                <form th:unless="${prioridade.arquivada()}" th:action="@{/prioridades/{id}/arquivar(id=${prioridade.id()})}"
+                      th:attr="hx-post=@{/prioridades/{id}/arquivar(id=${prioridade.id()})}"
+                      hx-target="#modal" hx-swap="innerHTML" method="post" onsubmit="return confirm('Deseja arquivar esta prioridade?')">
                     <button class="btn btn-outline-warning" type="submit">Arquivar</button>
                 </form>
                 <th:block th:if="${prioridade.arquivada()}">
-                    <form th:action="@{/prioridades/{id}/desarquivar(id=${prioridade.id()})}" method="post" onsubmit="return confirm('Deseja desarquivar esta prioridade?')">
+                    <form th:action="@{/prioridades/{id}/desarquivar(id=${prioridade.id()})}"
+                          th:attr="hx-post=@{/prioridades/{id}/desarquivar(id=${prioridade.id()})}"
+                          hx-target="#modal" hx-swap="innerHTML" method="post"
+                          onsubmit="return confirm('Deseja desarquivar esta prioridade?')">
                         <button class="btn btn-outline-success" type="submit">Desarquivar</button>
                     </form>
                     <form th:action="@{/prioridades/{id}/excluir(id=${prioridade.id()})}" method="post" onsubmit="return confirm('Excluir esta prioridade definitivamente?')">

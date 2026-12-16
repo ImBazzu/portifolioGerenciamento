@@ -185,6 +185,7 @@
                                             th:data-destino="${detalhe.destino()}">
                                             <td><strong th:text="${detalhe.nome()}"></strong>
                                                 <div class="small text-muted" th:text="${detalhe.telefone()}"></div>
+                                                <th:block th:replace="~{agendamento/fragmentos/observacoes-passageiro :: observacoes(${passageiro}, ${detalhe})}"></th:block>
                                                 <div th:if="${passageiro.buscarNaResidencia()}" class="endereco-busca small text-warning-emphasis fw-semibold">
                                                     <i class="bi bi-house-door-fill me-1"></i>Buscar na residência:
                                                     <span th:text="${#strings.isEmpty(detalhe.endereco()) ? 'Endereço não informado' : detalhe.endereco()}"></span>

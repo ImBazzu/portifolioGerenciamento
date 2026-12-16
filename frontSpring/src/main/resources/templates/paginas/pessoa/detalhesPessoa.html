@@ -85,12 +85,14 @@
                     <button th:if="${podeGerenciarOperacao and !pessoa.validada()}" class="btn btn-sm btn-success"
                             hx:patch="@{/pessoas/{id}/validar(id=${pessoa.id()})}"
                             hx-confirm="Confirma que os dados desta pessoa foram verificados e são verdadeiros?"
+                            hx-include="#pessoas-lista"
                             hx-target="#modal" hx-swap="innerHTML">
                         <i class="bi bi-patch-check me-1"></i>Confirmar validação
                     </button>
                     <button th:unless="${pessoa.validada()}" class="btn btn-sm btn-outline-warning"
                             hx:patch="@{/pessoas/{id}/arquivar(id=${pessoa.id()})}"
                             hx-confirm="Deseja arquivar esta pessoa?"
+                            hx-include="#pessoas-lista"
                             hx-target="#modal" hx-swap="innerHTML">
                         <i class="bi bi-archive me-1"></i>Arquivar
                     </button>
@@ -105,8 +107,9 @@
                 <!-- Se ESTIVER arquivado, pode mostrar opção de desarquivar ou excluir definitivo (igual veículo) -->
                 <th:block th:if="${arquivado}">
                     <button th:unless="${pessoa.validada()}" class="btn btn-sm btn-outline-success"
-                            hx:patch="@{/pessoas/{id}/desarquivar(id=${pessoa.id()})}"
+                            hx:patch="@{/pessoas/{id}/desarquivar(id=${pessoa.id()},nome=${nome},especificacaoId=${especificacaoId},validada=${validada},paginaArquivadas=${paginaAtual})}"
                             hx-confirm="Deseja desarquivar esta pessoa?"
+                            hx-include="#pessoas-lista"
                             hx-target="#modal" hx-swap="innerHTML">
                         <i class="bi bi-unarchive me-1"></i>Desarquivar
                     </button>
@@ -114,6 +117,7 @@
                 <button th:if="${podeGerenciarOperacao and pessoa.validada()}" class="btn btn-sm btn-outline-warning"
                         hx:patch="@{/pessoas/{id}/retirar-validacao(id=${pessoa.id()},arquivado=${arquivado},nome=${nome},especificacaoId=${especificacaoId},validada=${validada},pagina=${paginaAtual})}"
                         hx-confirm="Retirar a validação para permitir alterações nos dados?"
+                        hx-include="#pessoas-lista"
                         hx-target="#modal" hx-swap="innerHTML">
                     <i class="bi bi-patch-minus me-1"></i>Retirar validação
                 </button>
@@ -136,4 +140,8 @@
             <div id="historico-viagens-container"></div>
         </section>
     </div>
+</th:block>
+<th:block th:fragment="detalhesAtualizados">
+    <th:block th:replace="~{paginas/pessoa/detalhesPessoa :: detalhesPessoa}"></th:block>
+    <th:block th:replace="~{paginas/pessoa/tabPessoasAtivas :: atualizacaoLista}"></th:block>
 </th:block>

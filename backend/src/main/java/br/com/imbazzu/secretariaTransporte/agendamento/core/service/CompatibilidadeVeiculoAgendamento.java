@@ -137,6 +137,10 @@ public final class CompatibilidadeVeiculoAgendamento {
             Map<UUID, Slot> slotsConhecidos) {
         var novaSaidaNecessaria = novo.horarioSaidaNecessario();
         if (!veiculo.calculaHorarioSaida()) {
+            if (VeiculoAberto.tipoCalculaHorarioSaida(veiculo.nomeTipoVeiculo())) {
+                return veiculo.horarioSaida() != null
+                        && !veiculo.horarioSaida().isAfter(novaSaidaNecessaria);
+            }
             return true;
         }
         for (var ocupante : ocupantes) {

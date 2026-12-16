@@ -16,11 +16,12 @@ public record AgendamentoRequestDto(
         @Min(0) int acompanhantes,
         UUID idVeiculo,
         Boolean informarHorarioSaida,
-        boolean confirmarMesmoDia,
+        Boolean confirmarMesmoDia,
         String observacao) {
 
     public AgendamentoRequestDto {
         informarHorarioSaida = Boolean.TRUE.equals(informarHorarioSaida);
+        confirmarMesmoDia = Boolean.TRUE.equals(confirmarMesmoDia);
     }
 
     public AgendamentoRequestDto(

@@ -25,20 +25,21 @@
             </header>
 
             <div th:fragment="conteudoObservacoes" id="observacoes-conteudo">
-                <div th:if="${sucesso != null}" class="alert alert-success" role="status" th:text="${sucesso}"></div>
-                <div th:if="${erro != null}" class="alert alert-danger" role="alert" th:text="${erro}"></div>
                 <div th:if="${arquivados}" class="alert alert-info">
                     Este veículo está arquivado. O histórico permanece disponível para consulta; reative-o para adicionar ou excluir observações.
                 </div>
                 <div class="row g-4 align-items-start">
-                    <div class="col-lg-5" th:unless="${arquivados}">
+                    <div th:fragment="formulario" id="observacoes-formulario" class="col-lg-5" th:unless="${arquivados}">
+                        <div th:if="${sucesso != null}" class="alert alert-success" role="status" th:text="${sucesso}"></div>
+                        <div th:if="${erro != null}" class="alert alert-danger" role="alert" th:text="${erro}"></div>
                         <section class="card border-0 shadow-sm">
                             <div class="card-body p-4">
                                 <h2 class="h5 mb-2">Registrar observação</h2>
                                 <p class="text-muted small">Registre serviços, reparos ou outras informações importantes sobre este veículo.</p>
                                 <form method="post" th:action="@{/frota/veiculos/{id}/observacoes(id=${veiculo.id()})}"
                                       th:attr="hx-post=@{/frota/veiculos/{id}/observacoes(id=${veiculo.id()})}"
-                                      hx-target="#observacoes-conteudo" hx-swap="outerHTML"
+                                      hx-target="#observacoes-formulario" hx-swap="outerHTML"
+                                      hx-include="#filtro-observacoes"
                                       hx-sync="this:drop" hx-disabled-elt="find button[type=submit]">
                                     <div class="mb-3">
                                         <label class="form-label fw-semibold" for="data-observacao">Data da ocorrência</label>
@@ -62,7 +63,8 @@
                         </section>
                     </div>
                     <div th:class="${arquivados ? 'col-12' : 'col-lg-7'}">
-                        <section th:fragment="historico" id="historico-observacoes" class="card border-0 shadow-sm" aria-live="polite">
+                        <section th:fragment="historico" id="historico-observacoes" class="card border-0 shadow-sm" aria-live="polite"
+                                 th:attr="hx-swap-oob=${atualizacaoOob == true ? 'outerHTML' : null}">
                             <div class="card-body p-4">
                                 <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
                                     <div>
@@ -159,6 +161,10 @@
         </div>
     </main>
 </div>
+<th:block th:fragment="resultadoCadastro">
+    <th:block th:replace="~{frota/observacoes :: formulario}"></th:block>
+    <th:block th:replace="~{frota/observacoes :: historico}"></th:block>
+</th:block>
 <div th:fragment="modal" th:if="${modalHtmx == true}" class="custom-modal-backdrop">
     <section class="custom-modal-card bg-white rounded shadow-lg p-4" role="dialog" aria-modal="true"
              aria-labelledby="observacoes-titulo">
