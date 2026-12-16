@@ -104,6 +104,13 @@ class AgendamentoInsercaoWebTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Abrir atendimento")))
                 .andExpect(content().string(not(containsString("Não há agenda aberta"))));
+        for (String caminho : List.of("/", "/agendamentos/carros")) {
+            mvc.perform(get(caminho).param("data", data.toString())
+                            .header("HX-History-Restore-Request", "true"))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("hx-history-elt")))
+                    .andExpect(content().string(containsString("\"historyRestoreAsHxRequest\":false")));
+        }
     }
 
     @Test

@@ -545,6 +545,74 @@ const botoesEmRequisicao = new WeakMap();
 let agendamentoEmEnvio = false;
 let agendamentoConcluido = false;
 let botoesAgendamentoConcluido = [];
+const modaisEmExibicao = new Set();
+
+document.addEventListener('show.bs.modal', event => {
+    const modal = event.target;
+    const removerModal = () => modaisEmExibicao.delete(modal);
+    modaisEmExibicao.add(modal);
+    modal.addEventListener('hidden.bs.modal', removerModal, { once: true });
+    queueMicrotask(() => {
+        if (event.defaultPrevented) {
+            removerModal();
+            modal.removeEventListener('hidden.bs.modal', removerModal);
+        }
+    });
+});
+
+function limparEstadoTransitorioHistorico(item) {
+    if (!item.content.includes('data-bloqueio-requisicao') && !item.content.includes('modal')) return;
+    const fragmento = document.createElement('template');
+    fragmento.innerHTML = item.content;
+    fragmento.content.querySelectorAll('[data-bloqueio-requisicao]').forEach(botao => {
+        botao.disabled = botao.dataset.bloqueioRequisicao === 'true';
+        delete botao.dataset.bloqueioRequisicao;
+    });
+    fragmento.content.querySelectorAll('.modal.show').forEach(modal => {
+        modal.classList.remove('show');
+        modal.style.display = 'none';
+        modal.style.paddingLeft = '';
+        modal.style.paddingRight = '';
+        modal.setAttribute('aria-hidden', 'true');
+        modal.removeAttribute('aria-modal');
+        modal.removeAttribute('role');
+        delete modal.dataset.modalRetorno;
+    });
+    item.content = fragmento.innerHTML;
+}
+
+document.body.addEventListener('htmx:historyItemCreated', event => {
+    limparEstadoTransitorioHistorico(event.detail.item);
+});
+
+function fecharModaisParaHistorico() {
+    const modais = new Set([...modaisEmExibicao, ...document.querySelectorAll('.modal.show')]);
+    modais.forEach(modal => {
+        const instancia = window.bootstrap?.Modal.getInstance(modal);
+        if (!instancia) return;
+        modaisEmExibicao.delete(modal);
+        const pertenciaAoConteudo = Boolean(modal.closest('#conteudo-principal, #modal'));
+        const fecharAposAbertura = () => {
+            delete modal.dataset.modalRetorno;
+            instancia.hide();
+        };
+        modal.addEventListener('shown.bs.modal', fecharAposAbertura, { once: true });
+        modal.addEventListener('hidden.bs.modal', () => {
+            modal.removeEventListener('shown.bs.modal', fecharAposAbertura);
+            if (pertenciaAoConteudo && !modal.closest('#conteudo-principal, #modal')) modal.remove();
+        }, { once: true });
+        delete modal.dataset.modalRetorno;
+        modal.classList.remove('fade');
+        instancia.hide();
+    });
+    document.getElementById('modal')?.replaceChildren();
+}
+
+document.body.addEventListener('htmx:historyCacheHit', event => {
+    limparEstadoTransitorioHistorico(event.detail.item);
+    fecharModaisParaHistorico();
+});
+document.body.addEventListener('htmx:historyCacheMissLoad', fecharModaisParaHistorico);
 
 function mostrarCarregamentoPagina() {
     document.body.classList.add('page-loading');
@@ -600,6 +668,7 @@ document.body.addEventListener('htmx:beforeRequest', event => {
     if (confirmacao) agendamentoEmEnvio = true;
     botoes.forEach(botao => {
         const estado = botoesEmRequisicao.get(botao) || { quantidade: 0, disabled: botao.disabled };
+        botao.dataset.bloqueioRequisicao = String(estado.disabled);
         estado.quantidade++;
         botoesEmRequisicao.set(botao, estado);
         botao.disabled = true;
@@ -618,6 +687,7 @@ document.body.addEventListener('htmx:afterRequest', event => {
                 botoesAgendamentoConcluido.push({ botao, disabled: estado.disabled });
             } else {
                 botao.disabled = estado.disabled;
+                delete botao.dataset.bloqueioRequisicao;
             }
             botoesEmRequisicao.delete(botao);
         }
@@ -636,6 +706,7 @@ function liberarAgendamento() {
     agendamentoConcluido = false;
     botoesAgendamentoConcluido.forEach(({ botao, disabled }) => {
         botao.disabled = disabled;
+        delete botao.dataset.bloqueioRequisicao;
     });
     botoesAgendamentoConcluido = [];
 }

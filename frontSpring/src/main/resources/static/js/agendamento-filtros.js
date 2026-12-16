@@ -77,6 +77,27 @@
         aplicarFiltrosTabela();
     }
 
+    document.addEventListener("htmx:historyItemCreated", (e) => {
+        if (!$("tabelaPassageiros")) return;
+        const fragmento = document.createElement("template");
+        fragmento.innerHTML = e.detail.item.content;
+        [
+            "filtroTexto", "filtroCidade", "filtroStatus", "filtroTipoVeiculo",
+            "filtroResidencia", "ordenacaoPassageiros", "direcaoOrdenacao"
+        ].forEach((id) => {
+            const atual = $(id);
+            const salvo = fragmento.content.querySelector(`#${id}`);
+            if (atual instanceof HTMLInputElement && salvo instanceof HTMLInputElement) {
+                salvo.setAttribute("value", atual.value);
+            } else if (atual instanceof HTMLSelectElement && salvo instanceof HTMLSelectElement) {
+                Array.from(salvo.options).forEach((opcao, indice) => {
+                    opcao.toggleAttribute("selected", atual.options[indice]?.selected ?? false);
+                });
+            }
+        });
+        e.detail.item.content = fragmento.innerHTML;
+    });
+
     function aplicarFiltroSaidaCarros() {
         const filtro = $("filtroSaidaCarros");
         if (!filtro) return;
