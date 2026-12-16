@@ -81,6 +81,9 @@ public interface InvestigacaoRepository extends JpaRepository<AgendamentoJpa, UU
     interface Passageiro {
         UUID getVeiculoId();
         String getNome();
+        String getEspecificacao();
+        String getObservacaoPessoa();
+        String getObservacaoAgendamento();
         String getCidade();
         String getDestino();
         LocalTime getChegada();
@@ -277,10 +280,12 @@ public interface InvestigacaoRepository extends JpaRepository<AgendamentoJpa, UU
             @Param("cidade") String cidade, @Param("destino") String destino);
 
     @Query("""
-            SELECT a.idVeiculoAberto AS veiculoId, p.nome AS nome, c.nome AS cidade, d.nome AS destino,
+            SELECT a.idVeiculoAberto AS veiculoId, p.nome AS nome, e.nome AS especificacao,
+                   p.observacao AS observacaoPessoa, a.observacao AS observacaoAgendamento,
+                   c.nome AS cidade, d.nome AS destino,
                    a.horarioChegada AS chegada, a.tempoViagemSegundos AS segundos,
                    a.tempoViagemNanos AS nanos, a.acompanhantes AS acompanhantes
-            FROM AgendamentoJpa a JOIN PessoaJpa p ON p.id = a.idPessoa
+            FROM AgendamentoJpa a JOIN PessoaJpa p ON p.id = a.idPessoa JOIN p.especificacao e
             JOIN DestinoJpa d ON d.id = a.idDestino JOIN CidadeJpa c ON c.id = d.cidadeId
             WHERE a.idVeiculoAberto IN :ids ORDER BY a.horarioChegada, p.nome, a.id
             """)

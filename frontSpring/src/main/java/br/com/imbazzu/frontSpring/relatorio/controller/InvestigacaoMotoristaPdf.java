@@ -105,26 +105,55 @@ final class InvestigacaoMotoristaPdf {
             return;
         }
 
-        var tabela = new PdfPTable(new float[] {1.5f, 1.2f, 1.5f, 0.9f, 1f});
-        tabela.setWidthPercentage(100);
-        tabela.setHeaderRows(1);
-        tabela.setSpacingBefore(4);
-        tabela.setSpacingAfter(8);
-        for (String tituloColuna : List.of("Passageiro", "Cidade", "Destino", "Chegada", "Acompanhantes")) {
-            var celula = celula(tituloColuna, CABECALHO, VERDE);
-            celula.setBorderColor(VERDE);
-            tabela.addCell(celula);
-        }
         int indice = 0;
+        PdfPTable tabela = null;
         for (var passageiro : passageiros) {
             var fundo = indice++ % 2 == 0 ? Color.WHITE : new Color(247, 250, 248);
-            tabela.addCell(celula(texto(passageiro.nome()), NORMAL, fundo));
+            if (tabela == null) tabela = tabelaPassageiros();
+            var nome = texto(passageiro.nome());
+            if (passageiro.especificacao() != null && !passageiro.especificacao().isBlank()) {
+                nome += " • " + passageiro.especificacao();
+            }
+            tabela.addCell(celula(nome, NORMAL, fundo));
             tabela.addCell(celula(texto(passageiro.cidade()), NORMAL, fundo));
             tabela.addCell(celula(texto(passageiro.destino()), NORMAL, fundo));
             tabela.addCell(celula(hora(passageiro.chegada()), NORMAL, fundo));
             tabela.addCell(celula(Integer.toString(passageiro.acompanhantes()), NORMAL, fundo));
+            if (temTexto(passageiro.observacaoPessoa()) || temTexto(passageiro.observacaoAgendamento())) {
+                documento.add(tabela);
+                tabela = null;
+                adicionarObservacao(documento, "Observação da pessoa", passageiro.observacaoPessoa());
+                adicionarObservacao(documento, "Observação do agendamento", passageiro.observacaoAgendamento());
+            }
         }
-        documento.add(tabela);
+        if (tabela != null) documento.add(tabela);
+    }
+
+    private static PdfPTable tabelaPassageiros() {
+        var tabela = new PdfPTable(new float[] {1.5f, 1.2f, 1.5f, 0.9f, 1f});
+        tabela.setWidthPercentage(100);
+        tabela.setHeaderRows(1);
+        tabela.setSplitLate(false);
+        tabela.setSpacingBefore(4);
+        tabela.setSpacingAfter(4);
+        for (String titulo : List.of("Passageiro", "Cidade", "Destino", "Chegada", "Acompanhantes")) {
+            var cabecalho = celula(titulo, CABECALHO, VERDE);
+            cabecalho.setBorderColor(VERDE);
+            tabela.addCell(cabecalho);
+        }
+        return tabela;
+    }
+
+    private static void adicionarObservacao(Document documento, String titulo, String observacao) throws DocumentException {
+        if (!temTexto(observacao)) return;
+        var paragrafo = new Paragraph(titulo + ": " + observacao, NORMAL);
+        paragrafo.setIndentationLeft(7);
+        paragrafo.setSpacingAfter(4);
+        documento.add(paragrafo);
+    }
+
+    private static boolean temTexto(String valor) {
+        return valor != null && !valor.isBlank();
     }
 
     private static void adicionarRotas(Document documento, List<Cidade> rotas) throws DocumentException {

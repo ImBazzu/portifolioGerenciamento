@@ -46,12 +46,17 @@ class InvestigacaoApiTest {
                  "veiculos":{"content":[{"id":"%s","data":"2030-01-01","motorista":"Ana","categoria":"Dia",
                  "tipo":"Van","identificacao":null,"saida":"07:00:00","saidaCalculada":true,
                  "passageiros":[{"nome":"Bia","cidade":"Cidade","destino":"Hospital",
-                 "chegada":"09:00:00","acompanhantes":1}]}],"totalElements":1,"totalPages":1,"number":1}}
+                 "chegada":"09:00:00","acompanhantes":1,"especificacao":"Padrão",
+                 "observacaoPessoa":"Cadastro","observacaoAgendamento":"Viagem"}]}],"totalElements":1,"totalPages":1,"number":1}}
                 """.formatted(veiculo), MediaType.APPLICATION_JSON));
         var resultado = api.motoristas("Ana & Bia", motorista, "Dia",
                 new InvestigacaoApi.Filtros(LocalDate.of(2030, 1, 1), null, "Cidade + Centro", ""), 1, 2, 3, true);
         assertEquals(LocalTime.of(7, 0), resultado.veiculos().content().getFirst().saida());
         assertEquals("Hospital", resultado.veiculos().content().getFirst().passageiros().getFirst().destino());
+        var passageiro = resultado.veiculos().content().getFirst().passageiros().getFirst();
+        assertEquals("Padrão", passageiro.especificacao());
+        assertEquals("Cadastro", passageiro.observacaoPessoa());
+        assertEquals("Viagem", passageiro.observacaoAgendamento());
         server.verify();
     }
 }

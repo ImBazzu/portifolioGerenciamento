@@ -111,7 +111,18 @@
                         <p th:if="${#lists.isEmpty(v.passageiros())}" class="text-muted mb-0">Nenhum passageiro atribuído a este veículo.</p>
                         <div class="table-responsive" th:unless="${#lists.isEmpty(v.passageiros())}"><table class="table table-sm mb-0">
                             <thead><tr><th>Passageiro</th><th>Cidade</th><th>Destino</th><th>Chegada prevista</th><th>Acompanhantes</th></tr></thead>
-                            <tbody data-paginacao="Páginas de passageiros"><tr th:each="p : ${v.passageiros()}"><td th:text="${p.nome()}"></td><td th:text="${p.cidade()}"></td><td th:text="${p.destino()}"></td><td th:text="${#temporals.format(p.chegada(), 'HH:mm')}"></td><td th:text="${p.acompanhantes()}"></td></tr></tbody>
+                            <tbody data-paginacao="Páginas de passageiros"><tr th:each="p : ${v.passageiros()}">
+                                <td class="text-break" style="white-space: normal">
+                                    <span th:text="${p.nome()}"></span><span th:if="${!#strings.isEmpty(p.especificacao())}" th:text="${' • ' + p.especificacao()}"></span>
+                                    <div th:if="${!#strings.isEmpty(p.observacaoPessoa())}" class="small mt-1">
+                                        <strong>Observação da pessoa:</strong> <span style="white-space: pre-line" th:text="${p.observacaoPessoa()}"></span>
+                                    </div>
+                                    <div th:if="${!#strings.isEmpty(p.observacaoAgendamento())}" class="small mt-1">
+                                        <strong>Observação do agendamento:</strong> <span style="white-space: pre-line" th:text="${p.observacaoAgendamento()}"></span>
+                                    </div>
+                                </td>
+                                <td th:text="${p.cidade()}"></td><td th:text="${p.destino()}"></td><td th:text="${#temporals.format(p.chegada(), 'HH:mm')}"></td><td th:text="${p.acompanhantes()}"></td>
+                            </tr></tbody>
                         </table></div>
                     </article>
                     <th:block th:replace="~{fragmentos/paginacao-links :: paginacao(${resultado.veiculos()}, @{/relatorios/investigacao/motoristas(nome=${nome},motorista=${motoristaId},categoria=${categoria},inicio=${inicio},fim=${fim},cidade=${cidade},destino=${destino},resumoPagina=${resultado.porMotorista().number()},cidadePagina=${resultado.cidades() != null ? resultado.cidades().number() : 0},pagina='')}, 'Páginas de veículos')}"></th:block>

@@ -73,6 +73,8 @@ class RelatorioJpaIntegrationTest {
                 + "(UNHEX('00000000000000000000000000000041'),'2030-01-01',UNHEX('00000000000000000000000000000021'),UNHEX('00000000000000000000000000000015'),UNHEX('00000000000000000000000000000015'),UNHEX('00000000000000000000000000000016'),UNHEX('00000000000000000000000000000013'),3600,0,0,0,'10:00',1,1,UNHEX('00000000000000000000000000000031')),"
                 + "(UNHEX('00000000000000000000000000000042'),'2030-01-01',UNHEX('00000000000000000000000000000022'),UNHEX('00000000000000000000000000000015'),UNHEX('00000000000000000000000000000015'),UNHEX('00000000000000000000000000000016'),UNHEX('00000000000000000000000000000014'),7200,0,0,0,'09:00',0,0,UNHEX('00000000000000000000000000000031')),"
                 + "(UNHEX('00000000000000000000000000000043'),'2030-01-02',UNHEX('00000000000000000000000000000021'),UNHEX('00000000000000000000000000000015'),UNHEX('00000000000000000000000000000015'),UNHEX('00000000000000000000000000000016'),UNHEX('00000000000000000000000000000014'),3600,0,0,0,'10:00',0,0,NULL)");
+        jdbc.update("UPDATE pessoas SET observacao='Observação cadastral' WHERE id=UNHEX('00000000000000000000000000000021')");
+        jdbc.update("UPDATE agendamentos SET observacao='Observação da viagem' WHERE id=UNHEX('00000000000000000000000000000041')");
 
         String base = "/api/relatorios/investigacao";
         String pessoa = "00000000-0000-0000-0000-000000000021";
@@ -126,7 +128,15 @@ class RelatorioJpaIntegrationTest {
                 .andExpect(jsonPath("$.cidades.content[0].veiculos").value(1))
                 .andExpect(jsonPath("$.resumo.passageiros").value(2))
                 .andExpect(jsonPath("$.veiculos.content[0].saida").value("07:00:00"))
-                .andExpect(jsonPath("$.veiculos.content[0].passageiros.length()").value(2));
+                .andExpect(jsonPath("$.veiculos.content[0].passageiros.length()").value(2))
+                .andExpect(jsonPath("$.veiculos.content[0].passageiros[0].nome").value("Pessoa Bia"))
+                .andExpect(jsonPath("$.veiculos.content[0].passageiros[0].especificacao").value("Padrão"))
+                .andExpect(jsonPath("$.veiculos.content[0].passageiros[0].observacaoPessoa").doesNotExist())
+                .andExpect(jsonPath("$.veiculos.content[0].passageiros[0].observacaoAgendamento").doesNotExist())
+                .andExpect(jsonPath("$.veiculos.content[0].passageiros[1].nome").value("Pessoa Ana"))
+                .andExpect(jsonPath("$.veiculos.content[0].passageiros[1].especificacao").value("Padrão"))
+                .andExpect(jsonPath("$.veiculos.content[0].passageiros[1].observacaoPessoa").value("Observação cadastral"))
+                .andExpect(jsonPath("$.veiculos.content[0].passageiros[1].observacaoAgendamento").value("Observação da viagem"));
         mvc.perform(get(base + "/motoristas").contextPath("/api").param("motorista", motorista)
                         .param("inicio", "2030-01-02"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.resumo.veiculos").value(1))

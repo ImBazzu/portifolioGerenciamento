@@ -1,6 +1,7 @@
 package br.com.imbazzu.frontSpring.relatorio.controller;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -60,9 +61,12 @@ class InvestigacaoPaginaTest {
         var id = UUID.randomUUID();
         var filtro = new InvestigacaoApi.Filtros(LocalDate.of(2030, 1, 1), null, "Cidade", "");
         var motorista = new InvestigacaoApi.Motorista(id, "Ana", "Noturno", 21, 2, 1);
-        var passageiro = new InvestigacaoApi.Passageiro("Beatriz", "Cidade", "Hospital", LocalTime.of(9, 0), 1);
+        var passageiro = new InvestigacaoApi.Passageiro("Beatriz", "Cidade", "Hospital", LocalTime.of(9, 0), 1,
+                "Padrão", "Cadastro <especial>", "Viagem particular");
+        var semObservacoes = new InvestigacaoApi.Passageiro("Carlos", "Cidade", "Hospital", LocalTime.of(10, 0), 0,
+                "Outra", null, " ");
         var veiculo = new InvestigacaoApi.Veiculo(UUID.randomUUID(), LocalDate.of(2030, 1, 3), "Ana", "Noturno",
-                "Van", null, LocalTime.of(7, 0), true, List.of(passageiro));
+                "Van", null, LocalTime.of(7, 0), true, List.of(passageiro, semObservacoes));
         var resultado = new InvestigacaoApi.Motoristas(new InvestigacaoApi.Resumo(1, 21, 2, 1),
                 new InvestigacaoApi.Pagina<>(List.of(motorista), 1, 1, 0),
                 new InvestigacaoApi.Pagina<>(List.of(veiculo), 21, 2, 0), null,
@@ -72,7 +76,12 @@ class InvestigacaoPaginaTest {
                         .param("inicio", "2030-01-01").param("cidade", "Cidade"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("<strong>21</strong> veículos atribuídos")))
-                .andExpect(content().string(containsString("Beatriz")))
+                .andExpect(content().string(containsString("<span>Beatriz</span><span> • Padrão</span>")))
+                .andExpect(content().string(containsString("Observação da pessoa:")))
+                .andExpect(content().string(containsString("Cadastro &lt;especial&gt;")))
+                .andExpect(content().string(containsString("Observação do agendamento:")))
+                .andExpect(content().string(containsString("Viagem particular")))
+                .andExpect(content().string(not(containsString("Cadastro <especial>"))))
                 .andExpect(content().string(containsString("07:00")))
                 .andExpect(content().string(containsString("id=\"graficoInvestigacaoMotoristas\"")))
                 .andExpect(content().string(containsString("Viagens por cidade — visão geral")))
@@ -176,7 +185,8 @@ class InvestigacaoPaginaTest {
         var id = UUID.randomUUID();
         var filtro = new InvestigacaoApi.Filtros(LocalDate.of(2030, 1, 1), null, "Cidade", "Hospital");
         var motorista = new InvestigacaoApi.Motorista(id, "Ana", "Noturno", 21, 2, 1);
-        var passageiro = new InvestigacaoApi.Passageiro("Beatriz", "Cidade", "Hospital", LocalTime.of(9, 0), 0);
+        var passageiro = new InvestigacaoApi.Passageiro("Beatriz", "Cidade", "Hospital", LocalTime.of(9, 0), 0,
+                "Padrão", "Observação cadastral", "Observação da viagem");
         var veiculoPrimeiraPagina = new InvestigacaoApi.Veiculo(UUID.randomUUID(), LocalDate.of(2030, 1, 3),
                 "Ana", "Noturno", "Van", "ABC-1234", LocalTime.of(7, 0), false, List.of(passageiro));
         var veiculoPaginaSeguinte = new InvestigacaoApi.Veiculo(UUID.randomUUID(), LocalDate.of(2030, 1, 2),
@@ -212,7 +222,10 @@ class InvestigacaoPaginaTest {
         org.junit.jupiter.api.Assertions.assertTrue(primeiraPagina.indexOf("ROTAS POR VEÍCULO")
                 < primeiraPagina.indexOf("VEÍCULOS E PASSAGEIROS"));
         org.junit.jupiter.api.Assertions.assertTrue(texto.toString().contains("VEÍCULOS E PASSAGEIROS"));
-        org.junit.jupiter.api.Assertions.assertTrue(texto.toString().contains("Beatriz"));
+        org.junit.jupiter.api.Assertions.assertTrue(texto.toString().contains("Beatriz • Padrão"));
+        var textoNormalizado = texto.toString().replaceAll("\\s+", " ");
+        org.junit.jupiter.api.Assertions.assertTrue(textoNormalizado.contains("Observação da pessoa: Observação cadastral"), textoNormalizado);
+        org.junit.jupiter.api.Assertions.assertTrue(textoNormalizado.contains("Observação do agendamento: Observação da viagem"), textoNormalizado);
         org.junit.jupiter.api.Assertions.assertTrue(texto.toString().contains("DEF-5678"));
         org.junit.jupiter.api.Assertions.assertTrue(texto.toString().contains("ROTAS POR VEÍCULO"));
         org.junit.jupiter.api.Assertions.assertTrue(texto.toString().contains("Itabaiana-SE"));
@@ -243,6 +256,30 @@ class InvestigacaoPaginaTest {
             org.junit.jupiter.api.Assertions.assertTrue(todoTexto.toString().contains("Cidade-79"));
             org.junit.jupiter.api.Assertions.assertTrue(todoTexto.indexOf("Cidade-79")
                     < todoTexto.indexOf("VEÍCULOS E PASSAGEIROS"));
+        } finally {
+            reader.close();
+        }
+    }
+
+    @Test
+    void pdfPreservaObservacaoDeAgendamentoLongaEntrePaginas() throws Exception {
+        var observacao = "Observação extensa da viagem. ".repeat(600) + " FIM-DA-OBSERVACAO";
+        var passageiro = new InvestigacaoApi.Passageiro("Beatriz", "Cidade", "Hospital", LocalTime.NOON, 0,
+                "Padrão", null, observacao);
+        var veiculo = new InvestigacaoApi.Veiculo(UUID.randomUUID(), LocalDate.of(2030, 1, 3),
+                "Ana", "Noturno", "Van", null, null, false, List.of(passageiro));
+        var pdf = InvestigacaoMotoristaPdf.gerar("Ana", "", "",
+                new InvestigacaoApi.Filtros(null, null, "", ""), List.of(veiculo), null);
+        var reader = new PdfReader(pdf);
+        try {
+            var extrator = new PdfTextExtractor(reader);
+            var texto = new StringBuilder();
+            for (int pagina = 1; pagina <= reader.getNumberOfPages(); pagina++) {
+                texto.append(extrator.getTextFromPage(pagina));
+            }
+            org.junit.jupiter.api.Assertions.assertTrue(reader.getNumberOfPages() > 1);
+            org.junit.jupiter.api.Assertions.assertTrue(texto.toString().contains("FIM-DA-OBSERVACAO"));
+            org.junit.jupiter.api.Assertions.assertFalse(texto.toString().contains("Observação da pessoa:"));
         } finally {
             reader.close();
         }
