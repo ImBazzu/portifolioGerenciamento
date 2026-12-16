@@ -122,6 +122,8 @@ class PessoaFormularioWebTest {
     void configurarVisibilidadePadraoDeListas() {
         when(usuarios.minhasListasAgendamento())
                 .thenReturn(new UsuarioApi.VisibilidadeListas(false, List.of(), List.of()));
+        when(especificacoes.listar("Padrão", false, 0))
+                .thenReturn(new ResultadoPaginado<>(List.of(), 0, 20, 0, 0));
     }
 
     @Test
@@ -348,6 +350,9 @@ class PessoaFormularioWebTest {
 
     @Test
     void formularioNovoExibeCamposComValoresIniciais() throws Exception {
+        var outra = new EspecificacaoResponseDto(UUID.randomUUID(), "Padrão infantil", PRIORIDADE_ID, "Baixa", null, null);
+        when(especificacoes.listar("Padrão", false, 0))
+                .thenReturn(new ResultadoPaginado<>(List.of(outra), 0, 20, 1, 1));
         mvc.perform(get("/pessoas/abrirFormulario").header("HX-Request", "true"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("id=\"formPessoaTitulo\"")))
@@ -361,7 +366,28 @@ class PessoaFormularioWebTest {
                 .andExpect(content().string(containsString("id=\"endereco\"")))
                 .andExpect(content().string(matchesPattern("(?s).*id=\"endereco\"[^>]*data-endereco-residencia[^>]*disabled=\"disabled\".*")))
                 .andExpect(content().string(containsString("data-endereco-preservado")))
+                .andExpect(content().string(containsString("Especificação Padrão indisponível.")))
+                .andExpect(content().string(not(containsString(outra.id().toString()))))
                 .andExpect(content().string(containsString("O endereço fica bloqueado enquanto a busca na residência estiver desativada.")));
+    }
+
+    @Test
+    void formularioNovoSelecionaEspecificacaoPadraoNosDoisContextos() throws Exception {
+        var outra = new EspecificacaoResponseDto(UUID.randomUUID(), "Padrão infantil", PRIORIDADE_ID, "Baixa", null, null);
+        var padrao = new EspecificacaoResponseDto(ESPECIFICACAO_ID, "Padrão", PRIORIDADE_ID, "Alta", null, null);
+        when(especificacoes.listar("Padrão", false, 0))
+                .thenReturn(new ResultadoPaginado<>(List.of(outra), 0, 1, 2, 2));
+        when(especificacoes.listar("Padrão", false, 1))
+                .thenReturn(new ResultadoPaginado<>(List.of(padrao), 1, 1, 2, 2));
+
+        for (String contexto : List.of("false", "true")) {
+            mvc.perform(get("/pessoas/abrirFormulario").param("contextoAgendamento", contexto)
+                            .header("HX-Request", "true"))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(matchesPattern("(?s).*id=\"especificacaoBusca\"[^>]*value=\"Padrão \\(Alta\\)\".*")))
+                    .andExpect(content().string(matchesPattern("(?s).*id=\"especificacaoId\"[^>]*value=\"" + ESPECIFICACAO_ID + "\".*")))
+                    .andExpect(content().string(not(containsString("Especificação Padrão indisponível."))));
+        }
     }
 
     @Test
@@ -738,6 +764,20 @@ class PessoaFormularioWebTest {
         }
         verify(pessoas, never()).salvar(any());
         verify(pessoas, never()).editar(any(), any());
+    }
+
+    @Test
+    void erroDeCadastroPreservaEspecificacaoEscolhidaManualmente() throws Exception {
+        var escolhida = UUID.randomUUID();
+        mvc.perform(post("/pessoas").header("HX-Request", "true")
+                        .param("nome", "Ana Souza")
+                        .param("especificacaoId", escolhida.toString())
+                        .param("termoEspecificacao", "Gestante (Alta)")
+                        .param("cpf", "invalido").param("telefone", "123"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("value=\"Gestante (Alta)\"")))
+                .andExpect(content().string(containsString("value=\"" + escolhida + "\"")));
+        verify(especificacoes, never()).listar("Padrão", false, 0);
     }
 
     @Test

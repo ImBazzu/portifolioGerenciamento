@@ -75,7 +75,8 @@
                              style="z-index: 1060; max-height: 18rem; overflow-y: auto;"
                              role="listbox"></div>
                         <div id="especificacaoBuscaMensagem" class="form-text" aria-live="polite">
-                            Digite e selecione uma especificação da lista.
+                            <span th:if="${especificacaoPadraoIndisponivel}">Especificação Padrão indisponível. Selecione uma especificação da lista.</span>
+                            <span th:unless="${especificacaoPadraoIndisponivel}">Digite e selecione uma especificação da lista.</span>
                         </div>
                     </div>
                     <div class="col-12">

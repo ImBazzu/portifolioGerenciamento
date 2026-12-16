@@ -120,11 +120,28 @@ public class PessoaController {
     public String formularioNovo(
             @RequestParam(defaultValue = "false") boolean contextoAgendamento,
             Model model) {
+        var especificacaoPadrao = buscarEspecificacaoPadrao();
         model.addAttribute("id", null);
-        model.addAttribute("pessoa", new PessoaRequestDto("", "", null, "", "", "", false));
+        model.addAttribute("pessoa", new PessoaRequestDto("", "",
+                especificacaoPadrao == null ? null : especificacaoPadrao.id(), "", "", "", false));
         model.addAttribute("contextoAgendamento", contextoAgendamento);
-        model.addAttribute("especificacaoSelecionadaLabel", "");
+        model.addAttribute("especificacaoSelecionadaLabel", especificacaoPadrao == null ? ""
+                : especificacaoPadrao.nome() + " (" + especificacaoPadrao.prioridadeNome() + ")");
+        model.addAttribute("especificacaoPadraoIndisponivel", especificacaoPadrao == null);
         return "paginas/pessoa/formPessoa :: formPessoa";
+    }
+
+    private EspecificacaoResponseDto buscarEspecificacaoPadrao() {
+        int pagina = 0;
+        ResultadoPaginado<EspecificacaoResponseDto> resultado;
+        do {
+            resultado = especificacaoApplication.listar("Padrão", false, pagina++);
+            var encontrada = resultado.conteudo().stream()
+                    .filter(especificacao -> "Padrão".equalsIgnoreCase(especificacao.nome()))
+                    .findFirst();
+            if (encontrada.isPresent()) return encontrada.get();
+        } while (pagina < resultado.totalPaginas());
+        return null;
     }
 
     @HxRequest
