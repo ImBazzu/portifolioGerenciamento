@@ -91,6 +91,9 @@ class SeparacaoAutomaticaCidadesTest {
                 .handler(new AgendamentoCommandSepararAutomaticamente(data));
         assertEquals(1, resultado.passageirosAlocados());
         assertFalse(veiculo.id().equals(novo.getIdVeiculoAberto()));
+        var carroNovo = org.mockito.ArgumentCaptor.forClass(VeiculoAberto.class);
+        verify(comandos).salvar(carroNovo.capture());
+        assertEquals(6, carroNovo.getValue().capacidade());
     }
 
     private void verificarCarroEspecial(boolean mesmaLista, FinalidadeAberturaVeiculo finalidade) {

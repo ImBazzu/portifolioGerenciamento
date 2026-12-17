@@ -22,6 +22,8 @@ public record VeiculoAberto(
         UUID idListaAbertura,
         LocalTime horarioChegada) {
 
+    public static final int CAPACIDADE_CARRO = 6;
+
     public VeiculoAberto(
             UUID id, LocalDate data, UUID idTipoVeiculo, String nomeTipoVeiculo,
             int capacidade, String identificacao, LocalTime horarioSaida, boolean horarioSaidaCalculado,
@@ -62,5 +64,10 @@ public record VeiculoAberto(
 
     public static boolean tipoCalculaHorarioSaida(String nomeTipoVeiculo) {
         return "carro".equalsIgnoreCase(nomeTipoVeiculo);
+    }
+
+    public static int capacidadeParaPassageiros(String nomeTipoVeiculo, int capacidadeTipo) {
+        return tipoCalculaHorarioSaida(nomeTipoVeiculo) && capacidadeTipo == 4
+                ? CAPACIDADE_CARRO : capacidadeTipo;
     }
 }

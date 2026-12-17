@@ -67,7 +67,7 @@ public class AgendamentoQueryVerificarVeiculosHandler {
                     motivos.add("O tipo de veículo %s está arquivado".formatted(tipo.nome()));
                     continue;
                 }
-                if (tipo.capacidade() < lugaresNecessarios) {
+                if (VeiculoAberto.capacidadeParaPassageiros(tipo.nome(), tipo.capacidade()) < lugaresNecessarios) {
                     motivos.add("O tipo de veículo %s não possui lugares suficientes".formatted(tipo.nome()));
                     continue;
                 }
@@ -88,7 +88,8 @@ public class AgendamentoQueryVerificarVeiculosHandler {
         var permitidos = idsPorTipo.entrySet().stream()
                 .map(entry -> {
                     var tipo = consultas.buscarTipoVeiculo(entry.getKey());
-                    return new VeiculoPermitido(tipo.id(), tipo.nome(), tipo.capacidade(),
+                    return new VeiculoPermitido(tipo.id(), tipo.nome(),
+                            VeiculoAberto.capacidadeParaPassageiros(tipo.nome(), tipo.capacidade()),
                             entry.getValue().stream().distinct().toList());
                 })
                 .sorted(java.util.Comparator.comparing(VeiculoPermitido::nome))

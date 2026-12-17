@@ -128,7 +128,8 @@ public class AgendamentoController {
                 autorId,
                 request.informarHorarioSaida(),
                 request.confirmarMesmoDia(),
-                request.observacao()));
+                request.observacao(),
+                request.abrirCarroEspecial()));
         auditoria.registrar(autorId, "AGENDAMENTO", id, "Agendamento criado",
                 "data, pessoa, lista, destino, horário, tipo de veículo, acompanhantes, veículo, observação");
         return ResponseEntity.created(URI.create("/api/agendamentos/%s".formatted(id))).build();

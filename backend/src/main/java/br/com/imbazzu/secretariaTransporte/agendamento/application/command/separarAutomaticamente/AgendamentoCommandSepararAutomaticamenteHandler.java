@@ -113,7 +113,7 @@ public class AgendamentoCommandSepararAutomaticamenteHandler {
                         command.data(),
                         tipoCarro.id(),
                         tipoCarro.nome(),
-                        tipoCarro.capacidade(),
+                        VeiculoAberto.capacidadeParaPassageiros(tipoCarro.nome(), tipoCarro.capacidade()),
                         null,
                         null,
                         true));

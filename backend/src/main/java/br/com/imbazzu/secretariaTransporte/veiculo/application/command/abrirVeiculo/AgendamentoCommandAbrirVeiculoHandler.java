@@ -36,7 +36,7 @@ public class AgendamentoCommandAbrirVeiculoHandler {
                     || (capacidadeInformada != 4 && capacidadeInformada != 6))) {
             throw new DadosInvalidosException("A capacidade informada deve ser de 4 ou 6 passageiros para um carro de quatro lugares");
         }
-        int capacidade = capacidadeInformada == null ? tipo.capacidade() : capacidadeInformada;
+        int capacidade = VeiculoAberto.capacidadeParaPassageiros(tipo.nome(), tipo.capacidade());
         boolean atendimentoEspecial = finalidade != FinalidadeAberturaVeiculo.AJUSTE;
         if (atendimentoEspecial && (!carro || tipo.capacidade() != 4)) {
             throw new DadosInvalidosException("Emergência e alta devem ser abertas como carro de quatro lugares");

@@ -62,7 +62,7 @@ public class AgendamentoCommandCriarHandler {
             throw new OperacaoNaoPermitidaException(
                     "Abra pelo menos um veículo físico do tipo selecionado antes de agendar");
         }
-        if (lugaresNecessarios > tipo.capacidade()) {
+        if (lugaresNecessarios > VeiculoAberto.capacidadeParaPassageiros(tipo.nome(), tipo.capacidade())) {
             throw new DadosInvalidosException("A quantidade de pessoas excede a capacidade do tipo de veículo");
         }
 
@@ -105,6 +105,19 @@ public class AgendamentoCommandCriarHandler {
                 command.acompanhantes(),
                 java.util.Objects.requireNonNull(command.autorId(), "Autor é obrigatório"),
                 command.observacao());
+        if (command.abrirCarroEspecial()) {
+            if (!tipoCarro || tipo.capacidade() != 4 || command.idVeiculo() != null || !command.informarHorarioSaida()) {
+                throw new DadosInvalidosException("Informe carro, lista especial e horário de saída para este atendimento");
+            }
+            var finalidade = consultas.finalidadeEspecialLista(command.idLista())
+                    .filter(valor -> valor.equals("EMERGENCIA") || valor.equals("ALTA"))
+                    .map(FinalidadeAberturaVeiculo::valueOf)
+                    .orElseThrow(() -> new DadosInvalidosException("Selecione uma lista de emergência ou alta ativa"));
+            var veiculo = comandos.salvar(new VeiculoAberto(
+                    UUID.randomUUID(), command.data(), tipo.id(), tipo.nome(), VeiculoAberto.CAPACIDADE_CARRO,
+                    null, command.horarioChegada(), false, null, finalidade, command.idLista()));
+            agendamento.atribuirVeiculo(veiculo.id(), veiculo.idTipoVeiculo(), tolerancia);
+        }
         if (!tipoCarro || command.idVeiculo() != null) {
             if (command.idVeiculo() == null) {
                 throw new OperacaoNaoPermitidaException(

@@ -21,6 +21,10 @@
     window.__agendamentoModalInit = true;
 
     const $ = (id) => document.getElementById(id);
+    const horarioAtual = () => {
+        const agora = new Date();
+        return `${String(agora.getHours()).padStart(2, "0")}:${String(agora.getMinutes()).padStart(2, "0")}`;
+    };
     const chaveRolagemCarros = "agendamentos-carros-rolagem";
     const paginaCarros = () => Boolean(document.querySelector(".pagina-carros"));
     const chaveRetornoPessoa = "agendamentos-retorno-passageiros";
@@ -724,8 +728,7 @@
         if (botao.dataset.horario) {
             campo.value = botao.dataset.horario;
         } else {
-            const agora = new Date();
-            campo.value = `${String(agora.getHours()).padStart(2, "0")}:${String(agora.getMinutes()).padStart(2, "0")}`;
+            campo.value = horarioAtual();
         }
         campo.dispatchEvent(new Event("input", { bubbles: true }));
         campo.dispatchEvent(new Event("change", { bubbles: true }));
@@ -1165,6 +1168,12 @@
         const modal = $("agendamentoModal");
 
         if (!modal || !raiz?.contains?.(modal)) return;
+
+        const horario = modal.querySelector('[data-horario-atual="true"]');
+        if (horario) {
+            if (!horario.value) horario.value = horarioAtual();
+            delete horario.dataset.horarioAtual;
+        }
 
         const idCidade = $("idCidadeAgendamento")?.value;
         const destinoInput = $("destinoAgendamento");

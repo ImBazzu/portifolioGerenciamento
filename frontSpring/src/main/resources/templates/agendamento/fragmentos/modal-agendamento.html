@@ -126,6 +126,7 @@
                             <button type="button"
                                     class="btn btn-sm btn-outline-secondary mt-2"
                                     id="abrirCadastroPessoa"
+                                    tabindex="-1"
                                     hx:get="@{/pessoas/abrirFormulario(contextoAgendamento=true)}"
                                     hx-target="#modal"
                                     hx-swap="innerHTML">
@@ -274,6 +275,7 @@
                             <button type="button"
                                     class="btn btn-sm btn-outline-secondary mt-2"
                                     id="abrirCadastroDestino"
+                                    tabindex="-1"
                                     th:attr="hx-get=@{/localidade/destinos/formulario-agendamento}"
                                     hx-include="#idCidadeAgendamento"
                                     hx-target="#modal" hx-swap="innerHTML" hx-sync="this:replace">
@@ -298,6 +300,7 @@
                                    id="chegadaAgendamento"
                                    name="horarioChegada"
                                    th:value="${horarioChegadaSelecionado}"
+                                   th:attr="data-horario-atual=${novoCarroEspecial == true and horarioChegadaSelecionado == null ? 'true' : null}"
                                    aria-describedby="horarioAgendamentoStatus"
                                    required>
                             <span id="horarioAgendamentoStatus" class="visually-hidden"></span>
@@ -305,14 +308,14 @@
                         </div>
 
                         <div class="col-12" id="opcaoHorarioSaidaEmergencia"
-                             th:attr="data-origem-especial=${veiculoOrigem != null and informarHorarioSaida == true}" hidden>
+                             th:attr="data-origem-especial=${(veiculoOrigem != null or novoCarroEspecial == true) and informarHorarioSaida == true}" hidden>
                             <input type="hidden" id="informarHorarioSaida"
                                    name="informarHorarioSaida"
                                    th:value="${informarHorarioSaida == true}">
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox"
                                        id="informarHorarioSaidaCheckbox"
-                                       th:disabled="${veiculoOrigem != null and informarHorarioSaida == true}"
+                                       th:disabled="${(veiculoOrigem != null or novoCarroEspecial == true) and informarHorarioSaida == true}"
                                        th:checked="${informarHorarioSaida == true}">
                                 <label class="form-check-label fw-semibold"
                                        for="informarHorarioSaidaCheckbox">
@@ -514,17 +517,18 @@
                                                 <p th:if="${veiculo.idVeiculo() != null}"
                                                    class="small text-muted mb-3"
                                                    th:text="${veiculo.lugaresDisponiveis() + ' lugar(es) disponível(is)'}"></p>
-                                                <p th:if="${veiculo.idVeiculo() == null}"
+                                                <p th:if="${veiculo.idVeiculo() == null and novoCarroEspecial != true}"
                                                    class="small text-muted mb-3">
                                                     Agendamento sem atribuição a veículo físico.
                                                 </p>
                                                 <form method="post"
                                                       th:action="@{/agendamentos/passageiros}"
-                                                      th:attr="hx-post=${origemCarros == true and veiculo.idVeiculo() != null} ? @{/agendamentos/passageiros} : null,hx-swap=${origemCarros == true and veiculo.idVeiculo() != null ? 'none' : null}"
+                                                      th:attr="hx-post=${origemCarros == true and (veiculo.idVeiculo() != null or novoCarroEspecial == true)} ? @{/agendamentos/passageiros} : null,hx-swap=${origemCarros == true and (veiculo.idVeiculo() != null or novoCarroEspecial == true) ? 'none' : null}"
                                                       class="mt-auto">
                                                     <input type="hidden" name="data" th:value="${data}">
                                                     <input th:if="${veiculoOrigem != null}" type="hidden" name="veiculoOrigem" th:value="${veiculoOrigem}">
                                                     <input type="hidden" name="origemCarros" th:value="${origemCarros == true}">
+                                                    <input th:if="${novoCarroEspecial == true}" type="hidden" name="abrirCarroEspecial" value="true">
                                                     <input type="hidden" name="idPessoa" th:value="${idPessoaSelecionada}">
                                                     <input type="hidden" name="idLista" th:value="${idListaSelecionada}">
                                                     <input type="hidden" name="idTipoVeiculo" th:value="${veiculo.idTipoVeiculo()}">
@@ -580,7 +584,7 @@
                                                     </div>
                                                     <button class="btn btn-success w-100 js-confirmar-agendamento" type="submit">
                                                         <i class="bi bi-check-lg me-1"></i>
-                                                        <span th:text="${veiculo.idVeiculo() == null ? 'Agendar como carro' : 'Agendar neste veículo'}"></span>
+                                                        <span th:text="${novoCarroEspecial == true ? 'Abrir carro e agendar' : (veiculo.idVeiculo() == null ? 'Agendar como carro' : 'Agendar neste veículo')}"></span>
                                                     </button>
                                                 </form>
                                             </div>

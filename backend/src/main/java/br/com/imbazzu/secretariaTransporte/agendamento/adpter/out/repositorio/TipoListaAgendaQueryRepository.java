@@ -1,6 +1,7 @@
 package br.com.imbazzu.secretariaTransporte.agendamento.adpter.out.repositorio;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.Query;
@@ -18,6 +19,9 @@ import br.com.imbazzu.secretariaTransporte.lista.adpter.out.entidadeJpa.TipoList
 public interface TipoListaAgendaQueryRepository extends Repository<TipoListaJpa, UUID> {
 
     boolean existsByIdAndDataArquivadoIsNull(UUID id);
+
+    @Query("SELECT l.finalidadeEspecial FROM TipoListaJpa l WHERE l.id = :id AND l.dataArquivado IS NULL")
+    Optional<String> buscarFinalidadeEspecial(@Param("id") UUID id);
 
     @Query("""
             SELECT r.id AS id, r.obrigacaoAnexo AS obrigacaoAnexo,

@@ -96,6 +96,13 @@ public class AgendamentoPaginaController {
         carregadorOpcoes.adicionarAoModel(model, opcoes);
 
         restaurarSelecaoDoFormulario(model, opcoes);
+        if (Boolean.TRUE.equals(model.getAttribute("novoCarroEspecial"))
+                && model.getAttribute("idListaSelecionada") instanceof UUID lista) {
+            if (!opcoes.listaEmergenciaOuAlta(lista)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Lista especial indisponível.");
+            }
+            selecionarListaInsercao(model, opcoes, lista);
+        }
         Object idListaSelecionada = model.getAttribute("idListaSelecionada");
         model.addAttribute("listaEspecialSelecionada",
                 idListaSelecionada instanceof UUID id && opcoes.listaEmergenciaOuAlta(id));
@@ -208,6 +215,22 @@ public class AgendamentoPaginaController {
         }
     }
 
+    @GetMapping("/agendamentos/carros/atendimento")
+    public String modalNovoAtendimento(@RequestParam LocalDate data, @RequestParam UUID idLista, Model model) {
+        var opcoes = carregadorOpcoes.carregarParaUsuario();
+        if (!opcoes.listaEmergenciaOuAlta(idLista) || opcoes.carroQuatroLugares().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Lista especial ou tipo Carro indisponível.");
+        }
+        carregadorOpcoes.adicionarAoModel(model, opcoes);
+        model.addAttribute("data", data);
+        model.addAttribute("origemCarros", true);
+        model.addAttribute("novoPassageiro", true);
+        model.addAttribute("novoCarroEspecial", true);
+        model.addAttribute("informarHorarioSaida", true);
+        selecionarListaInsercao(model, opcoes, idLista);
+        return "agendamento/fragmentos/modal-agendamento :: modalAgendamento";
+    }
+
     @GetMapping("/agendamentos/carros/veiculos/{id}/modal-agendamento")
     public String modalAgendamentoCarro(@PathVariable UUID id, @RequestParam LocalDate data, Model model) {
         var veiculo = agendamentoApi.buscarDia(data).veiculos().stream()
@@ -301,9 +324,15 @@ public class AgendamentoPaginaController {
             int acompanhantes = model.getAttribute("acompanhantesSelecionados") instanceof Number numero
                     ? numero.intValue()
                     : 0;
-            model.addAttribute("veiculosDisponiveis",
-                    VeiculoDisponivelView.disponiveis(verificacao, agenda, acompanhantes,
-                            model.getAttribute("veiculoOrigem") instanceof UUID id ? id : null));
+            var disponiveis = VeiculoDisponivelView.disponiveis(verificacao, agenda, acompanhantes,
+                    model.getAttribute("veiculoOrigem") instanceof UUID id ? id : null);
+            if (Boolean.TRUE.equals(model.getAttribute("novoCarroEspecial"))) {
+                var carro = opcoes.carroQuatroLugares()
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "Tipo Carro indisponível."));
+                disponiveis = disponiveis.stream()
+                        .filter(item -> item.idVeiculo() == null && item.idTipoVeiculo().equals(carro.id())).toList();
+            }
+            model.addAttribute("veiculosDisponiveis", disponiveis);
         }
     }
 

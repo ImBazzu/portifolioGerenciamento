@@ -1,6 +1,7 @@
-<th:block xmlns:th="http://www.thymeleaf.org" th:fragment="indicadores(veiculo)">
+<th:block xmlns:th="http://www.thymeleaf.org" th:fragment="indicadores(veiculo, escalaCarro)">
     <div class="viagem-horarios viagem-indicadores mt-2"
-         th:with="livres=${veiculo.capacidade() > veiculo.assentosOcupados() ? veiculo.capacidade() - veiculo.assentosOcupados() : 0}">
+         th:with="livres=${veiculo.capacidade() > veiculo.assentosOcupados() ? veiculo.capacidade() - veiculo.assentosOcupados() : 0},
+                  capacidadeGrafico=${escalaCarro and veiculo.capacidade() == 6 and veiculo.assentosOcupados() <= 4 ? 4 : veiculo.capacidade()}">
         <div><span>Saída prevista</span>
             <strong th:text="${veiculo.horarioSaida() == null ? 'A definir' : #temporals.format(veiculo.horarioSaida(), 'HH:mm')}"></strong></div>
         <div><span>Chegada</span>
@@ -8,14 +9,14 @@
         <div class="viagem-ocupacao-item"
              th:title="${livres > 0 ? (livres == 1 ? '1 vaga disponível' : livres + ' vagas disponíveis') : 'Sem vagas'}">
             <span>Ocupação</span>
-            <strong th:text="${veiculo.assentosOcupados() + ' / ' + veiculo.capacidade()}"></strong>
+            <strong th:text="${veiculo.assentosOcupados() + ' / ' + capacidadeGrafico}"></strong>
             <div class="progress viagem-ocupacao-barra" role="progressbar"
                  aria-label="Ocupação do veículo"
-                 th:attr="aria-valuenow=${veiculo.assentosOcupados() < veiculo.capacidade() ? veiculo.assentosOcupados() : veiculo.capacidade()},aria-valuemax=${veiculo.capacidade()}"
+                 th:attr="aria-valuenow=${veiculo.assentosOcupados() < capacidadeGrafico ? veiculo.assentosOcupados() : capacidadeGrafico},aria-valuemax=${capacidadeGrafico}"
                  aria-valuemin="0">
                 <div class="progress-bar"
                      th:classappend="${livres > 0 ? ' bg-success' : ' bg-danger'}"
-                     th:style="'width: ' + ${veiculo.capacidade() <= 0 ? 0 : (livres == 0 ? 100 : veiculo.assentosOcupados() * 100 / veiculo.capacidade())} + '%'"></div>
+                     th:style="'width: ' + ${capacidadeGrafico <= 0 ? 0 : (veiculo.assentosOcupados() >= capacidadeGrafico ? 100 : veiculo.assentosOcupados() * 100 / capacidadeGrafico)} + '%'"></div>
             </div>
             <small class="viagem-vagas-texto" th:classappend="${livres > 0 ? ' text-success' : ' text-danger'}"
                    th:text="${livres > 0 ? livres + (livres == 1 ? ' livre' : ' livres') : 'Lotado'}"></small>

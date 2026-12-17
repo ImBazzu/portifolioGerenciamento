@@ -41,6 +41,8 @@ public interface AgendamentoQueryPorta {
 
     boolean listaAtiva(UUID id);
 
+    Optional<String> finalidadeEspecialLista(UUID id);
+
     List<RegraCadastroAgendaDados> listarRegrasCadastro(UUID idLista);
 
     TipoVeiculoAgendaDados buscarTipoVeiculo(UUID id);

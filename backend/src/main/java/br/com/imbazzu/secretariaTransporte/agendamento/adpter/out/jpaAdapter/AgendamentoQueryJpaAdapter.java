@@ -141,6 +141,12 @@ public class AgendamentoQueryJpaAdapter implements AgendamentoQueryPorta {
 
     @Override
     @Transactional(readOnly = true)
+    public Optional<String> finalidadeEspecialLista(UUID id) {
+        return listaRepository.buscarFinalidadeEspecial(id);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<RegraCadastroAgendaDados> listarRegrasCadastro(UUID idLista) {
         var regras = listaRepository.listarRegrasCadastro(idLista);
         var prioridadesPorRegra = listaRepository.listarPrioridadesCadastro(idLista).stream()

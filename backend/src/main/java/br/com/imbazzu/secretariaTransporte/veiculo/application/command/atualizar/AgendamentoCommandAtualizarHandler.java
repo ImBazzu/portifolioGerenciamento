@@ -49,7 +49,7 @@ public class AgendamentoCommandAtualizarHandler {
         if (!tipo.ativo()) {
             throw new OperacaoNaoPermitidaException("Não é possível agendar para um tipo de veículo arquivado");
         }
-        if ((long) command.acompanhantes() + 1 > tipo.capacidade()) {
+        if ((long) command.acompanhantes() + 1 > VeiculoAberto.capacidadeParaPassageiros(tipo.nome(), tipo.capacidade())) {
             throw new DadosInvalidosException("A quantidade de pessoas excede a capacidade do tipo de veículo");
         }
 

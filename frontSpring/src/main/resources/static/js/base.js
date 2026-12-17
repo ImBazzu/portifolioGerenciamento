@@ -300,13 +300,6 @@ function atualizarOpcaoHorarioSaida() {
         : 'Chegada desejada';
 }
 
-document.addEventListener('show.bs.modal', function (event) {
-    const horario = event.target.querySelector('[data-horario-abertura]');
-    if (!horario || horario.value) return;
-    const agora = new Date();
-    horario.value = `${String(agora.getHours()).padStart(2, '0')}:${String(agora.getMinutes()).padStart(2, '0')}`;
-});
-
 document.addEventListener('shown.bs.modal', function (event) {
     const modal = event.target;
     if (!(modal instanceof HTMLElement)) return;

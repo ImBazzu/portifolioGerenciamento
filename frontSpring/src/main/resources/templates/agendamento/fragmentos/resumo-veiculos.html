@@ -109,7 +109,7 @@
                                                   class="badge bg-light text-dark border" th:text="${veiculo.identificacao()}"></span>
                                         </div>
                                         <span class="viagem-situacao" th:text="${veiculo.horarioChegada() != null ? 'Chegada registrada' : (veiculo.saidaConfirmadaEm() != null ? 'Saiu' : 'Não saiu')}"></span>
-                                        <th:block th:replace="~{agendamento/fragmentos/indicadores-viagem :: indicadores(${veiculo})}"></th:block>
+                                        <th:block th:replace="~{agendamento/fragmentos/indicadores-viagem :: indicadores(${veiculo}, false)}"></th:block>
                                         <span th:if="${veiculo.faixaHorarioSaida() == 'ANTES_0530'}"
                                               class="badge text-bg-info mt-2">Antes das 05:30 · noturno</span>
                                         <span th:if="${veiculo.faixaHorarioSaida() == 'DEPOIS_0530'}"

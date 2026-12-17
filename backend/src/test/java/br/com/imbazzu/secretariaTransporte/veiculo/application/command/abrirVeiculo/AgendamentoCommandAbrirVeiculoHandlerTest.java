@@ -67,6 +67,7 @@ class AgendamentoCommandAbrirVeiculoHandlerTest {
 
         assertTrue(veiculo.horarioSaidaCalculado());
         assertEquals(FinalidadeAberturaVeiculo.AJUSTE, veiculo.finalidadeAbertura());
+        assertEquals(6, veiculo.capacidade());
     }
 
     @Test

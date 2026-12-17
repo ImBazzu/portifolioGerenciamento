@@ -126,12 +126,22 @@ public class AgendamentoPassageiroController {
             carregadorOpcoes.adicionarAoModel(model, opcoes);
             model.addAttribute("listaEspecialSelecionada", opcoes.listaEmergenciaOuAlta(idLista));
             model.addAttribute("listaEmergenciaSelecionada", opcoes.listaEmergencia(idLista));
+            boolean novoCarroEspecial = origemCarros && veiculoOrigem == null && opcoes.listaEmergenciaOuAlta(idLista);
+            model.addAttribute("novoCarroEspecial", novoCarroEspecial);
             try {
                 var agenda = agendamentoApi.buscarDia(data);
                 model.addAttribute("agenda", agenda);
                 montadorAgenda.dividirPorTipo(model, agenda, opcoes);
                 model.addAttribute("veiculosDisponiveis",
                         VeiculoDisponivelView.disponiveis(resposta, agenda, acompanhantes, veiculoOrigem));
+                if (novoCarroEspecial) {
+                    var carro = opcoes.carroQuatroLugares()
+                            .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "Tipo Carro indisponível."));
+                    model.addAttribute("veiculosDisponiveis",
+                            VeiculoDisponivelView.disponiveis(resposta, agenda, acompanhantes).stream()
+                                    .filter(item -> item.idVeiculo() == null && item.idTipoVeiculo().equals(carro.id()))
+                                    .toList());
+                }
 
                 if (pessoa != null) {
                     model.addAttribute("passageiroVerificado", PassageiroVerificadoView.de(
@@ -175,24 +185,32 @@ public class AgendamentoPassageiroController {
             @RequestParam(defaultValue = "false") boolean confirmarMesmoDia,
             @RequestParam(required = false) UUID veiculoOrigem,
             @RequestParam(defaultValue = "false") boolean origemCarros,
+            @RequestParam(defaultValue = "false") boolean abrirCarroEspecial,
             @RequestParam(required = false) String solicitante,
             @RequestParam(required = false) String motivo,
             @RequestParam(required = false) String observacao,
             RedirectAttributes redirect) {
+        if (abrirCarroEspecial && (!origemCarros || veiculoOrigem != null || idVeiculo != null)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Dados do atendimento especial inválidos.");
+        }
+        validarListaEspecial(abrirCarroEspecial, idLista);
         try {
             validarListaDoVeiculoOrigem(data, veiculoOrigem, idLista);
             var idAgendamento = agendamentoApi.criar(data, new AgendamentoRequestDto(
                     idPessoa, idLista, idTipoVeiculo, idDestino,
                     horarioChegada, buscarNaResidencia, acompanhantes, idVeiculo, informarHorarioSaida,
                     confirmarMesmoDia,
-                    MontadorObservacaoAgendamento.montar(observacao, solicitante, motivo)));
+                    MontadorObservacaoAgendamento.montar(observacao, solicitante, motivo), abrirCarroEspecial));
             redirect.addFlashAttribute("pessoaComprovante", idPessoa);
             if (idAgendamento != null) {
                 redirect.addFlashAttribute("agendamentoComprovante", idAgendamento);
             }
-            redirect.addFlashAttribute("sucesso", idVeiculo == null
+            redirect.addFlashAttribute("sucesso", idVeiculo == null && !abrirCarroEspecial
                     ? "Passageiro de carro agendado para separação."
                     : "Passageiro agendado e atribuído ao veículo físico.");
+            if (abrirCarroEspecial) {
+                return AgendamentoRedirect.carros(data);
+            }
             if (origemCarros && veiculoOrigem != null) {
                 if (idVeiculo == null) {
                     redirect.addFlashAttribute("veiculoParaInsercao", veiculoOrigem);
@@ -213,6 +231,7 @@ public class AgendamentoPassageiroController {
             redirect.addFlashAttribute("informarHorarioSaida", informarHorarioSaida);
             redirect.addFlashAttribute("veiculoOrigem", veiculoOrigem);
             redirect.addFlashAttribute("origemCarros", origemCarros);
+            redirect.addFlashAttribute("novoCarroEspecial", abrirCarroEspecial);
             try {
                 redirect.addFlashAttribute("verificacao", agendamentoApi.verificarVeiculos(
                         data, new VerificarVeiculosRequestDto(
@@ -238,10 +257,11 @@ public class AgendamentoPassageiroController {
             @RequestParam(defaultValue = "false") boolean buscarNaResidencia,
             @RequestParam(defaultValue = "false") boolean informarHorarioSaida,
             @RequestParam(defaultValue = "0") int acompanhantes,
-            @RequestParam UUID idVeiculo,
+            @RequestParam(required = false) UUID idVeiculo,
             @RequestParam(defaultValue = "false") boolean confirmarMesmoDia,
-            @RequestParam UUID veiculoOrigem,
+            @RequestParam(required = false) UUID veiculoOrigem,
             @RequestParam boolean origemCarros,
+            @RequestParam(defaultValue = "false") boolean abrirCarroEspecial,
             @RequestParam(required = false) String solicitante,
             @RequestParam(required = false) String motivo,
             @RequestParam(required = false) String observacao,
@@ -249,17 +269,33 @@ public class AgendamentoPassageiroController {
         if (!origemCarros) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Origem de carro obrigatória.");
         }
+        if (abrirCarroEspecial ? (idVeiculo != null || veiculoOrigem != null)
+                : (idVeiculo == null || veiculoOrigem == null)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Dados do veículo de origem inválidos.");
+        }
+        validarListaEspecial(abrirCarroEspecial, idLista);
         try {
             validarListaDoVeiculoOrigem(data, veiculoOrigem, idLista);
             agendamentoApi.criar(data, new AgendamentoRequestDto(
                     idPessoa, idLista, idTipoVeiculo, idDestino, horarioChegada,
                     buscarNaResidencia, acompanhantes, idVeiculo, informarHorarioSaida, confirmarMesmoDia,
-                    MontadorObservacaoAgendamento.montar(observacao, solicitante, motivo)));
+                    MontadorObservacaoAgendamento.montar(observacao, solicitante, motivo), abrirCarroEspecial));
+            if (abrirCarroEspecial) {
+                response.setHeader("HX-Redirect", AgendamentoRedirect.carros(data).replaceFirst("^redirect:", ""));
+                response.setStatus(HttpServletResponse.SC_NO_CONTENT);
+                return;
+            }
             response.setHeader("HX-Trigger", "{\"passageiro-agendado-carro\":{\"veiculo\":\""
                     + idVeiculo + "\",\"data\":\"" + data + "\",\"pendencias\":true}}");
             response.setStatus(HttpServletResponse.SC_NO_CONTENT);
         } catch (RestClientResponseException e) {
             throw new ResponseStatusException(e.getStatusCode(), mensagemErro.de(e), e);
+        }
+    }
+
+    private void validarListaEspecial(boolean abrirCarroEspecial, UUID idLista) {
+        if (abrirCarroEspecial && !carregadorOpcoes.carregarParaUsuario().listaEmergenciaOuAlta(idLista)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Lista especial indisponível para o usuário.");
         }
     }
 

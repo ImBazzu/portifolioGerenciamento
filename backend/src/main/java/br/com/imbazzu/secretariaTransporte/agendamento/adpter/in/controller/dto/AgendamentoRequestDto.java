@@ -17,11 +17,19 @@ public record AgendamentoRequestDto(
         UUID idVeiculo,
         Boolean informarHorarioSaida,
         Boolean confirmarMesmoDia,
-        String observacao) {
+        String observacao,
+        boolean abrirCarroEspecial) {
 
     public AgendamentoRequestDto {
         informarHorarioSaida = Boolean.TRUE.equals(informarHorarioSaida);
         confirmarMesmoDia = Boolean.TRUE.equals(confirmarMesmoDia);
+    }
+
+    public AgendamentoRequestDto(UUID idPessoa, UUID idLista, UUID idTipoVeiculo, UUID idDestino,
+            LocalTime horarioChegada, boolean buscarNaResidencia, int acompanhantes, UUID idVeiculo,
+            Boolean informarHorarioSaida, Boolean confirmarMesmoDia, String observacao) {
+        this(idPessoa, idLista, idTipoVeiculo, idDestino, horarioChegada, buscarNaResidencia, acompanhantes,
+                idVeiculo, informarHorarioSaida, confirmarMesmoDia, observacao, false);
     }
 
     public AgendamentoRequestDto(

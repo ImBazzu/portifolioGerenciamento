@@ -103,6 +103,21 @@ class PrioridadeAgendamentoTest {
     }
 
     @Test
+    void carroPermiteGrupoDeSeisMasRejeitaSete() {
+        preparar(4, prioridade);
+        when(consultas.buscarPessoa(pessoa)).thenReturn(new PessoaAgendaDados(prioridade, true, true, true, 6));
+        var verificar = new AgendamentoQueryVerificarVeiculosHandler(consultas);
+        assertEquals(6, verificar.handler(new AgendamentoQueryVerificarVeiculos(
+                data, pessoa, lista, destino, horario, 5)).veiculosPermitidos().getFirst().capacidade());
+        assertTrue(verificar.handler(new AgendamentoQueryVerificarVeiculos(
+                data, pessoa, lista, destino, horario, 6)).veiculosPermitidos().isEmpty());
+        var criar = new AgendamentoCommandCriarHandler(comandos, consultas);
+        criar.handler(new AgendamentoCommandCriar(data, pessoa, lista, null, tipo, destino, horario, true, 5, autor));
+        assertThrows(DadosInvalidosException.class, () -> criar.handler(
+                new AgendamentoCommandCriar(data, pessoa, lista, null, tipo, destino, horario, true, 6, autor)));
+    }
+
+    @Test
     void regraDeOutraPrioridadeNaoAprovaVeiculo() {
         preparar(4, UUID.randomUUID());
         var verificacao = new AgendamentoQueryVerificarVeiculosHandler(consultas).handler(
@@ -155,6 +170,42 @@ class PrioridadeAgendamentoTest {
         assertEquals(veiculo.id(), captor.getValue().getIdVeiculoAberto());
         assertEquals(LocalTime.of(9, 45), captor.getValue().getHorarioChegada());
         assertEquals("Solicitante: Hospital", captor.getValue().getObservacao());
+    }
+
+    @Test
+    void criaCarroEspecialComHorarioInformadoNoAgendamento() {
+        preparar(4, prioridade);
+        when(consultas.finalidadeEspecialLista(lista)).thenReturn(Optional.of("EMERGENCIA"));
+        when(consultas.buscarDestino(destino))
+                .thenReturn(new DestinoAgendaDados(UUID.randomUUID(), Duration.ofMinutes(45), true));
+        when(comandos.salvar(any(VeiculoAberto.class))).thenAnswer(invocacao -> invocacao.getArgument(0));
+        new AgendamentoCommandCriarHandler(comandos, consultas).handler(new AgendamentoCommandCriar(
+                data, pessoa, lista, null, tipo, destino, LocalTime.of(9, 0), true, 1, null, autor,
+                true, false, "Emergência", true));
+
+        var carro = ArgumentCaptor.forClass(VeiculoAberto.class);
+        var passageiro = ArgumentCaptor.forClass(Agendamento.class);
+        verify(comandos).salvar(carro.capture());
+        verify(comandos).salvar(passageiro.capture());
+        assertEquals(6, carro.getValue().capacidade());
+        assertEquals(LocalTime.of(9, 0), carro.getValue().horarioSaida());
+        assertEquals(FinalidadeAberturaVeiculo.EMERGENCIA, carro.getValue().finalidadeAbertura());
+        assertEquals(carro.getValue().id(), passageiro.getValue().getIdVeiculoAberto());
+        assertEquals(LocalTime.of(9, 45), passageiro.getValue().getHorarioChegada());
+    }
+
+    @Test
+    void naoAbreCarroEspecialParaListaComumOuSemHorarioDeSaida() {
+        preparar(4, prioridade);
+        var handler = new AgendamentoCommandCriarHandler(comandos, consultas);
+        assertThrows(DadosInvalidosException.class, () -> handler.handler(new AgendamentoCommandCriar(
+                data, pessoa, lista, null, tipo, destino, horario, true, 0, null, autor,
+                true, false, null, true)));
+        assertThrows(DadosInvalidosException.class, () -> handler.handler(new AgendamentoCommandCriar(
+                data, pessoa, lista, null, tipo, destino, horario, true, 0, null, autor,
+                false, false, null, true)));
+        verify(comandos, never()).salvar(any(VeiculoAberto.class));
+        verify(comandos, never()).salvar(any(Agendamento.class));
     }
 
     @Test
