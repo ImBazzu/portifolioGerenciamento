@@ -12,32 +12,19 @@
 
             <section class="card shadow-sm mb-3">
                 <div class="card-body">
-                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-                        <h2 class="h5 mb-0">Categorias</h2>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
                         <button class="btn btn-outline-primary" type="button" data-bs-toggle="modal" data-bs-target="#categoriasModal">Gerenciar categorias</button>
-                    </div>
-                </div>
-            </section>
-
-            <section class="card shadow-sm mb-3">
-                <div class="card-body">
-                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-                        <div>
-                            <h2 class="h5 mb-0">Motoristas</h2>
-                            <p th:if="${#lists.isEmpty(categorias)}" class="text-muted mb-0">Cadastre uma categoria antes de cadastrar motoristas.</p>
-                        </div>
                         <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#novoMotoristaModal" th:disabled="${#lists.isEmpty(categorias)}">Cadastrar motorista</button>
+                        <a class="btn btn-outline-secondary" th:href="@{/motoristas(arquivados=${!arquivados})}"
+                           th:text="${arquivados ? 'Ver ativos' : 'Ver arquivados'}"></a>
                     </div>
+                    <p th:if="${#lists.isEmpty(categorias)}" class="text-muted mb-0 mt-2">Cadastre uma categoria antes de cadastrar motoristas.</p>
                 </div>
             </section>
 
             <section class="card shadow-sm">
                 <div class="card-body">
-                    <div class="d-flex justify-content-between flex-wrap gap-2">
-                        <h2 class="h5" th:text="${arquivados ? 'Motoristas arquivados' : 'Consultar motoristas'}"></h2>
-                        <a class="btn btn-sm btn-outline-secondary" th:href="@{/motoristas(arquivados=${!arquivados})}"
-                           th:text="${arquivados ? 'Ver ativos' : 'Ver arquivados'}"></a>
-                    </div>
+                    <h2 class="h5" th:text="${arquivados ? 'Motoristas arquivados' : 'Consultar motoristas'}"></h2>
                     <div id="erroBuscaMotoristas" class="alert alert-danger" role="alert" hidden>Não foi possível buscar motoristas. Tente novamente.</div>
                     <form method="get" th:action="@{/motoristas}" class="row g-2 mb-3"
                           th:attr="hx-get=@{/motoristas}" hx-target="#resultadoMotoristas" hx-select="#resultadoMotoristas"

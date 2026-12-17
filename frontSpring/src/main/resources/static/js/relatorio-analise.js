@@ -111,6 +111,8 @@ function iniciarAnalise(raiz) {
     if (!window.htmx) {
         erro.textContent = 'Não foi possível carregar os dados deste relatório. Atualize a página e tente novamente.';
         erro.hidden = false;
+    } else {
+        window.htmx.trigger(form, 'carregar-analise');
     }
 }
 

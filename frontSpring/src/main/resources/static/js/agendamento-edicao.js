@@ -930,24 +930,43 @@
                 });
             };
             if (!carros) document.addEventListener("htmx:load", restaurarFiltros);
-            const concluir = (evento) => {
+            const carregados = new Set();
+            let requisicaoConcluida = false;
+            const concluir = () => {
+                if (!requisicaoConcluida || carregados.size !== idsAtualizados.length) return;
+                document.removeEventListener("htmx:load", acompanharCarregamento);
+                const cartao = carros && $(cartaoId);
+                if (cartao) posicionarCartaoCarro(cartao, faixaAnterior);
+                const modalAtualizado = retorno && $(retorno);
+                if (modalAtualizado) window.bootstrap.Modal.getOrCreateInstance(modalAtualizado).show();
+            };
+            const acompanharCarregamento = (evento) => {
+                const elemento = evento.detail?.elt;
+                if (idsAtualizados.includes(elemento?.id) && elemento !== anteriores[idsAtualizados.indexOf(elemento.id)]) {
+                    carregados.add(elemento.id);
+                    concluir();
+                }
+            };
+            document.addEventListener("htmx:load", acompanharCarregamento);
+            const aposRequisicao = (evento) => {
                 if (evento.detail?.elt !== fonte) return;
-                document.removeEventListener("htmx:afterRequest", concluir);
+                document.removeEventListener("htmx:afterRequest", aposRequisicao);
                 const atualizado = evento.detail.successful && idsAtualizados.every((idAtualizado, indice) => {
                     const atual = $(idAtualizado);
                     return atual && atual !== anteriores[indice];
                 });
                 if (atualizado) {
-                    const cartao = carros && $(cartaoId);
-                    if (cartao) posicionarCartaoCarro(cartao, faixaAnterior);
+                    requisicaoConcluida = true;
+                    concluir();
                 } else {
                     document.removeEventListener("htmx:load", restaurarFiltros);
+                    document.removeEventListener("htmx:load", acompanharCarregamento);
                     window.alert("Não foi possível atualizar a agenda. Recarregue a página.");
+                    const modalAtualizado = retorno && $(retorno);
+                    if (modalAtualizado) window.bootstrap.Modal.getOrCreateInstance(modalAtualizado).show();
                 }
-                const modalAtualizado = retorno && $(retorno);
-                if (modalAtualizado) window.bootstrap.Modal.getOrCreateInstance(modalAtualizado).show();
             };
-            document.addEventListener("htmx:afterRequest", concluir);
+            document.addEventListener("htmx:afterRequest", aposRequisicao);
             const url = carros
                 ? `/agendamentos/carros/atualizacao-oob?data=${encodeURIComponent(data)}&idVeiculo=${encodeURIComponent(id)}&pendencias=${!!e.detail.pendencias}`
                 : `/agendamentos/atualizacao-oob?data=${encodeURIComponent(data)}`;

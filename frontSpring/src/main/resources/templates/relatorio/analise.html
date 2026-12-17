@@ -28,7 +28,7 @@
                     <h2 class="filter-title">Período</h2>
                     <form id="filtroAnalise" class="filter-row"
                           th:attr="hx-get=@{/relatorios/analise/{secao}/dados(secao=${secao})}"
-                          hx-trigger="load, submit" hx-target="#resultadosAnalise" hx-swap="innerHTML"
+                          hx-trigger="carregar-analise, submit" hx-target="#resultadosAnalise" hx-swap="innerHTML"
                           hx-sync="this:replace" hx-disabled-elt="#aplicarAnalise">
                         <div class="filter-group">
                             <label for="analiseInicio">Data de início</label>

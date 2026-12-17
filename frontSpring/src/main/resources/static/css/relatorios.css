@@ -12,7 +12,7 @@
 
 
 .page-header {
-    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    background: linear-gradient(135deg, #087c3e, #06512e);
     color: white;
     padding: 2rem 0;
     margin-bottom: 2rem;

@@ -193,7 +193,7 @@ class RelatorioViewControllerTest {
                 .andExpect(content().string(containsString("href=\"/relatorios/listas\" class=\"nav-link text-white active\"")))
                 .andExpect(content().string(containsString("id=\"tabelaAnaliseListas\"")))
                 .andExpect(content().string(containsString("hx-get=\"/relatorios/analise/listas/dados\"")))
-                .andExpect(content().string(containsString("hx-trigger=\"load, submit\"")))
+                .andExpect(content().string(containsString("hx-trigger=\"carregar-analise, submit\"")))
                 .andExpect(content().string(containsString("name=\"dataInicio\"")))
                 .andExpect(content().string(containsString("name=\"dataFim\"")));
 
