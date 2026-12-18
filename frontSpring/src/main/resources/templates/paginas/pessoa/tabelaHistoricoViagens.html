@@ -27,10 +27,12 @@
                         <th>Horário Chegada</th>
                         <th>Horário Saída Necessário</th>
                         <th>Destino</th>
+                        <th>Cidade</th>
                         <th>Lista</th>
                         <th>Tipo Veículo</th>
                         <th>Buscar na Residência</th>
                         <th>Acompanhantes</th>
+                        <th>Observação</th>
                     </tr>
                 </thead>
                 <tbody id="tabelaHistoricoViagensTbody">
@@ -39,6 +41,7 @@
                         <td th:text="${#temporals.format(viagem.horarioChegada(), 'HH:mm')}">-</td>
                         <td th:text="${#temporals.format(viagem.horarioSaidaNecessario(), 'HH:mm')}">-</td>
                         <td th:text="${viagem.destinoNome()}">-</td>
+                        <td th:text="${viagem.cidadeNome()}">-</td>
                         <td th:text="${viagem.listaDescricao()}">-</td>
                         <td th:text="${viagem.tipoVeiculoNome()}">-</td>
                         <td>
@@ -46,9 +49,10 @@
                             <span th:unless="${viagem.buscarNaResidencia()}" class="badge bg-secondary">Não</span>
                         </td>
                         <td th:text="${viagem.acompanhantes()}">-</td>
+                        <td th:text="${#strings.isEmpty(viagem.observacao()) ? '-' : viagem.observacao()}">-</td>
                     </tr>
                     <tr th:if="${historicoViagens.isEmpty()}">
-                        <td colspan="8" class="text-center text-muted py-3">Nenhuma viagem registrada</td>
+                        <td colspan="10" class="text-center text-muted py-3">Nenhuma viagem registrada</td>
                     </tr>
                 </tbody>
             </table>

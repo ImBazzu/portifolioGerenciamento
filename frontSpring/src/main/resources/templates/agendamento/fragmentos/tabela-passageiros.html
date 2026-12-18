@@ -173,7 +173,11 @@
 
                                     <strong class="text-dark" th:text="${detalhesAgendamentos.get(passageiro.id()).nome()}"></strong>
 
-                                    <div class="small text-muted" th:text="${detalhesAgendamentos.get(passageiro.id()).telefone()}"></div>
+                                    <div class="small text-muted">
+                                        <span th:text="${detalhesAgendamentos.get(passageiro.id()).telefone()}"></span>
+                                        <span th:if="${!#strings.isEmpty(detalhesAgendamentos.get(passageiro.id()).especificacao())}"
+                                              th:text="${' • ' + detalhesAgendamentos.get(passageiro.id()).especificacao()}"></span>
+                                    </div>
                                     <div class="small text-muted">
                                         Cadastrado por: <span th:text="${passageiro.autorNome() != null ? passageiro.autorNome() : 'Autor desconhecido'}"></span>
                                     </div>

@@ -15,8 +15,10 @@ public interface HistoricoViagemProjecao {
         return getHorarioChegada().minus(Duration.ofSeconds(getTempoViagemSegundos(), getTempoViagemNanos()));
     }
     String getDestinoNome();
+    String getCidadeNome();
     String getListaDescricao();
     String getTipoVeiculoNome();
     boolean isBuscarNaResidencia();
     int getAcompanhantes();
+    String getObservacao();
 }

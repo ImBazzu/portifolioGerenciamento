@@ -222,46 +222,12 @@ public class AgendamentoController {
                 projecao.getHorarioChegada(),
                 projecao.getHorarioSaidaNecessario(),
                 projecao.getDestinoNome(),
+                projecao.getCidadeNome(),
                 projecao.getListaDescricao(),
                 projecao.getTipoVeiculoNome(),
                 projecao.isBuscarNaResidencia(),
-                projecao.getAcompanhantes());
-    }
-
-    private static class HistoricoViagemResponseDto {
-        private UUID id;
-        private LocalDate data;
-        private java.time.LocalTime horarioChegada;
-        private java.time.LocalTime horarioSaidaNecessario;
-        private String destinoNome;
-        private String listaDescricao;
-        private String tipoVeiculoNome;
-        private Boolean buscarNaResidencia;
-        private Integer acompanhantes;
-
-        public HistoricoViagemResponseDto(UUID id, LocalDate data, java.time.LocalTime horarioChegada,
-                java.time.LocalTime horarioSaidaNecessario, String destinoNome, String listaDescricao,
-                String tipoVeiculoNome, Boolean buscarNaResidencia, Integer acompanhantes) {
-            this.id = id;
-            this.data = data;
-            this.horarioChegada = horarioChegada;
-            this.horarioSaidaNecessario = horarioSaidaNecessario;
-            this.destinoNome = destinoNome;
-            this.listaDescricao = listaDescricao;
-            this.tipoVeiculoNome = tipoVeiculoNome;
-            this.buscarNaResidencia = buscarNaResidencia;
-            this.acompanhantes = acompanhantes;
-        }
-
-        public UUID getId() { return id; }
-        public LocalDate getData() { return data; }
-        public java.time.LocalTime getHorarioChegada() { return horarioChegada; }
-        public java.time.LocalTime getHorarioSaidaNecessario() { return horarioSaidaNecessario; }
-        public String getDestinoNome() { return destinoNome; }
-        public String getListaDescricao() { return listaDescricao; }
-        public String getTipoVeiculoNome() { return tipoVeiculoNome; }
-        public Boolean getBuscarNaResidencia() { return buscarNaResidencia; }
-        public Integer getAcompanhantes() { return acompanhantes; }
+                projecao.getAcompanhantes(),
+                projecao.getObservacao());
     }
 
     private AgendaDiaResponseDto toResponse(AgendaDia agenda) {

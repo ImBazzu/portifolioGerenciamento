@@ -203,6 +203,7 @@ class PessoaFormularioWebTest {
                 .andExpect(content().string(containsString("data-tipo-nome=\"Van\"")))
                 .andExpect(content().string(containsString("data-cidade=\"Salvador\"")))
                 .andExpect(content().string(containsString("data-especificacao=\"Gestante\"")))
+                .andExpect(content().string(containsString(" • Gestante")))
                 .andExpect(content().string(not(containsString("Mostrar buscas na residência"))))
                 .andExpect(content().string(containsString("Buscar na residência:")))
                 .andExpect(content().string(containsString("class=\"endereco-busca small text-warning-emphasis fw-semibold\"")))
@@ -1477,7 +1478,8 @@ class PessoaFormularioWebTest {
     @Test
     void historicoNoAgendamentoMantemBuscaEPaginacaoNoSeuContainer() throws Exception {
         var viagem = new HistoricoViagemResponseDto(UUID.randomUUID(), LocalDate.of(2026, 11, 2),
-                LocalTime.of(9, 0), LocalTime.of(8, 0), "Hospital", "Consulta", "Van", true, 1);
+                LocalTime.of(9, 0), LocalTime.of(8, 0), "Hospital", "Salvador", "Consulta", "Van", true, 1,
+                "Levar documentos");
         when(historico.buscarHistoricoViagens(PESSOA_ID, 0))
                 .thenReturn(new ResultadoPaginado<>(List.of(viagem), 0, 10, 11, 2));
         when(historico.buscarHistoricoViagensComFiltro(PESSOA_ID, "Hospital", 1))
@@ -1489,7 +1491,9 @@ class PessoaFormularioWebTest {
                 .andExpect(content().string(containsString("hx-target=\"#historico-agendamento-container\"")))
                 .andExpect(content().string(containsString("hx-include=\"#destinoBuscaAgendamento\"")))
                 .andExpect(content().string(containsString("contextoAgendamento=true")))
-                .andExpect(content().string(containsString("02/11/2026")));
+                .andExpect(content().string(containsString("02/11/2026")))
+                .andExpect(content().string(containsString("Salvador")))
+                .andExpect(content().string(containsString("Levar documentos")));
         mvc.perform(get("/pessoas/historico-viagens")
                         .param("idPessoa", PESSOA_ID.toString()).header("HX-Request", "true"))
                 .andExpect(status().isOk())
@@ -1590,7 +1594,8 @@ class PessoaFormularioWebTest {
         var pessoa = new PessoaResponseDto(PESSOA_ID, "Ana Souza", "", ESPECIFICACAO_ID, "Padrão",
                 "Alta", PRIORIDADE_ID, 2, true, 2, false, null, "", "52998224725", "11987654321");
         var viagem = new HistoricoViagemResponseDto(UUID.randomUUID(), LocalDate.of(2026, 11, 2),
-                LocalTime.of(9, 0), LocalTime.of(8, 0), "Hospital", "Consulta", "Van", true, 1);
+                LocalTime.of(9, 0), LocalTime.of(8, 0), "Hospital", "Salvador", "Consulta", "Van", true, 1,
+                "Levar documentos");
         when(pessoas.buscar(PESSOA_ID)).thenReturn(pessoa);
         when(pessoas.buscarArquivado(PESSOA_ID)).thenReturn(pessoa);
         when(historico.buscarHistoricoViagens(PESSOA_ID, 0))
@@ -1608,6 +1613,8 @@ class PessoaFormularioWebTest {
         mvc.perform(get("/pessoas/{id}/historico-viagens", PESSOA_ID).header("HX-Request", "true"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("02/11/2026")))
+                .andExpect(content().string(containsString("Salvador")))
+                .andExpect(content().string(containsString("Levar documentos")))
                 .andExpect(content().string(containsString("08:00")))
                 .andExpect(content().string(containsString("hx-get=\"/pessoas/" + PESSOA_ID + "/historico-viagens/buscar\"")))
                 .andExpect(content().string(containsString("hx-target=\"#historico-viagens-container\"")))

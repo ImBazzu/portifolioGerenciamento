@@ -71,6 +71,11 @@ class AgendamentoQueryListarHistoricoPessoaHandlerTest {
             }
 
             @Override
+            public String getCidadeNome() {
+                return "Salvador";
+            }
+
+            @Override
             public String getListaDescricao() {
                 return "Transporte Especial";
             }
@@ -88,6 +93,11 @@ class AgendamentoQueryListarHistoricoPessoaHandlerTest {
             @Override
             public int getAcompanhantes() {
                 return 1;
+            }
+
+            @Override
+            public String getObservacao() {
+                return "Levar documentos";
             }
         };
     }
@@ -110,6 +120,8 @@ class AgendamentoQueryListarHistoricoPessoaHandlerTest {
         assertEquals(1, resultado.totalElementos());
         assertEquals(1, resultado.totalPaginas());
         assertEquals(LocalTime.of(13, 30), resultado.conteudo().getFirst().horarioSaidaNecessario());
+        assertEquals("Salvador", resultado.conteudo().getFirst().cidadeNome());
+        assertEquals("Levar documentos", resultado.conteudo().getFirst().observacao());
     }
 
     @Test

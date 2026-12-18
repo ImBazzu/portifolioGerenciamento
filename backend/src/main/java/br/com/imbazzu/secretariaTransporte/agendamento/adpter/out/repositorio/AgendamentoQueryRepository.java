@@ -113,12 +113,15 @@ public interface AgendamentoQueryRepository extends JpaRepository<AgendamentoJpa
                     a.tempoViagemSegundos AS tempoViagemSegundos,
                     a.tempoViagemNanos AS tempoViagemNanos,
                     d.nome AS destinoNome,
+                    c.nome AS cidadeNome,
                     l.descricao AS listaDescricao,
                     tv.nome AS tipoVeiculoNome,
                     a.buscarNaResidencia AS buscarNaResidencia,
-                    a.acompanhantes AS acompanhantes
+                    a.acompanhantes AS acompanhantes,
+                    a.observacao AS observacao
             FROM AgendamentoJpa a
             JOIN DestinoJpa d ON d.id = a.idDestino
+            JOIN CidadeJpa c ON c.id = d.cidadeId
             JOIN TipoListaJpa l ON l.id = a.idLista
             JOIN TipoVeiculoJpa tv ON tv.id = a.idTipoVeiculo
             WHERE a.idPessoa = :idPessoa
@@ -136,12 +139,15 @@ public interface AgendamentoQueryRepository extends JpaRepository<AgendamentoJpa
                     a.tempoViagemSegundos AS tempoViagemSegundos,
                     a.tempoViagemNanos AS tempoViagemNanos,
                     d.nome AS destinoNome,
+                    c.nome AS cidadeNome,
                     l.descricao AS listaDescricao,
                     tv.nome AS tipoVeiculoNome,
                     a.buscarNaResidencia AS buscarNaResidencia,
-                    a.acompanhantes AS acompanhantes
+                    a.acompanhantes AS acompanhantes,
+                    a.observacao AS observacao
             FROM AgendamentoJpa a
             JOIN DestinoJpa d ON d.id = a.idDestino
+            JOIN CidadeJpa c ON c.id = d.cidadeId
             JOIN TipoListaJpa l ON l.id = a.idLista
             JOIN TipoVeiculoJpa tv ON tv.id = a.idTipoVeiculo
             WHERE a.idPessoa = :idPessoa

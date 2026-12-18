@@ -45,10 +45,12 @@ public class AgendamentoQueryListarHistoricoPessoaHandler {
                 projecao.getHorarioChegada(),
                 projecao.getHorarioSaidaNecessario(),
                 projecao.getDestinoNome(),
+                projecao.getCidadeNome(),
                 projecao.getListaDescricao(),
                 projecao.getTipoVeiculoNome(),
                 projecao.isBuscarNaResidencia(),
-                projecao.getAcompanhantes()
+                projecao.getAcompanhantes(),
+                projecao.getObservacao()
         );
     }
 }

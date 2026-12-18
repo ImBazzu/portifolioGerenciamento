@@ -10,8 +10,10 @@ public record HistoricoViagemResponseDto(
         LocalTime horarioChegada,
         LocalTime horarioSaidaNecessario,
         String destinoNome,
+        String cidadeNome,
         String listaDescricao,
         String tipoVeiculoNome,
         boolean buscarNaResidencia,
-        int acompanhantes) {
+        int acompanhantes,
+        String observacao) {
 }
